@@ -222,7 +222,7 @@ input.bad { border-color: var(--crit); background: var(--ko-bg); }
 .pt-top { display: flex; justify-content: space-between; align-items: stretch; flex-wrap: wrap; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 55%, var(--surface)); border-radius: 6px 6px 0 0; }
 .pt-top .strip { border-bottom: 0; background: transparent; }
 .pt-right { display: flex; align-items: center; }
-.pt-opts { display: flex; align-items: center; gap: 14px; padding: 4px 12px; }
+.pt-opts { display: flex; align-items: center; gap: 4px 14px; padding: 4px 12px; flex-wrap: wrap; justify-content: flex-end; }
 button.pin { display: none; }
 .pt-body { padding: 8px 10px 10px; }
 .plot { display: flex; flex-direction: column; gap: 2px; container-type: inline-size; }
@@ -1942,7 +1942,7 @@ const Plot = (function () {
       for (const m of this.data.marks || []) this.drawMark(g, m, st, L, R, T, B);
       g.restore();
       // labels de marques (hors clip possible)
-      for (const m of this.data.marks || []) if (m.label && (m.type === 'hline' || m.type === 'vline' || m.type === 'seg' || m.type === 'point' || m.type === 'text')) this.drawLabel(g, m, st, L, R, T, B);
+      for (const m of this.data.marks || []) if (m.label && (m.type === 'hline' || m.type === 'vline' || m.type === 'xtick' || m.type === 'seg' || m.type === 'point' || m.type === 'text')) this.drawLabel(g, m, st, L, R, T, B);
       // axes
       g.strokeStyle = col.axis; g.lineWidth = 1;
       g.strokeRect(L + 0.5, T + 0.5, R - L - 1, B - T - 1);
@@ -2069,6 +2069,7 @@ const Plot = (function () {
       g.setLineDash(m.dash ? (Array.isArray(m.dash) ? m.dash : [5, 4]) : []);
       if (m.type === 'hline') { const y = Math.round(this.py(m.y)) + 0.5; g.beginPath(); g.moveTo(L, y); g.lineTo(R, y); g.stroke(); }
       else if (m.type === 'vline') { const x = Math.round(this.px(m.x)) + 0.5; g.beginPath(); g.moveTo(x, T); g.lineTo(x, B); g.stroke(); }
+      else if (m.type === 'xtick') { const x = Math.round(this.px(m.x)) + 0.5; g.setLineDash([]); g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, B - 9); g.lineTo(x, B); g.stroke(); }
       else if (m.type === 'seg') {
         const x1 = this.px(m.x1), y1 = this.py(m.y1), x2 = this.px(m.x2), y2 = this.py(m.y2);
         g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
@@ -2086,6 +2087,7 @@ const Plot = (function () {
       let x, y, align = m.align || 'left', base = 'bottom';
       if (m.type === 'hline') { y = this.py(m.y) - 3; x = m.labelPos === 'left' ? L + 6 : R - 6; align = m.labelPos === 'left' ? 'left' : 'right'; if (y < T + 14) y += 18; if (y < T || y > B) return; }
       else if (m.type === 'vline') { x = this.px(m.x) + 5; y = T + 14; if (x < L || x > R) return; if (x > R - 120) { align = 'right'; x -= 10; } }
+      else if (m.type === 'xtick') { x = this.px(m.x); y = B + 3; base = 'top'; align = 'center'; if (x < L || x > R) return; }
       else if (m.type === 'seg') { x = (this.px(m.x1) + this.px(m.x2)) / 2 + 7; y = this.py(m.y1 + (m.y2 - m.y1) * (m.labelAt ?? 0.5)); base = 'middle'; if (m.labelSide === 'left' || x > R - 110) { align = 'right'; x -= 14; } }
       else { x = this.px(m.x) + (m.dx ?? 8); y = this.py(m.y) + (m.dy ?? -6); base = m.baseline || 'bottom'; if (base === 'bottom' && y - 15 < T) { y = this.py(m.y) + 8; base = 'top'; } }
       if (m.type !== 'hline' && m.type !== 'vline' && (x < L - 2 || x > R + 2 || y < T - 2 || y > B + 14)) return;
@@ -2573,6 +2575,12 @@ const Kit = (function () {
   };
   function getState() { return REG.map((r) => r.get()); }
   function setState(vals) {
+    if (Array.isArray(vals) && vals.length !== REG.length && REG.length && Array.isArray(vals[vals.length - 1]) && vals[vals.length - 1].every((r) => Array.isArray(r))) {
+      // fichier d'une autre version : la dernière entrée (bornes des curseurs) va toujours à la dernière entrée du registre
+      const lim = vals[vals.length - 1];
+      vals = vals.slice(0, -1); vals.length = Math.min(vals.length, REG.length - 1);
+      try { REG[REG.length - 1].set(lim); } catch (e) { /* ignoré */ }
+    }
     for (const kind of ['s', 'v']) REG.forEach((r, i) => { if (r.kind === kind && vals[i] !== undefined && vals[i] !== null) { try { r.set(vals[i]); } catch (e) { /* réglage ignoré */ } } });
   }
   function h(tag, attrs, ...kids) {
@@ -4120,8 +4128,11 @@ const Kit = (function () {
     const cCor = checkbox('Bode du correcteur <i>C</i>(<i>jω</i>)', false, upd);
     const cT5 = checkbox('Bande à 5 %, t<sub>5%</sub> et erreur', false, upd, { noReg: true });
     Kit.regLate(...cT5.regArgs); // ajouté après coup : en fin de registre (anciens fichiers compatibles)
-    pt.tools.append(cCor.el, cT5.el);
-    const sync = (v) => { cCor.el.hidden = v !== 'bode' && v !== 'both'; cT5.el.hidden = v !== 'time' && v !== 'both'; };
+    // cases ajoutées le 2026-12-10 : enregistrées tout en fin de registre (voir boot), valeurs booléennes seulement
+    const lateBox = (label, on) => { const c = checkbox(label, on, upd, { noReg: true }); c.regArgs = ['v', () => c.input.checked, (v) => { if (typeof v === 'boolean') { c.input.checked = v; upd(); } }]; return c; };
+    const cNC = lateBox('Non corrigé', true), cC = lateBox('Corrigé', true), cW = lateBox('ω<sub>0dB</sub>', true), cM = lateBox('Marges', false);
+    pt.tools.append(cNC.el, cC.el, cW.el, cM.el, cCor.el, cT5.el);
+    const sync = (v) => { cCor.el.hidden = v !== 'bode' && v !== 'both'; cT5.el.hidden = v !== 'time' && v !== 'both'; cNC.el.hidden = cC.el.hidden = v === 'corr'; cW.el.hidden = cM.el.hidden = v !== 'bode' && v !== 'both'; };
     pt.onShow(sync); sync(pt.get());
     const pertBox = box('Perturbation (échelon)', pP.el, pTp.el);
     root.append(
@@ -4276,8 +4287,8 @@ const Kit = (function () {
         const last = (y) => y[y.length - 1];
         // même code graphique que l'onglet Dynamique : bande verte à ±5 %, s(∞) en pointillés gris, t5% en verticale verte
         const t5s = [], fins = [];
-        [[y0, i0, s0, 'var(--s2)', ' nc', 0.72], [y1, i1, s1, 'var(--s1)', '', 0.9]].forEach(([yy, inf, sx, col, suf, fx]) => {
-          if (sx.status !== 'stable' || !inf) return;
+        [[y0, i0, s0, 'var(--s2)', ' nc', 0.72, cNC.get()], [y1, i1, s1, 'var(--s1)', '', 0.9, cC.get()]].forEach(([yy, inf, sx, col, suf, fx, shown]) => {
+          if (!shown || sx.status !== 'stable' || !inf) return;
           const yf = st.pert ? last(yy.y) : inf.yinf;
           marks.unshift({ type: 'rect', x0: -Infinity, x1: Infinity, y0: yf * 0.95, y1: yf * 1.05, fill: 'var(--s3)', alpha: 0.13 });
           fins.push([yf, suf]);
@@ -4296,22 +4307,45 @@ const Kit = (function () {
           marks.push({ type: 'point', x: t5, y: 0, color: 'var(--s3)', size: 3, dx: 6, dy: -6, label: `t5% nc = ${F(t5, 3)} s` });
         }
       }
-      const timeData = { series: [
-        { x: g.t, y: SL.inputSignal({ type: 'step', amp: 1 }, g), color: 'var(--muted)', name: 'Consigne', dash: [5, 4], width: 1.5 },
-        { x: g.t, y: y0.y, color: 'var(--s2)', name: 'Non corrigé', width: 1.6 },
-        { x: g.t, y: y1.y, color: 'var(--s1)', name: 'Corrigé', width: 2.4 }], marks, yIncludeZero: true };
+      const tSeries = [{ x: g.t, y: SL.inputSignal({ type: 'step', amp: 1 }, g), color: 'var(--muted)', name: 'Consigne', dash: [5, 4], width: 1.5 }];
+      if (cNC.get()) tSeries.push({ x: g.t, y: y0.y, color: 'var(--s2)', name: 'Non corrigé', width: 1.6 });
+      if (cC.get()) tSeries.push({ x: g.t, y: y1.y, color: 'var(--s1)', name: 'Corrigé', width: 2.4 });
+      const timeData = { series: tSeries, marks, yIncludeZero: true };
       plT.setData(timeData);
       plT2.setData(Object.assign({}, timeData));
-      const bodeList = [{ T: L0, name: 'FTBO non corrigée', color: 'var(--s2)', width: 1.6 }, { T: L1, name: 'FTBO corrigée', color: 'var(--s1)', margins: true }];
+      const bodeList = [];
+      if (cNC.get()) bodeList.push({ T: L0, name: 'FTBO non corrigée', color: 'var(--s2)', width: 1.6 });
+      if (cC.get()) bodeList.push({ T: L1, name: 'FTBO corrigée', color: 'var(--s1)' });
       if (cCor.get()) bodeList.push({ T: C, name: 'Correcteur C(jω)', color: 'var(--s3)', width: 1.8, dash: [7, 4] });
-      Kit.drawBode(bode, bodeList);
-      Kit.drawBode(bode2, bodeList);
+      // ω0dB et marges, pour chaque FTBO affichée, dans la couleur de sa courbe
+      const bgm = [], bpm = [], refs = new Set();
+      const bodeMarks = (m, col, suf, low) => {
+        if (m.wc && (cW.get() || cM.get())) { bgm.push({ type: 'vline', x: m.wc, color: col, dash: [3, 4], width: 1 }); bpm.push({ type: 'vline', x: m.wc, color: col, dash: [3, 4], width: 1 }); }
+        if (m.wc && cW.get()) bgm.push({ type: 'point', x: m.wc, y: 0, color: col, size: 4, label: `ω0dB${suf} = ${F(m.wc, 3)} rad/s`, dy: low ? 8 : -6, baseline: low ? 'top' : 'bottom' });
+        if (!cM.get()) return;
+        if (m.wc) {
+          const ref = m.phc - m.pm, key = Math.round(ref);
+          if (!refs.has(key)) { refs.add(key); bpm.push({ type: 'hline', y: ref, color: 'var(--crit)', dash: [6, 4], width: 1, label: `${F(ref, 3)}°`, labelPos: 'left' }); }
+          bpm.push({ type: 'seg', x1: m.wc, y1: ref, x2: m.wc, y2: m.phc, color: col, width: 2, arrow: true, label: `Mφ${suf} = ${F(m.pm, 3)}°` });
+        }
+        if (m.w180 && isFinite(m.gmDb)) {
+          bgm.push({ type: 'vline', x: m.w180, color: col, dash: [2, 3], width: 1 }, { type: 'seg', x1: m.w180, y1: -m.gmDb, x2: m.w180, y2: 0, color: col, width: 2, arrow: true, label: `MG${suf} = ${F(m.gmDb, 3)} dB` });
+          bpm.push({ type: 'vline', x: m.w180, color: col, dash: [2, 3], width: 1 }, { type: 'point', x: m.w180, y: m.ph180, color: col, size: 4, fit: false, label: `ω−180°${suf} = ${F(m.w180, 3)}`, dy: low ? 30 : 16, baseline: 'top' });
+        }
+      };
+      if (cNC.get()) bodeMarks(m0, 'var(--s2)', ' nc', true);
+      if (cC.get()) bodeMarks(m1, 'var(--s1)', ' corrigé', false);
+      Kit.drawBode(bode, bodeList, { gmarks: bgm, pmarks: bpm });
+      Kit.drawBode(bode2, bodeList, { gmarks: bgm, pmarks: bpm });
       // Bode du correcteur
       const gm = [], pm = [];
       if (st.cor === 'AP') {
         const a = pa.get(), T = pTa.get(), K = pKa.get();
         const wmax = 1 / (T * Math.sqrt(a)), phm = (Math.asin((a - 1) / (a + 1)) * 180) / Math.PI;
-        pm.push({ type: 'vline', x: wmax, color: 'var(--s3)', dash: [4, 4] }, { type: 'point', x: wmax, y: phm, color: 'var(--s3)', label: `φmax = ${F(phm, 3)}° à ωmax = ${F(wmax, 3)}` }, { type: 'hline', y: phm, color: 'var(--s3)', dash: [3, 4] });
+        pm.push({ type: 'vline', x: wmax, color: 'var(--s3)', dash: [4, 4] }, { type: 'point', x: wmax, y: phm, color: 'var(--s3)', label: `φmax = ${F(phm, 3)}°` }, { type: 'hline', y: phm, color: 'var(--s3)', dash: [3, 4] });
+        // ωmax repérée sur l'axe des abscisses (gain et phase)
+        pm.push({ type: 'xtick', x: wmax, color: 'var(--s3)', label: `ωmax = ${F(wmax, 3)}` });
+        gm.push({ type: 'vline', x: wmax, color: 'var(--s3)', dash: [4, 4] }, { type: 'xtick', x: wmax, color: 'var(--s3)', label: `ωmax = ${F(wmax, 3)}` });
         gm.push({ type: 'vline', x: 1 / (a * T), color: 'var(--plot-axis)', dash: [4, 4], label: '1/(aT)' }, { type: 'vline', x: 1 / T, color: 'var(--plot-axis)', dash: [4, 4], label: '1/T' }, { type: 'hline', y: 20 * Math.log10(K * a), color: 'var(--s3)', dash: [3, 4], label: `20 log(Ka) = ${F(20 * Math.log10(K * a), 3)} dB`, labelPos: 'left' });
         const ws = [1 / (a * T), 1 / T];
         Kit.drawBode(bodeC, [{ T: C, name: 'C(jω)', color: 'var(--s1)' }], { gmarks: gm, pmarks: pm, range: [Math.pow(10, Math.floor(Math.log10(ws[0])) - 2), Math.pow(10, Math.ceil(Math.log10(ws[1])) + 2)] });
@@ -4333,15 +4367,15 @@ const Kit = (function () {
         ['Marge de phase M<sub>φ</sub>', m0.wc ? F(m0.pm, 3) + '°' : '—', m1.wc ? F(m1.pm, 3) + '°' : '—', better(m0.pm, m1.pm, false)],
         ['Marge de gain M<sub>G</sub>', isFinite(m0.gmDb) ? F(m0.gmDb, 3) + ' dB' : '∞', isFinite(m1.gmDb) ? F(m1.gmDb, 3) + ' dB' : '∞', ''],
         ['Pulsation de coupure ω<sub>0dB</sub>', wq(m0.wc), wq(m1.wc), better(m0.wc, m1.wc, false)],
-        ['Écart statique (échelon unitaire)', cell(e0, (v) => F(v, 4)), cell(e1, (v) => F(v, 4)), better(e0, e1)],
+        ['Erreur statique (échelon unitaire)', cell(e0, (v) => F(v, 4)), cell(e1, (v) => F(v, 4)), better(e0, e1)],
       ];
-      if (st.pert) rowsT.push(['Écart dû à la perturbation', cell(ep0, (v) => F(v, 4)), cell(ep1, (v) => F(v, 4)), better(ep0, ep1)]);
+      if (st.pert) rowsT.push(['Erreur due à la perturbation', cell(ep0, (v) => F(v, 4)), cell(ep1, (v) => F(v, 4)), better(ep0, ep1)]);
       rowsT.push(['Temps de réponse à 5 %', i0 ? (i0.t5 !== null ? sec(i0.t5) : '> durée') : '—', i1 ? (i1.t5 !== null ? sec(i1.t5) : '> durée') : '—', i0 && i1 && i0.t5 !== null && i1.t5 !== null ? better(i0.t5, i1.t5) : '']);
       rowsT.push(['1<sup>er</sup> dépassement', i0 ? pct(i0.D) : '—', i1 ? pct(i1.D) : '—', '']);
       res.innerHTML = `<table class="cmp"><thead><tr><th></th><th><span class="sw s2"></span>Non corrigé</th><th><span class="sw s1"></span>Corrigé</th></tr></thead><tbody>${rowsT.map(([k, a, b, c]) => `<tr><th>${k}</th><td>${a}</td><td class="${c}">${b}</td></tr>`).join('')}</tbody></table>`;
     }
     layout(); update();
-    return { refresh() {}, late: [Cp.regArgs] };
+    return { refresh() {}, late: [Cp.regArgs], late2: [cNC.regArgs, cC.regArgs, cW.regArgs, cM.regArgs] };
   }
 
   /* ======================= CALCULATRICE ======================= */
@@ -5651,6 +5685,8 @@ ${t}\\end{tikzpicture}
     });
     // réglages ajoutés après coup : en fin de registre, pour que les anciens fichiers se rouvrent correctement
     (views.correction.late || []).forEach((r) => Kit.reg(...r));
+    // cases Correction ajoutées le 2026-12-10 : après tous les réglages existants, juste avant les bornes des curseurs
+    (views.correction.late2 || []).forEach((r) => Kit.regLate(...r));
     Kit.flushLate();
     window.addEventListener('hashchange', () => show(location.hash.slice(1)));
     show(location.hash.slice(1) || 'intro');
@@ -5777,7 +5813,7 @@ ${t}\\end{tikzpicture}
       let data;
       try { data = JSON.parse(await f.text()); } catch (e) { toast('Fichier illisible : ce n\'est pas un fichier de paramètres SlciLab.', true); return; }
       if (!data || data.format !== FORMAT || !Array.isArray(data.reglages)) { toast('Ce fichier n\'est pas un fichier de paramètres SlciLab.', true); return; }
-      const sameLen = data.reglages.length === Kit.getState().length;
+      const sameLen = data.reglages.length <= Kit.getState().length;  // un fichier plus court vient d'avant l'ajout de réglages en fin de registre : il se rouvre correctement
       Kit.setState(data.reglages);
       if (typeof data.onglet === 'string') go(data.onglet);
       if (data.appVersion !== APP_VERSION || !sameLen) {
