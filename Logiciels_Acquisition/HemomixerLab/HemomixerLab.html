@@ -475,6 +475,8 @@ svg.sc .arr { fill: var(--muted); }
           <div class="box">
             <h2 class="box-h">Mesure</h2>
             <div class="row"><label class="l" for="duree">Durée mesure</label><input id="duree" class="num" type="number" min="2" max="600" step="1" value="4"><span class="unit">s</span></div>
+            <div class="row"><label class="l" for="delai-dep" title="La mesure commence moteur arrêté ; le moteur démarre après ce délai (compris dans la durée de la mesure)">Départ moteur après</label><input id="delai-dep" class="num" type="number" min="0" max="599" step="0.5"><span class="unit">s</span></div>
+            <label class="chk" title="Retranche à l'angle du plateau sa valeur au premier point : la courbe part de 0. Décoché : angle réel par rapport à l'horizontale vue par le capteur IR"><input type="checkbox" id="ap-rel"> Angle plateau à 0 au début de la mesure</label>
             <div class="row"><button class="btn go" id="btn-go" disabled>Lancer mesure</button><span class="lamp" id="lamp-cy" title="Mesure en cours"></span><button class="btn stop small" id="btn-stop" disabled>Stop</button></div>
             <div class="prog"><div id="prog"></div></div>
             <p class="hint" id="mes-info"></p>
@@ -714,10 +716,10 @@ const fr = (v, d = 2) => (isFinite(v) ? v.toFixed(d).replace('.', ',').replace(/
 
 /* ================= Réglages ================= */
 const DEFAUT = {
-  periode_ms: 10, mise_en_route: 0.6, delai_max: 20,
+  periode_ms: 10, mise_en_route: 0, delai_depart: 0, ap_rel: false, delai_max: 20,
   tops: 16,
   pot_course: 340, pot_alim: 5, z_pot: 16, z_plat: 48, pot_inv: true,
-  u0_pot: 2.5,
+  u0_pot: 2.5, ang_repos: -2.6,
   u0_jb: 1.9569, k_jb: 327.90, u0_jf: 1.73415, k_jf: 439.65,
   k_i: 19.6,
   moy3: true, pi360: false,
@@ -741,6 +743,11 @@ const DEFAUT = {
 const CLE = 'hemomixerlab.reglages.v1';
 let R = Object.assign({}, DEFAUT);
 try { Object.assign(R, JSON.parse(localStorage.getItem(CLE) || '{}')); } catch (e) {}
+if (!R.mig_mer0) {     // 10/12 : mise en route avant mesure à 0 s par défaut (demande de l'utilisateur)
+  if (+R.mise_en_route === 0.6) R.mise_en_route = 0;
+  R.mig_mer0 = true;
+  try { localStorage.setItem(CLE, JSON.stringify(R)); } catch (e) {}
+}
 if (!R.mig_clamp2) {   // 09/12 : codes du clamp mesurés sur la machine (capteurs actifs à 0) et tour du disque ≈ 6,3 s
   R.codes_clamp = '2,1,0'; R.timeout_clamp = Math.max(8, +R.timeout_clamp || 0); R.mig_clamp2 = true;
   try { localStorage.setItem(CLE, JSON.stringify(R)); } catch (e) {}
@@ -753,7 +760,7 @@ const kPlat = () => gainPot() * red();                                         /
 const REG_UI = [
   ['Acquisition', () => fr(1000 / R.periode_ms, 0) + ' points par seconde', [
     ['periode_ms', 'Période d\'échantillonnage', 'ms', 'Matlab : 10 ms. Lecture à la demande : 2 ms au mieux avec une USB-6008/6009.'],
-    ['mise_en_route', 'Mise en route avant mesure', 's', 'Matlab : 0,6 s de lectures « dans le vide » après le démarrage du moteur (évite un pic au démarrage)'],
+    ['mise_en_route', 'Mise en route avant mesure', 's', '0 s par défaut. Matlab : 0,6 s de lectures « dans le vide » après le démarrage du moteur (évite un pic au démarrage). Sans effet si un délai avant départ du moteur est réglé (onglet Acquisition)'],
     ['delai_max', 'Sécurité procédures', 's', 'Tarage, horizontale, étalonnage : moteur arrêté si le capteur IR ne change pas d\'état dans ce délai'],
   ]],
   ['Codeur du moteur', () => fr(360 / R.tops, 1) + ' ° par top', [
@@ -762,7 +769,8 @@ const REG_UI = [
   ['Potentiomètre du plateau', () => fr(kPlat(), 2) + ' ° de plateau par V', [
     ['pot_course', 'Course électrique', '°'], ['pot_alim', 'Tension d\'alimentation', 'V'],
     ['z_pot', 'Dents pignon potentiomètre', ''], ['z_plat', 'Dents pignon plateau', ''],
-    ['u0_pot', 'Tension plateau horizontal', 'V', 'Mesurée à l\'initialisation (étalonnage)'],
+    ['u0_pot', 'Tension plateau horizontal', 'V', 'Calculée à l\'étalonnage : tension au repos − angle au repos / gain'],
+    ['ang_repos', 'Angle réel du plateau au repos après étalonnage', '°', 'Mesuré sur la machine (−2,6°) : après le balancement, le plateau s\'arrête légèrement incliné ; l\'étalonnage prend cette position comme référence'],
   ]],
   ['Balance (pont de jauge)', () => 'zéros mesurés au tarage', [
     ['u0_jb', 'Zéro sortie brute ai0', 'V'], ['k_jb', 'Gain sortie brute', 'g/V'],
@@ -937,6 +945,7 @@ function calculer(brut, filtre) {
   const res = { alertes };
   res.am = brut.c.map((v) => (v - c0) * 360 / R.tops);
   res.ap = brut.u[4].map((v) => (v - z.u0_pot) * kPlat());
+  if (R.ap_rel && n) { const a0 = res.ap.slice(0, 3).reduce((x, y) => x + y, 0) / Math.min(3, n); res.ap = res.ap.map((v) => v - a0); }
   res.mb = brut.u[0].map((v) => (v - z.u0_jb) * R.k_jb);
   res.mf = brut.u[1].map((v) => (v - z.u0_jf) * R.k_jf);
   res.i = brut.u[2].map((v) => v * R.k_i);
@@ -1238,7 +1247,7 @@ function majZeros() {
   $('z-pot').textContent = fr(R.u0_pot, 4) + ' V';
 }
 function majInfoMesure() {
-  $('mes-info').textContent = 'Lecture toutes les ' + fr(R.periode_ms, 0) + ' ms après ' + fr(R.mise_en_route, 1) + ' s de mise en route. Durée de 2 à 600 s (Matlab : 4 s).';
+  $('mes-info').textContent = 'Lecture toutes les ' + fr(R.periode_ms, 0) + ' ms. ' + (+R.delai_depart ? 'La mesure commence moteur arrêté, le moteur démarre à t = ' + fr(R.delai_depart, 1) + ' s (délai compris dans la durée).' : (+R.mise_en_route ? 'Moteur démarré ' + fr(R.mise_en_route, 1) + ' s avant le début de la mesure.' : 'Le moteur démarre au début de la mesure.')) + ' Durée de 2 à 600 s (Matlab : 4 s).';
 }
 
 /* ================= Relais Python ================= */
@@ -1283,7 +1292,8 @@ async function procedure(type) {
 }
 function appliquerZeros(r, avecPot) {
   if (r.zero_brute !== undefined) { R.u0_jb = r.zero_brute; R.u0_jf = r.zero_filtre; }
-  if (avecPot && r.u_pot_horizontal !== undefined) R.u0_pot = r.u_pot_horizontal;
+  if (avecPot && r.u_pot_repos !== undefined) R.u0_pot = r.u_pot_repos - (+R.ang_repos || 0) / kPlat();   // position de repos = angle réel connu
+  else if (avecPot && r.u_pot_horizontal !== undefined) R.u0_pot = r.u_pot_horizontal;
   sauverR(); majZeros(); majReglagesAffiches(); majTextesReglages();
 }
 
@@ -1331,7 +1341,8 @@ async function initialiser() {
       try {
         const e = await procedure('etalonnage');
         appliquerZeros(e, true);
-        $('i-ap').textContent = '0,0 ° (horizontal, ' + fr(R.u0_pot, 3) + ' V)';
+        const ur = e.u_pot_repos !== undefined ? e.u_pot_repos : R.u0_pot;
+        $('i-ap').textContent = fr((ur - R.u0_pot) * kPlat(), 1) + ' ° au repos (référence réglée), horizontale à ' + fr(R.u0_pot, 3) + ' V';
         $('i-ir').textContent = '0 (plateau horizontal)';
       } catch (e) { alertes.push('étalonnage non fait (' + e.message + ') : zéros précédents gardés'); }
     }
@@ -1366,12 +1377,14 @@ $('btn-go').addEventListener('click', async () => {
   if (S.enCours) { statut('Une opération est déjà en cours'); return; }
   const T = parseFloat($('duree').value);
   if (!(T >= 2 && T <= 600)) { statut('Durée mesure entre 2 et 600 s', 'err'); return; }
+  const D = +R.delai_depart || 0;
+  if (D >= T) { statut('Le délai avant le départ du moteur doit être plus court que la durée de la mesure', 'err'); return; }
   S.duree = T;
   S.brut = { t: [], c: [], ir: [], u: [[], [], [], [], []], z: { u0_jb: R.u0_jb, u0_jf: R.u0_jf, u0_pot: R.u0_pot } };
   S.res = null; recu = 0; echecs = 0;
-  S.src = 'Mesure du ' + new Date().toLocaleString('fr-FR') + (S.simulation ? ' (simulation)' : '') + ' · ' + fr(T, 0) + ' s';
+  S.src = 'Mesure du ' + new Date().toLocaleString('fr-FR') + (S.simulation ? ' (simulation)' : '') + ' · ' + fr(T, 0) + ' s' + (D ? ' · moteur à ' + fr(D, 1) + ' s' : '');
   try {
-    await api('/api/mesure', { duree: T, periode: R.periode_ms / 1000, mise_en_route: R.mise_en_route });
+    await api('/api/mesure', { duree: T, periode: R.periode_ms / 1000, mise_en_route: R.mise_en_route, delai: D });
   } catch (e) { statut(e.message, 'err'); return; }
   S.enCours = true; S.tache = 'mesure'; majBoutons(); lampe('lamp-cy', 'busy'); lampe('lamp-cy', 'on');
   statut('Acquisition en cours');
@@ -1575,7 +1588,9 @@ lierNum('a-vol', 'vol_demande', () => 10, () => R.vol_max);
 lierNum('d-debit', 'demo_debit', () => 5, () => 500);
 lierNum('d-delai', 'demo_delai', () => 0, () => 60);
 lierChk('d-pesee', 'demo_pesee'); lierChk('d-auto', 'demo_auto'); lierChk('d-rep', 'demo_repeter');
-function majChampsAuto() { if (typeof majVolPilotes === 'function') majVolPilotes(); $('a-vol').value = R.vol_demande; $('a-vol').max = R.vol_max; $('d-debit').value = R.demo_debit; $('d-delai').value = R.demo_delai; $('d-pesee').checked = !!R.demo_pesee; $('d-auto').checked = !!R.demo_auto; $('d-rep').checked = !!R.demo_repeter; }
+lierNum('delai-dep', 'delai_depart', () => 0, () => 599); $('delai-dep').addEventListener('input', () => majInfoMesure());
+lierChk('ap-rel', 'ap_rel'); $('ap-rel').addEventListener('change', () => recalculer());
+function majChampsAuto() { if (typeof majVolPilotes === 'function') majVolPilotes(); $('delai-dep').value = R.delai_depart; $('ap-rel').checked = !!R.ap_rel; $('a-vol').value = R.vol_demande; $('a-vol').max = R.vol_max; $('d-debit').value = R.demo_debit; $('d-delai').value = R.demo_delai; $('d-pesee').checked = !!R.demo_pesee; $('d-auto').checked = !!R.demo_auto; $('d-rep').checked = !!R.demo_repeter; }
 function texteAuto() {
   const c = A.col, p = (A.inst && A.inst.params) || paramsAuto(), L = [];
   L.push('% HemomixerLab v1.1 - enregistrement de l\'automate - ' + (A.debut ? A.debut.toLocaleString('fr-FR') : '') + (S.simulation ? ' (simulation)' : '') + '\r\n');

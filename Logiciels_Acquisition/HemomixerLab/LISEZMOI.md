@@ -123,3 +123,10 @@ pilotage (Démarrer/Arrêter, Lancer/Arrêt, clamp, agitation) sont repris dans 
 navigateur de chaque ordinateur, pas dans le dossier. Sur un nouveau PC on part des valeurs par défaut, qui sont celles
 mesurées sur la machine depuis le 09/12. Après chaque modification du HTML, reconstruire HemomixerLab.exe
 (05-construire_exe.bat), car l'exe embarque sa propre copie de la page.
+
+**Mesure (10/12)** : « Mise en route avant mesure » vaut 0 s par défaut. Dans Acquisition, « Départ moteur après » (0 s par
+défaut) : la mesure commence moteur arrêté et freiné, le moteur démarre à t = délai (délai compris dans la durée). L'angle
+moteur part toujours de 0. Après le balancement d'étalonnage, le plateau s'arrête légèrement incliné : son angle réel
+au repos (−2,6° mesuré sur la machine, réglable dans Réglages › Potentiomètre) sert de référence, l'étalonnage attend
+que le plateau soit immobile puis en déduit la tension du plateau horizontal ; la case
+« Angle plateau à 0 au début de la mesure » permet de partir de 0.

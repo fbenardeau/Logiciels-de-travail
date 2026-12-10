@@ -881,26 +881,33 @@ class Relais:
             journal("Impossible d'arrêter le moteur : " + str(exc))
 
     # ---- mesure ----
-    def mesure(self, duree, periode, mise_en_route):
+    def mesure(self, duree, periode, mise_en_route, delai=0.0):
         duree, periode, mise_en_route = float(duree), float(periode), max(0.0, float(mise_en_route))
+        delai = max(0.0, float(delai))
+        if delai >= duree:
+            raise RuntimeError("Le délai avant le départ du moteur doit être plus court que la durée de la mesure")
         if not (0.001 <= periode <= 1.0):
             raise RuntimeError("Période d'échantillonnage entre 1 et 1000 ms")
         if duree < 10 * periode:
             raise RuntimeError("Durée trop courte")
         self.duree = duree
-        self._lancer("mesure", self._boucle_mesure, duree, periode, mise_en_route)
-        journal(f"Départ mesure : {duree:g} s, période {periode * 1000:g} ms")
+        self._lancer("mesure", self._boucle_mesure, duree, periode, mise_en_route, delai)
+        journal(f"Départ mesure : {duree:g} s, période {periode * 1000:g} ms, moteur à t = {delai:g} s")
 
-    def _boucle_mesure(self, duree, periode, mise_en_route):
+    def _boucle_mesure(self, duree, periode, mise_en_route, delai=0.0):
         if getattr(self.carte, "simulation", False):
             self.carte.poche = True
-        self.carte.ecrire_moteur(True, False)          # marche, frein relâché
-        # lectures « dans le vide » pendant la mise en route (Matlab : 0,6 s, pic au démarrage)
-        t0 = time.perf_counter()
-        while time.perf_counter() - t0 < mise_en_route:
-            if not self._surveiller():
-                return
-            self.carte.lire()
+        moteur = delai <= 0
+        if moteur:
+            self.carte.ecrire_moteur(True, False)      # marche, frein relâché
+            # lectures « dans le vide » pendant la mise en route (Matlab : 0,6 s, pic au démarrage)
+            t0 = time.perf_counter()
+            while time.perf_counter() - t0 < mise_en_route:
+                if not self._surveiller():
+                    return
+                self.carte.lire()
+        else:
+            self.carte.ecrire_moteur(False, True)      # mesure au repos, moteur freiné jusqu'au délai
         t0 = time.perf_counter()
         k = 1
         while True:
@@ -914,6 +921,9 @@ class Relais:
                 if reste > 0.003:
                     time.sleep(reste - 0.002)
             t = time.perf_counter() - t0
+            if not moteur and t >= delai:
+                self.carte.ecrire_moteur(True, False)  # départ du moteur après le délai
+                moteur = True
             c, ir, u = self.carte.lire()
             with self.verrou:
                 for col, v in zip(self.donnees, [t, c, ir] + u):
@@ -983,7 +993,21 @@ class Relais:
             return
         finally:
             self._moteur_arret()
-        res = {"u_pot_horizontal": u_pot0, "duree": time.perf_counter() - t0}
+        # position réelle du plateau une fois immobile (il dépasse l'horizontale après le freinage et peut
+        # encore bouger un moment) : potentiomètre sans dérive sur 0,5 s (≈ 0,07°), 5 s au plus
+        u_repos, t_repos, hist = u_pot0, 0.0, []
+        try:
+            t1 = time.perf_counter()
+            while time.perf_counter() - t1 < 5.0:
+                hist.append(self.carte.lire()[2][4])
+                hist = hist[-25:]
+                if len(hist) == 25 and abs(sum(hist[:12]) - sum(hist[13:])) / 12 < 0.003:
+                    break                  # plus de dérive (moyennes des deux demi-fenêtres à 3 mV près)
+                time.sleep(0.02)
+            u_repos, t_repos = sum(hist[-25:]) / len(hist[-25:]), time.perf_counter() - t1
+        except Exception:
+            pass
+        res = {"u_pot_horizontal": u_pot0, "u_pot_repos": u_repos, "t_repos": t_repos, "duree": time.perf_counter() - t0}
         if type_proc != "horizontale":
             if not jb:
                 raise RuntimeError("Aucune mesure pendant le balancement : tarage impossible")
@@ -1175,7 +1199,7 @@ class Gestionnaire(BaseHTTPRequestHandler):
                 return self._repondre(200, dict(ok=True, **RELAIS.lire(float(p.get("duree", 0.5)),
                                                                        float(p.get("periode", 0.01)))))
             if chemin == "/api/mesure":
-                RELAIS.mesure(p.get("duree", 4.0), p.get("periode", 0.01), p.get("mise_en_route", 0.6))
+                RELAIS.mesure(p.get("duree", 4.0), p.get("periode", 0.01), p.get("mise_en_route", 0.0), p.get("delai", 0.0))
                 return self._repondre(200, {"ok": True})
             if chemin == "/api/procedure":
                 RELAIS.procedure(str(p.get("type", "")), p.get("delai_max", 20.0))
