@@ -2086,7 +2086,7 @@ const Plot = (function () {
       g.font = `600 13px ${col.font}`;
       let x, y, align = m.align || 'left', base = 'bottom';
       if (m.type === 'hline') { y = this.py(m.y) - 3; x = m.labelPos === 'left' ? L + 6 : R - 6; align = m.labelPos === 'left' ? 'left' : 'right'; if (y < T + 14) y += 18; if (y < T || y > B) return; }
-      else if (m.type === 'vline') { x = this.px(m.x) + 5; y = T + 14; if (x < L || x > R) return; if (x > R - 120) { align = 'right'; x -= 10; } }
+      else if (m.type === 'vline') { x = this.px(m.x) + 5; y = T + 14 + (m.labelDy || 0); if (x < L || x > R) return; if (x > R - 120) { align = 'right'; x -= 10; } }
       else if (m.type === 'xtick') { x = this.px(m.x); y = B + 3; base = 'top'; align = 'center'; if (x < L || x > R) return; }
       else if (m.type === 'seg') { x = (this.px(m.x1) + this.px(m.x2)) / 2 + 7; y = this.py(m.y1 + (m.y2 - m.y1) * (m.labelAt ?? 0.5)); base = 'middle'; if (m.labelSide === 'left' || x > R - 110) { align = 'right'; x -= 14; } }
       else { x = this.px(m.x) + (m.dx ?? 8); y = this.py(m.y) + (m.dy ?? -6); base = m.baseline || 'bottom'; if (base === 'bottom' && y - 15 < T) { y = this.py(m.y) + 8; base = 'top'; } }
@@ -4150,8 +4150,8 @@ const Kit = (function () {
           h('div', { class: 'corr-head' }, h('div', {}, cForm, h('p', { class: 'nc' }, 'Système non corrigé : C(p) = 1')), cLive),
           res, pt.el)));
     const TEXTS = {
-      P: 'Ce type de correction permet d\'améliorer la <b>rapidité</b> et la <b>précision</b> du système bouclé. En augmentant le gain de la FTBO, on augmente la bande passante (rapidité) et on réduit l\'écart statique (précision). En contrepartie, la marge de phase diminue (<b>stabilité</b>) : le système bouclé peut devenir instable si le gain de la FTBO est trop élevé. Voir l\'onglet « Performances ».',
-      PI: 'L\'action intégrale ajoute une intégration dans la FTBO : la classe augmente d\'une unité. L\'écart statique pour une consigne en échelon est annulé, ainsi que l\'effet d\'une perturbation en échelon située en aval du correcteur. En contrepartie, le correcteur apporte un déphasage négatif aux basses pulsations (−90° pour ω ≪ 1/T<sub>i</sub>) : on place 1/T<sub>i</sub> nettement avant la pulsation de coupure ω<sub>0dB</sub> (une décade en pratique) pour préserver la marge de phase.',
+      P: 'Ce type de correction permet d\'améliorer la <b>rapidité</b> et la <b>précision</b> du système bouclé. En augmentant le gain de la FTBO, on augmente la bande passante (rapidité) et on réduit l\'erreur statique (précision). En contrepartie, la marge de phase diminue (<b>stabilité</b>) : le système bouclé peut devenir instable si le gain de la FTBO est trop élevé. Voir l\'onglet « Performances ».',
+      PI: 'L\'action intégrale ajoute une intégration dans la FTBO : la classe augmente d\'une unité. L\'erreur statique pour une consigne en échelon est annulé, ainsi que l\'effet d\'une perturbation en échelon située en aval du correcteur. En contrepartie, le correcteur apporte un déphasage négatif aux basses pulsations (−90° pour ω ≪ 1/T<sub>i</sub>) : on place 1/T<sub>i</sub> nettement avant la pulsation de coupure ω<sub>0dB</sub> (une décade en pratique) pour préserver la marge de phase.',
       AP: 'Le correcteur à avance de phase apporte une phase positive, maximale en ω<sub>max</sub> = 1/(T√a) : sin φ<sub>max</sub> = (a − 1)/(a + 1). Placé à la pulsation de coupure, il augmente la marge de phase, ce qui permet d\'augmenter le gain K (précision, rapidité) sans dégrader la stabilité. Contrepartie : le gain augmente de 20 log a aux hautes pulsations, ce qui amplifie le bruit de mesure.',
       CP: 'Correcteur <b>personnalisé</b> : saisissez librement le numérateur <i>N</i>(<i>p</i>) et le dénominateur <i>D</i>(<i>p</i>) de <i>C</i>(<i>p</i>), en coefficients (puissances décroissantes) ou en écriture en <i>p</i>, par exemple (1+2p)/(1+0.1p). Les réponses, les diagrammes et le tableau comparent alors le système corrigé au système non corrigé.',
     };
@@ -4352,7 +4352,8 @@ const Kit = (function () {
       } else if (st.cor === 'PI') {
         const Ti = pTi.get();
         gm.push({ type: 'vline', x: 1 / Ti, color: 'var(--s3)', dash: [4, 4], label: `1/Ti = ${F(1 / Ti, 3)}` });
-        if (m1.wc) gm.push({ type: 'vline', x: m1.wc, color: 'var(--accent)', dash: [3, 4], label: `ω0dB c = ${F(m1.wc, 3)}` });
+        if (m1.wc) gm.push({ type: 'vline', x: m1.wc, color: 'var(--s1)', dash: [3, 4], label: `ω0dB c = ${F(m1.wc, 3)}` });
+        if (m0.wc) gm.push({ type: 'vline', x: m0.wc, color: 'var(--s2)', dash: [3, 4], label: `ω0dB nc = ${F(m0.wc, 3)}`, labelDy: 20 });
         Kit.drawBode(bodeC, [{ T: C, name: 'C(jω)', color: 'var(--s1)' }], { gmarks: gm, range: [Math.pow(10, Math.floor(Math.log10(1 / Ti)) - 2), Math.pow(10, Math.ceil(Math.log10(1 / Ti)) + 2)] });
       } else if (st.cor === 'CP') {
         Kit.drawBode(bodeC, [{ T: C, name: 'C(jω)', color: 'var(--s1)' }], { range: SL.freqRange([C, Hs]) });
