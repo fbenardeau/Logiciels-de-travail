@@ -4287,7 +4287,7 @@ const Kit = (function () {
         const last = (y) => y[y.length - 1];
         // même code graphique que l'onglet Dynamique : bande verte à ±5 %, s(∞) en pointillés gris, t5% en verticale verte
         const t5s = [], fins = [];
-        [[y0, i0, s0, 'var(--s2)', ' nc', 0.72, cNC.get()], [y1, i1, s1, 'var(--s1)', '', 0.9, cC.get()]].forEach(([yy, inf, sx, col, suf, fx, shown]) => {
+        [[y0, i0, s0, 'var(--s2)', ' nc', 0.72, cNC.get()], [y1, i1, s1, 'var(--s1)', ' c', 0.9, cC.get()]].forEach(([yy, inf, sx, col, suf, fx, shown]) => {
           if (!shown || sx.status !== 'stable' || !inf) return;
           const yf = st.pert ? last(yy.y) : inf.yinf;
           marks.unshift({ type: 'rect', x0: -Infinity, x1: Infinity, y0: yf * 0.95, y1: yf * 1.05, fill: 'var(--s3)', alpha: 0.13 });
@@ -4297,11 +4297,11 @@ const Kit = (function () {
           if (Math.abs(eps) > 1e-4) marks.push({ type: 'seg', x1: xa, y1: yf, x2: xa, y2: 1, color: col, width: 2, arrow: 'both', label: `ε${suf} = ${F(eps, 3)} (${F(100 * eps, 3)} %)`, labelSide: 'left' });
           else marks.push({ type: 'point', x: xa, y: 1, color: col, size: 4, label: `ε${suf} = 0`, dy: 14, baseline: 'top' });
         });
-        if (fins.length === 2 && Math.abs(fins[0][0] - fins[1][0]) < 1e-4) marks.push({ type: 'hline', y: fins[1][0], color: 'var(--plot-axis)', dash: [4, 4], label: `s(∞) = ${F(fins[1][0], 4)} (nc et corrigé)`, labelPos: 'left' });
+        if (fins.length === 2 && Math.abs(fins[0][0] - fins[1][0]) < 1e-4) marks.push({ type: 'hline', y: fins[1][0], color: 'var(--plot-axis)', dash: [4, 4], label: `s(∞) = ${F(fins[1][0], 4)} (nc et c)`, labelPos: 'left' });
         else for (const [yf, suf] of fins) marks.push({ type: 'hline', y: yf, color: 'var(--plot-axis)', dash: [4, 4], label: `s(∞)${suf} = ${F(yf, 4)}`, labelPos: 'left' });
-        if (t5s.length === 2 && Math.abs(t5s[0][0] - t5s[1][0]) < 1e-3 * Tf) marks.push({ type: 'vline', x: t5s[1][0], color: 'var(--s3)', dash: [4, 4], label: `t5% = ${F(t5s[1][0], 3)} s (nc et corrigé)` });
+        if (t5s.length === 2 && Math.abs(t5s[0][0] - t5s[1][0]) < 1e-3 * Tf) marks.push({ type: 'vline', x: t5s[1][0], color: 'var(--s3)', dash: [4, 4], label: `t5% = ${F(t5s[1][0], 3)} s (nc et c)` });
         else for (const [t5, suf] of t5s) {
-          if (!suf) { marks.push({ type: 'vline', x: t5, color: 'var(--s3)', dash: [4, 4], label: `t5% = ${F(t5, 3)} s` }); continue; }
+          if (suf !== ' nc') { marks.push({ type: 'vline', x: t5, color: 'var(--s3)', dash: [4, 4], label: `t5%${suf} = ${F(t5, 3)} s` }); continue; }
           // non corrigé : étiquette en bas, pour ne pas chevaucher celle du corrigé
           marks.push({ type: 'vline', x: t5, color: 'var(--s3)', dash: [2, 3] });
           marks.push({ type: 'point', x: t5, y: 0, color: 'var(--s3)', size: 3, dx: 6, dy: -6, label: `t5% nc = ${F(t5, 3)} s` });
@@ -4326,15 +4326,15 @@ const Kit = (function () {
         if (m.wc) {
           const ref = m.phc - m.pm, key = Math.round(ref);
           if (!refs.has(key)) { refs.add(key); bpm.push({ type: 'hline', y: ref, color: 'var(--crit)', dash: [6, 4], width: 1, label: `${F(ref, 3)}°`, labelPos: 'left' }); }
-          bpm.push({ type: 'seg', x1: m.wc, y1: ref, x2: m.wc, y2: m.phc, color: col, width: 2, arrow: true, label: `Mφ${suf} = ${F(m.pm, 3)}°` });
+          bpm.push({ type: 'seg', x1: m.wc, y1: ref, x2: m.wc, y2: m.phc, color: col, width: 2, arrow: true, label: `Mφ${suf} = ${F(m.pm, 3)}°`, labelSide: low ? 'left' : undefined });
         }
         if (m.w180 && isFinite(m.gmDb)) {
-          bgm.push({ type: 'vline', x: m.w180, color: col, dash: [2, 3], width: 1 }, { type: 'seg', x1: m.w180, y1: -m.gmDb, x2: m.w180, y2: 0, color: col, width: 2, arrow: true, label: `MG${suf} = ${F(m.gmDb, 3)} dB` });
+          bgm.push({ type: 'vline', x: m.w180, color: col, dash: [2, 3], width: 1 }, { type: 'seg', x1: m.w180, y1: -m.gmDb, x2: m.w180, y2: 0, color: col, width: 2, arrow: true, label: `MG${suf} = ${F(m.gmDb, 3)} dB`, labelSide: low ? 'left' : undefined });
           bpm.push({ type: 'vline', x: m.w180, color: col, dash: [2, 3], width: 1 }, { type: 'point', x: m.w180, y: m.ph180, color: col, size: 4, fit: false, label: `ω−180°${suf} = ${F(m.w180, 3)}`, dy: low ? 30 : 16, baseline: 'top' });
         }
       };
       if (cNC.get()) bodeMarks(m0, 'var(--s2)', ' nc', true);
-      if (cC.get()) bodeMarks(m1, 'var(--s1)', ' corrigé', false);
+      if (cC.get()) bodeMarks(m1, 'var(--s1)', ' c', false);
       Kit.drawBode(bode, bodeList, { gmarks: bgm, pmarks: bpm });
       Kit.drawBode(bode2, bodeList, { gmarks: bgm, pmarks: bpm });
       // Bode du correcteur
@@ -4352,7 +4352,7 @@ const Kit = (function () {
       } else if (st.cor === 'PI') {
         const Ti = pTi.get();
         gm.push({ type: 'vline', x: 1 / Ti, color: 'var(--s3)', dash: [4, 4], label: `1/Ti = ${F(1 / Ti, 3)}` });
-        if (m1.wc) gm.push({ type: 'vline', x: m1.wc, color: 'var(--accent)', dash: [3, 4], label: `ω0dB (corrigé) = ${F(m1.wc, 3)}` });
+        if (m1.wc) gm.push({ type: 'vline', x: m1.wc, color: 'var(--accent)', dash: [3, 4], label: `ω0dB c = ${F(m1.wc, 3)}` });
         Kit.drawBode(bodeC, [{ T: C, name: 'C(jω)', color: 'var(--s1)' }], { gmarks: gm, range: [Math.pow(10, Math.floor(Math.log10(1 / Ti)) - 2), Math.pow(10, Math.ceil(Math.log10(1 / Ti)) + 2)] });
       } else if (st.cor === 'CP') {
         Kit.drawBode(bodeC, [{ T: C, name: 'C(jω)', color: 'var(--s1)' }], { range: SL.freqRange([C, Hs]) });
@@ -5510,7 +5510,7 @@ ${t}\\end{tikzpicture}
           if (!isFinite(yEnd) || Math.abs(yEnd) < 1e-9 || Math.abs(yEnd - yRef) > 2e-3 * Math.abs(yEnd)) return null;
           return SL.stepInfo(g.t, yy, yEnd);
         };
-        const cur = [[y, '', 'var(--s1)', 0.9]];
+        const cur = [[y, hc ? ' c' : '', 'var(--s1)', 0.9]];
         if (yNC) cur.push([yNC, ' nc', 'var(--s2)', 0.72]);
         const infos = cur.map(([yy, suf, col, fx]) => ({ inf: allStep ? charOf(yy) : null, suf, col, fx }));
         if (b.p.car) {
@@ -5530,16 +5530,16 @@ ${t}\\end{tikzpicture}
               else marks.push({ type: 'point', x: xa, y: ref, color: col, size: 4, label: `ε${suf} = 0`, dy: 14, baseline: 'top' });
             }
           }
-          if (fins.length === 2 && Math.abs(fins[0][0] - fins[1][0]) < 1e-4 * Math.max(1, Math.abs(fins[0][0]))) marks.push({ type: 'hline', y: fins[0][0], color: 'var(--plot-axis)', dash: [4, 4], label: `${nm}(∞) = ${F(fins[0][0], 4)} (corrigé et nc)`, labelPos: 'left' });
+          if (fins.length === 2 && Math.abs(fins[0][0] - fins[1][0]) < 1e-4 * Math.max(1, Math.abs(fins[0][0]))) marks.push({ type: 'hline', y: fins[0][0], color: 'var(--plot-axis)', dash: [4, 4], label: `${nm}(∞) = ${F(fins[0][0], 4)} (c et nc)`, labelPos: 'left' });
           else for (const [yf, suf] of fins) marks.push({ type: 'hline', y: yf, color: 'var(--plot-axis)', dash: [4, 4], label: `${nm}(∞)${suf} = ${F(yf, 4)}`, labelPos: 'left' });
           for (const [t5, suf] of t5s) {
-            if (!suf) { marks.push({ type: 'vline', x: t5, color: 'var(--s3)', dash: [4, 4], label: `t5% = ${F(t5, 3)} s` }); continue; }
+            if (suf !== ' nc') { marks.push({ type: 'vline', x: t5, color: 'var(--s3)', dash: [4, 4], label: `t5%${suf} = ${F(t5, 3)} s` }); continue; }
             marks.push({ type: 'vline', x: t5, color: 'var(--s3)', dash: [2, 3] });
             marks.push({ type: 'point', x: t5, y: 0, color: 'var(--s3)', size: 3, dx: 6, dy: -6, label: `t5% nc = ${F(t5, 3)} s` });
           }
         }
         for (const { inf, suf } of infos) if (inf) {
-          const lab = suf ? ' Sans correcteur : valeur' : ' Valeur';
+          const lab = suf === ' nc' ? ' Sans correcteur : valeur' : ' Valeur';
           txt += `${lab} finale ${F(inf.yinf, 4)}${inf.t5 !== null ? `, t<sub>5%</sub> = ${F(inf.t5, 3)} s` : ''}${inf.D > 0.1 ? `, D<sub>1</sub> = ${F(inf.D, 3)} %` : ''}${ref !== null ? `, ε = ${F(ref - inf.yinf, 3)}` : ''}.`;
         }
         if (sim.notes.length) txt += ' <span class="warn">' + sim.notes.join(' ') + '</span>';
