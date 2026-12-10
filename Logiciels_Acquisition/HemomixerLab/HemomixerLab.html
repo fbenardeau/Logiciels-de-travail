@@ -1,0 +1,2131 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2C7FBF">
+<title>HemomixerLab</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='1' y='1' width='62' height='62' rx='13' fill='%232C7FBF'/%3E%3Cpath d='M32 34 L24 50 H40 Z' fill='white'/%3E%3Cpath d='M10 40 L54 26' stroke='%23FBE90F' stroke-width='5' stroke-linecap='round'/%3E%3Cellipse cx='32' cy='27' rx='10' ry='5' transform='rotate(-17 32 27)' fill='%23E5007D'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* Charte du lycée Henri Loritz : bleu 2C7FBF, orange E8541A, rose E5007D, vert 73C832, jaune FBE90F, cyan 2BAAE2.
+   Même mise en page que SlciLab / RdmLab : bandeau bleu à onglets, liseré six couleurs,
+   colonne de réglages à gauche, graphes à droite, mode sombre. */
+:root {
+  --paper: #eef1f5; --surface: #ffffff; --panel: #e8f2fa; --ink: #231F20; --muted: #5d6470;
+  --accent: #2C7FBF; --accent-fill: #2C7FBF; --signal: #E5007D; --line: #cfd8e3;
+  --band: #2C7FBF; --band-2: #22679e; --on-band: #fff;
+  --crit: #d8361a; --ok: #3f8a14; --ok-bg: #e8f6dc; --ko-bg: #fde8e2; --warn: #9a5b00; --warn-bg: #fff6c8;
+  --s1: #2C7FBF; --s2: #E8541A; --s3: #5fae25; --s4: #E5007D;
+  --plot-bg: #fff; --plot-grid: #e2e7ee; --plot-axis: #9aa3b0; --plot-text: #231F20;
+  --stripe: linear-gradient(90deg, #2C7FBF 0 16.66%, #E8541A 16.66% 33.33%, #E5007D 33.33% 50%, #73C832 50% 66.66%, #FBE90F 66.66% 83.33%, #2BAAE2 83.33% 100%);
+  --font-display: "Poppins", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+:root[data-mode="dark"] {
+  --paper: #121012; --surface: #1c191b; --panel: #1d2630; --ink: #eeeaeb; --muted: #a59ea1; --accent: #6cb4ec; --accent-fill: #2C7FBF; --signal: #ff4fa8; --line: #35302f;
+  --band: #2a6fa8; --band-2: #1d5280; --crit: #ff7a5c; --ok: #8fdc55; --ok-bg: #1d2e12; --ko-bg: #3a1a14; --warn: #fbe90f; --warn-bg: #33300f;
+  --s1: #4a9be0; --s2: #f07040; --s3: #7fd040; --s4: #ff4fa8;
+  --plot-bg: #181517; --plot-grid: #302b2d; --plot-axis: #6e6669; --plot-text: #eeeaeb;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--paper); color: var(--ink); font: 14px/1.45 var(--font-body); -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.app { height: 100vh; display: grid; grid-template-rows: auto 1fr; overflow: hidden; }
+
+/* ---------- bandeau ---------- */
+.top { position: relative; background: linear-gradient(180deg, var(--band), var(--band-2)); color: var(--on-band); display: flex; align-items: flex-end; gap: 16px; padding: 0 16px; height: 40px; }
+.top::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--stripe); pointer-events: none; }
+.brand { display: flex; align-items: center; gap: 7px; padding-bottom: 7px; align-self: flex-end; }
+.brand svg { width: 26px; height: 26px; flex: none; }
+/* logo hors du flux : il ne peut jamais changer la hauteur du bandeau */
+.top { padding-right: 66px !important; }
+.top > .loritz { position: absolute; right: 10px; top: 4px; height: 30px; max-height: calc(100% - 10px); width: auto; z-index: 2; background: #fff; border-radius: 4px; padding: 1px 3px; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+#sec-accueil:not([hidden]) { display: flex; flex-direction: column; gap: 10px; }
+#sec-accueil .work { flex: 1 1 0; height: auto; min-height: 0; }
+#credit-band { flex-shrink: 0; border-bottom: 5px solid transparent; border-image: var(--stripe) 1; background: linear-gradient(180deg, var(--band), var(--band-2)); color: #fff; border-radius: 6px; padding: 9px 16px; font: italic 500 13.5px/1.4 var(--font-body); }
+#credit-band b { font-weight: 700; }
+.accueil-haut { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.accueil-haut .txt-intro { flex: 1 1 300px; }
+.photo-sys { flex: 0 1 340px; margin: 0; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+.photo-sys img { display: block; width: 100%; height: auto; }
+.photo-sys figcaption { font-size: 12px; color: #5d6470; text-align: center; margin-top: 3px; }
+.brand .name { font: 700 18px/1 var(--font-display); }
+.brand .tag { font: 500 10px/1 var(--font-mono); letter-spacing: .06em; opacity: .8; border: 1px solid rgba(255,255,255,.35); border-radius: 3px; padding: 2px 4px; }
+#nav { display: flex; gap: 2px; align-self: flex-end; }
+#nav button { background: transparent; border: 0; color: rgba(255,255,255,.88); font: 500 14px/1 var(--font-display); height: 33px; padding: 0 15px; border-radius: 5px 5px 0 0; cursor: pointer; position: relative; z-index: 1; }
+#nav button:hover { background: rgba(255,255,255,.12); color: #fff; }
+#nav button[aria-selected="true"] { background: var(--paper); color: var(--signal); }
+/* groupes d'onglets : petit titre + séparateur ; l'onglet actif prend la couleur du groupe, avec un trait de cette couleur au-dessus */
+#nav { align-items: flex-end; }
+#nav button { height: 27px; }
+.nav-grp { display: flex; gap: 2px; position: relative; padding: 12px 4px 0; border-left: 1px solid rgba(255,255,255,.35); border-right: 1px solid rgba(255,255,255,.35); }
+.nav-grp + .nav-grp { border-left: 0; }
+.nav-grp::before { content: attr(data-lab); position: absolute; top: 1px; left: 8px; font: 600 9.5px/1 var(--font-body); letter-spacing: .09em; text-transform: uppercase; color: var(--g-lab); white-space: nowrap; pointer-events: none; }
+.g-mes { --g: #2BAAE2; --g-lab: #bfe8fa; --g-on: #2C7FBF; }
+.g-as { --g: #E8541A; --g-lab: #ffd2bd; --g-on: #E8541A; }
+#nav .nav-grp button[aria-selected="true"] { background-image: linear-gradient(var(--g), var(--g)); background-size: 100% 3px; background-repeat: no-repeat; }
+#nav .nav-grp button[aria-selected="true"] { color: var(--g-on); background-color: var(--paper); background-position: 0 0; }
+:root[data-mode="dark"] .g-mes { --g-on: #6cb4ec; } :root[data-mode="dark"] .g-as { --g-on: #ff8a5c; }
+.files { margin-left: auto; display: flex; gap: 6px; align-items: center; align-self: center; padding-bottom: 3px; }
+.top-btn { display: inline-flex; align-items: center; gap: 5px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: 5px; height: 25px; padding: 0 9px; font: 600 12.5px/1 var(--font-body); cursor: pointer; }
+.top-btn:hover { background: rgba(255,255,255,.22); }
+.top-btn svg { width: 14px; height: 14px; }
+.top-btn.danger.armed { background: var(--crit); border-color: #fff; }
+.pill { display: inline-flex; align-items: center; gap: 6px; height: 25px; padding: 0 10px; border-radius: 999px; background: rgba(0,0,0,.18); font: 600 12px/1 var(--font-body); white-space: nowrap; }
+.pill i { width: 9px; height: 9px; border-radius: 50%; background: #aaa; }
+.pill.busy i { background: #f4b400; animation: blink 1s infinite; }
+.pill.ok i { background: #73C832; } .pill.sim i { background: #FBE90F; } .pill.ko i { background: #ff6b4a; }
+:root:not([data-mode="dark"]) #btn-theme .ic-sun, :root[data-mode="dark"] #btn-theme .ic-moon { display: none; }
+
+/* ---------- mise en page ---------- */
+main { min-height: 0; padding: 10px 14px 12px; display: flex; flex-direction: column; }
+.tabsec { flex: 1 1 0; min-height: 0; }
+.work { height: 100%; display: grid; grid-template-columns: minmax(290px, 340px) minmax(0, 1fr); gap: 12px; }
+.side { display: flex; flex-direction: column; gap: 9px; overflow-y: auto; min-height: 0; padding-right: 3px; scrollbar-width: thin; }
+.side > * { flex-shrink: 0; }   /* sans cela, quand la colonne déborde, les cadres sont écrasés et leur texte chevauche le suivant */
+.stage { display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; overflow-y: auto; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 9px 12px; display: flex; flex-direction: column; gap: 7px; }
+.box-h { margin: 0; font: 600 15px/1.25 var(--font-display); color: var(--accent); display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.box-h .sub { font: 400 12px var(--font-body); color: var(--muted); }
+.sub { color: var(--muted); font-size: 12.5px; }
+.hint { font-size: 12px; color: var(--muted); margin: 0; line-height: 1.35; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.row.sp { justify-content: space-between; }
+label.l { font-weight: 500; font-size: 13.5px; }
+input.num, input.txt, select.sel { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 3px 7px; font-family: var(--font-mono); font-size: 13px; }
+input.num { width: 84px; text-align: right; font-variant-numeric: tabular-nums; }
+input.txt { min-width: 0; flex: 1; }
+input.bad { border-color: var(--crit); background: var(--ko-bg); }
+.unit { color: var(--muted); font-size: 12.5px; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; user-select: none; }
+.chk input { accent-color: var(--accent); }
+.btn { border: 1px solid var(--accent-fill); background: var(--accent-fill); color: #fff; border-radius: 5px; padding: 6px 14px; cursor: pointer; font: 600 14px/1.1 var(--font-display); }
+.btn:hover:not(:disabled) { filter: brightness(1.08); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.small { font: 500 12.5px/1.1 var(--font-body); padding: 4px 10px; }
+.btn.ghost { background: transparent; color: var(--accent); }
+.btn.go { background: #3f9b1c; border-color: #3f9b1c; }
+.btn.stop { background: var(--crit); border-color: var(--crit); }
+.btn.init { background: #c9a400; border-color: #c9a400; }
+.lamp { width: 16px; height: 16px; border-radius: 50%; background: #d8361a; box-shadow: inset 0 -2px 3px rgba(0,0,0,.25), 0 0 0 2px var(--surface); flex: none; }
+.lamp.on { background: #4cc21a; } .lamp.busy { background: #f4b400; animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: .35; } }
+.status { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 6px; padding: 7px 10px; font-size: 13.5px; min-height: 36px; }
+.status.err { border-left-color: var(--crit); color: var(--crit); }
+.status.warn { border-left-color: #e0a800; color: var(--warn); }
+.status.ok { border-left-color: var(--ok); }
+.big-val { font: 600 20px/1 var(--font-mono); color: var(--signal); font-variant-numeric: tabular-nums; }
+.prog { height: 6px; border-radius: 3px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+.prog > div { height: 100%; width: 0; background: var(--accent-fill); transition: width .2s; }
+.seg { display: flex; flex-direction: column; gap: 3px; }
+.seg button { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 5px; padding: 4px 10px; font-size: 13px; cursor: pointer; }
+.seg button:hover { border-color: var(--accent); }
+.seg button[aria-checked="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; }
+.grid2 { display: grid; grid-template-columns: auto auto auto; gap: 4px 8px; align-items: center; font-size: 13px; }
+.grid2 .num { width: 74px; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; font-size: 13px; margin: 0; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ---------- graphes ---------- */
+.plots4 { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 10px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px 8px; display: flex; flex-direction: column; min-height: 170px; min-width: 0; }
+.card.fill { flex: 1 1 0; }
+.plot-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 24px; }
+.plot-title { font: 600 14px var(--font-display); color: var(--accent); display: flex; align-items: center; gap: 7px; }
+.plot-title i { display: inline-block; width: 16px; border-top: 3px solid var(--c); }
+.plot-tools { display: flex; gap: 3px; }
+.plot-tools button { height: 23px; border: 1px solid var(--line); background: var(--surface); border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--muted); padding: 0 7px; }
+.plot-tools button:hover { color: var(--ink); border-color: var(--accent); }
+.plot-box { position: relative; flex: 1 1 0; min-height: 120px; }
+.plot-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+.plot-tip { position: absolute; display: none; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 5px; box-shadow: 0 4px 14px rgba(0,0,0,.14); padding: 5px 8px; font-size: 12.5px; z-index: 3; white-space: nowrap; font-family: var(--font-mono); }
+.modal { position: fixed; inset: 0; background: rgba(10,15,25,.55); z-index: 50; display: flex; padding: 3vh 3vw; }
+.modal .card { flex: 1; }
+pre.preview { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font: 12px/1.4 var(--font-mono); overflow: auto; white-space: pre; tab-size: 4; flex: 1 1 0; min-height: 120px; }
+.note { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 6px; padding: 10px 14px; font-size: 13.5px; }
+.note h3 { margin: 0 0 6px; font: 600 15px var(--font-display); color: var(--accent); }
+.note h4 { margin: 10px 0 3px; font: 600 13.5px var(--font-display); color: var(--signal); }
+.note p, .note ul { margin: 3px 0; max-width: 95ch; } .note ul { padding-left: 18px; } .note li { margin: 3px 0; }
+.note code { font-family: var(--font-mono); font-size: .92em; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; padding: 0 3px; }
+.note.warn { border-left-color: #e0a800; }
+.math { font-family: "STIX Two Text", "Cambria Math", Cambria, "Times New Roman", serif; font-size: 1.12em; white-space: nowrap; }
+.math i { font-style: italic; }
+.frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 .2em; }
+.frac > .fn { padding: 0 .25em .08em; border-bottom: 1px solid currentColor; }
+.frac > .fd { padding: .08em .25em 0; }
+.formula { font-size: 18px; padding: 4px 0; overflow-x: auto; }
+.seg.row-seg { flex-direction: row; flex-wrap: wrap; }
+.seg.row-seg button { border-radius: 999px; padding: 3px 12px; }
+.plot-leg { display: inline-flex; gap: 12px; font: 400 12px var(--font-body); color: var(--muted); margin-left: 8px; }
+.plot-leg i { display: inline-block; width: 16px; border-top: 2.5px solid var(--c); vertical-align: middle; margin-right: 4px; }
+.plot-leg i.dash { border-top-style: dashed; }
+.plots2 { flex: 1 1 0; min-height: 0; display: grid; grid-template-rows: 3fr 2fr; gap: 10px; }
+.plots2-bas { min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.plots2-bas.bo { grid-template-columns: 1fr; } .plots2-bas.bo #p-as-c { display: none; }
+.accueil p, .accueil ol { max-width: 110ch; }
+.accueil .tabs-doc { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; margin-top: 8px; }
+.accueil .tabs-doc .box h4 { margin: 0; font: 600 14px var(--font-display); color: var(--accent); }
+.accueil .tabs-doc .box p { margin: 0; font-size: 13px; line-height: 1.4; }
+.accueil ol { margin: 4px 0; padding-left: 20px; } .accueil ol li { margin: 3px 0; }
+.toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 100; max-width: min(92vw, 560px); background: var(--ink); color: var(--paper); padding: 9px 16px; border-radius: 7px; box-shadow: 0 6px 22px rgba(0,0,0,.25); font-size: 13.5px; }
+/* ---------- v1.1 : automate (pilotage, graphes d'état) ---------- */
+.g-auto { --g: #73C832; --g-lab: #d9f5c4; --g-on: #3f8a14; }
+:root[data-mode="dark"] .g-auto { --g-on: #8fdc55; }
+.synop { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 9px; flex-shrink: 0; }
+.lcd { background: #231F20; color: #FBE90F; font: 600 17px/1.2 var(--font-mono); letter-spacing: .04em; text-align: center; padding: 9px 12px; border-radius: 5px; border: 2px solid #FBE90F; text-transform: uppercase; }
+.lcd.def { color: #ff7a5c; border-color: #ff7a5c; }
+.lcd.off { color: #8a8486; border-color: #5d5759; }
+.aide { font-size: 13px; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 5px; padding: 6px 10px; min-height: 34px; }
+.aide.def { border-color: var(--crit); color: var(--crit); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
+.tile { border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; background: var(--paper); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.tile h4 { margin: 0; font: 600 12.5px var(--font-display); color: var(--accent); text-transform: uppercase; letter-spacing: .04em; }
+.tile .kv { font-size: 12.5px; }
+.tile .big-val { font-size: 22px; }
+.vv { display: flex; align-items: center; gap: 7px; font-size: 13px; }
+.vv .lamp { width: 13px; height: 13px; background: #8a8486; }
+.vv .lamp.on { background: #4cc21a; } .vv .lamp.ko { background: #d8361a; } .vv .lamp.warn { background: #f4b400; }
+.clampbox { display: flex; gap: 12px; align-items: stretch; }
+.clampg { position: relative; width: 26px; height: 84px; border-radius: 13px; background: var(--panel); border: 1px solid var(--line); flex: none; }
+.clampg i { position: absolute; left: 50%; width: 30px; height: 2px; margin-left: -15px; background: var(--muted); opacity: .6; }
+.clampg b { position: absolute; left: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: var(--signal); transition: top .25s; box-shadow: 0 0 0 3px var(--surface); }
+.clampg b.entre { background: #8a8486; }
+.clamp-txt { display: flex; flex-direction: column; justify-content: center; gap: 4px; font-size: 13px; }
+.clamp-pos { font: 700 15px var(--font-mono); color: var(--signal); text-transform: uppercase; }
+.btn-row { display: flex; gap: 5px; flex-wrap: wrap; }
+.btn-row .btn { flex: 1 1 auto; }
+.plots-auto { flex: 1 1 0; min-height: 300px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.anim-card { flex: 1 1 0; min-height: 380px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px; display: flex; }
+.anim-card svg { width: 100%; height: 100%; }
+.an-txt { font: 600 15px var(--font-display); fill: var(--ink); }
+.an-sub { font: 500 12px var(--font-body); fill: var(--muted); }
+.an-val { font: 600 20px var(--font-mono); fill: var(--signal); }
+.an-lcd { font: 600 17px var(--font-mono); fill: #FBE90F; letter-spacing: .04em; text-transform: uppercase; }
+.an-lab { font: 500 12px var(--font-body); fill: #fff; }
+.an-tray { fill: #eef1f4; stroke: #8f9aa6; stroke-width: 2; }
+:root[data-mode="dark"] .an-tray { fill: #c9d0d8; }
+.an-floor { stroke: var(--line); stroke-width: 3; }
+.pilot-mini .btn-row { flex-wrap: wrap; }
+.sc-wrap { display: grid; grid-template-columns: repeat(auto-fill, minmax(480px, 1fr)); gap: 10px; align-content: start; }
+.sc-card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+.sc-card[hidden] { display: none; }
+svg.sc { width: 100%; height: auto; display: block; font-family: var(--font-body); }
+svg.sc .frame { fill: none; stroke: var(--plot-axis); }
+svg.sc .ftab { fill: var(--panel); stroke: var(--plot-axis); }
+svg.sc .ftitle { font: 600 12px var(--font-display); fill: var(--accent); }
+svg.sc .st rect { fill: var(--panel); stroke: var(--plot-axis); stroke-width: 1.2; transition: fill .2s, stroke .2s; }
+svg.sc .st .t { font: 600 11px var(--font-body); fill: var(--ink); }
+svg.sc .st .a { font: 400 10.3px var(--font-mono); fill: var(--muted); white-space: pre; }
+svg.sc .st line { stroke: var(--plot-axis); stroke-width: .8; }
+svg.sc .st .led { fill: var(--surface); stroke: var(--plot-axis); }
+svg.sc .st.actif rect { fill: #fde6d9; stroke: #E8541A; stroke-width: 2.6; }
+svg.sc .st.actif .led { fill: #E8541A; stroke: #E8541A; }
+svg.sc .st.actif .a { fill: #5a3424; }
+:root[data-mode="dark"] svg.sc .st.actif rect { fill: #4a2414; }
+:root[data-mode="dark"] svg.sc .st.actif .a { fill: #ffd2bd; }
+svg.sc .tr { fill: none; stroke: var(--muted); stroke-width: 1.2; }
+svg.sc .lab { font: 400 10.3px var(--font-mono); fill: var(--ink); }
+svg.sc .lab.vrai { fill: #3f8a14; font-weight: 600; }
+:root[data-mode="dark"] svg.sc .lab.vrai { fill: #8fdc55; }
+svg.sc .dot { fill: var(--ink); }
+svg.sc .ex { fill: var(--surface); stroke: var(--ink); stroke-width: 1.2; }
+svg.sc .dia { fill: var(--surface); stroke: var(--muted); stroke-width: 1.2; }
+svg.sc .arr { fill: var(--muted); }
+.io { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.io td { padding: 2px 4px; border-bottom: 1px solid var(--line); }
+.io td.b { font-family: var(--font-mono); text-align: center; width: 22px; font-weight: 600; }
+.io td.b.on { color: #fff; background: #3f9b1c; border-radius: 3px; }
+.io td.m { color: var(--muted); }
+.io tr.vrai td:last-child { color: var(--ok); font-weight: 600; }
+.jour { font: 11.5px/1.45 var(--font-mono); max-height: 220px; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.jour li { border-bottom: 1px dotted var(--line); }
+@media (max-width: 980px) {
+  .app { height: auto; min-height: 100vh; overflow: visible; }
+  .top { height: auto; flex-wrap: wrap; padding-top: 6px; }
+  .work { grid-template-columns: 1fr; height: auto; }
+  .plots4 { grid-template-columns: 1fr; grid-template-rows: none; }
+  .card { min-height: 260px; }
+}
+@media (max-width: 1440px) { #nav button { padding: 0 8px; font-size: 13.5px; } .top { gap: 10px; padding: 0 10px; } #btn-theme span { display: none; } }
+@media (max-width: 1180px) { .brand .tag { display: none; } .brand .name { font-size: 16px; } #nav button { padding: 0 6px; font-size: 13px; } .top { gap: 8px; } .files { gap: 4px; } .pill { padding: 0 8px; } #btn-quit span { display: none; } #btn-quit.armed span { display: inline; } }
+@media (max-width: 1080px) { #pill-relais span { display: none; } #pill-relais { padding: 0 8px; } .nav-grp { padding-left: 2px; padding-right: 2px; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="1" y="1" width="62" height="62" rx="13" fill="#3b8fd0" stroke="rgba(255,255,255,.4)"/><path d="M32 33 L24 47 H40 Z" fill="#fff"/><path d="M10 39 L54 25" stroke="#FBE90F" stroke-width="5" stroke-linecap="round"/><ellipse cx="32" cy="26" rx="10" ry="5" transform="rotate(-17 32 26)" fill="#E5007D"/><rect x="6" y="53" width="9" height="4" fill="#2C7FBF"/><rect x="15" y="53" width="9" height="4" fill="#E8541A"/><rect x="24" y="53" width="9" height="4" fill="#E5007D"/><rect x="33" y="53" width="9" height="4" fill="#73C832"/><rect x="42" y="53" width="9" height="4" fill="#FBE90F"/><rect x="51" y="53" width="7" height="4" fill="#2BAAE2"/></svg>
+      <span class="name">HemomixerLab</span><span class="tag">v1.1</span>
+    </div>
+    <nav id="nav" role="tablist" aria-label="Onglets">
+      <button role="tab" data-tab="accueil" aria-selected="true">Accueil</button>
+      <div class="nav-grp g-auto" data-lab="Automate">
+        <button role="tab" data-tab="anim" aria-selected="false">Animation</button>
+        <button role="tab" data-tab="graphes" aria-selected="false">Graphes d'état</button>
+        <button role="tab" data-tab="pilot" aria-selected="false">Pilotage</button>
+      </div>
+      <div class="nav-grp g-mes" data-lab="Mesure">
+        <button role="tab" data-tab="acq" aria-selected="false">Acquisition</button>
+        <button role="tab" data-tab="courbes" aria-selected="false">Courbes</button>
+        <button role="tab" data-tab="export" aria-selected="false">Export</button>
+      </div>
+      <button role="tab" data-tab="reglages" aria-selected="false">Réglages</button>
+    </nav>
+    <div class="files">
+      <span class="pill" id="pill-relais" title="État du relais Python"><i></i><span>Relais…</span></span>
+      <span class="pill ko" id="pill-init" title="État de l'initialisation de la carte (onglet Accueil)"><i></i><span>Non initialisée</span></span>
+      <button type="button" class="top-btn" id="btn-theme" title="Mode sombre / clair"><svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Thème</span></button>
+      <button type="button" class="top-btn danger" id="btn-quit" title="Remettre les sorties à 0, libérer la carte et arrêter le relais"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 7.5a8 8 0 1 0 11.4 0"/></svg><span id="quit-t">Quitter</span></button>
+    </div>
+  <img class="loritz" src="data:image/jpeg;base64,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" alt="Lycée Loritz">
+  </header>
+
+  <main>
+    <!-- ================= ACCUEIL ================= -->
+    <section class="tabsec" id="sec-accueil">
+      <div class="work">
+        <aside class="side">
+          <div class="box">
+            <h2 class="box-h">Carte d'acquisition <span class="sub">NI USB-6008 / 6009</span></h2>
+            <div class="row"><label class="l" for="carte">Nom de la carte</label><input id="carte" class="txt" value="Dev1" spellcheck="false" style="max-width:110px"></div>
+            <label class="chk"><input type="checkbox" id="simu"> Mode simulation (sans carte)</label>
+            <label class="chk" title="Comme le programme Matlab : le plateau fait un balancement complet, la balance est tarée pendant ce balancement et la tension du potentiomètre est relevée quand le plateau revient à l'horizontale."><input type="checkbox" id="etal" checked> Étalonner (un balancement du plateau)</label>
+            <div class="row"><button class="btn init" id="btn-init">Initialisation</button><span class="lamp" id="lamp-init" title="Carte initialisée"></span></div>
+            <p class="hint">Connexion à la carte, moteur arrêté, lecture des capteurs pendant 0,5 s, puis étalonnage : <b>plateau vide (sans poche)</b>, le plateau balance une fois et s'arrête à l'horizontale. Une seule initialisation sert à tous les onglets.</p>
+            <dl class="kv" id="init-kv" hidden><dt>Carte</dt><dd id="i-carte">–</dd><dt>Angle plateau</dt><dd id="i-ap">–</dd><dt>Masse brute</dt><dd id="i-mb">–</dd><dt>Masse filtrée</dt><dd id="i-mf">–</dd><dt>Courant moteur</dt><dd id="i-i">–</dd><dt>Tension moteur</dt><dd id="i-u">–</dd><dt>Capteur IR</dt><dd id="i-ir">–</dd><dt>Codeur</dt><dd id="i-cod">–</dd></dl>
+          </div>
+          <div class="box">
+            <h2 class="box-h">Remise à zéro</h2>
+            <div class="row"><button class="btn small" id="btn-tare" disabled>Tarer balance</button><button class="btn small" id="btn-horiz" disabled>Remise à l'horizontale</button><button class="btn stop small" id="btn-stop-proc" disabled>Stop</button></div>
+            <dl class="kv" id="zeros-kv"><dt>Zéro jauge brute</dt><dd id="z-jb">–</dd><dt>Zéro jauge filtrée</dt><dd id="z-jf">–</dd><dt>Plateau horizontal</dt><dd id="z-pot">–</dd></dl>
+            <p class="hint">« Tarer balance » : plateau vide, le moteur tourne jusqu'au retour à l'horizontale et la balance est tarée pendant ce mouvement. Le moteur s'arrête seul au bout de 20 s si le capteur infrarouge ne change pas d'état.</p>
+          </div>
+          <div class="status" id="status-init" role="status" aria-live="polite">Cliquer sur Initialisation pour commencer</div>
+        </aside>
+        <div class="stage">
+          <div class="note accueil">
+            <div class="accueil-haut"><div class="txt-intro">
+            <h3>HemomixerLab : acquisition sur l'agitateur Hemomixer</h3>
+            <p>Le logiciel lit le codeur du moteur d'agitation (compteur ctr0), le capteur infrarouge du plateau (port0/line0), le pont de jauge de la balance, en sortie brute (ai0) et filtrée (ai1), l'image du courant du moteur (ai4), la tension du moteur (ai5) et le potentiomètre qui mesure l'inclinaison du plateau (ai6), avec la carte NI USB-6008 / 6009, toutes les 10 ms comme l'ancien programme Matlab. Il commande la marche et le frein du moteur par deux sorties logiques (port1/line2 et line3).</p>
+            <p><b>Nouveau en v1.1 : l'automate de prélèvement.</b> Le logiciel pilote aussi le clamp (port1/line0:1, capteurs port0/line2:3, courant ai2) en suivant les graphes d'état du constructeur (HEMOMIXER V2, Initialisation, Prélèvement, Clamp, Agitation), avec la pesée linéarisée S3, et propose un cycle de démonstration sans liquide.</p>
+            <h4>Déroulement d'une séance</h4>
+            <ol>
+              <li><b>Plateau vide</b>, cliquer sur <b>Initialisation</b> (cadre de gauche). Le plateau balance une fois pour tarer la balance et repérer l'horizontale, puis le voyant passe au vert.</li>
+              <li>Poser la poche, puis dans <b>Acquisition</b>, régler la durée et cliquer sur <b>Lancer mesure</b>.</li>
+              <li>Exploiter les courbes, puis enregistrer dans l'onglet <b>Export</b>.</li>
+              <li>Finir avec <b>Quitter</b>, en haut à droite : le moteur est arrêté et freiné, la carte est libérée.</li>
+            </ol>
+            <h4>Cycle de prélèvement (automate)</h4>
+            <ol>
+              <li>Après l'initialisation de la carte, onglet <b>Pilotage</b> : <b>Démarrer l'automate</b>. Il s'initialise (clamp en haut, plateau à l'horizontale) puis attend un prélèvement.</li>
+              <li>Volume demandé, poche vide sur le plateau, tubulure sous le clamp, puis <b>▶ Lancer</b> : le clamp descend. Ouvrir le robinet, puis <b>▶ Lancer</b> à nouveau : le prélèvement se déroule seul jusqu'au volume demandé.</li>
+              <li>Fermer le robinet, puis <b>■ Arrêt</b> pour valider. Suivre l'évolution dans l'onglet <b>Graphes d'état</b>.</li>
+            </ol>
+            </div>
+            <figure class="photo-sys" style="flex:0 1 300px"><img src="data:image/jpeg;base64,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" alt="L'agitateur Hemomixer"><figcaption>L'agitateur Hemomixer</figcaption></figure>
+            </div>
+            <div class="tabs-doc">
+              <div class="box"><h4>Pilotage</h4><p>Démarrer l'automate, puis piloter le cycle avec <b>Lancer</b> et <b>Arrêt</b> : état de l'automate, aide pour l'opérateur, volumes S2 et S3, débit, pesée, position du clamp, voyants, courbes du volume et des courants. Commandes manuelles du clamp et de l'agitation, mode <b>démonstration</b> (pesée fictive, enchaînement automatique), enregistrement .txt.</p></div>
+              <div class="box"><h4>Graphes d'état</h4><p>Les cinq graphes d'état du constructeur, animés en direct : état actif en orange, condition vraie en vert. À côté : entrées et sorties logiques de la carte, variables (Clamper, Agiter, Défaut, S3) et journal des changements d'état. Les boutons de pilotage y sont repris.</p></div>
+              <div class="box"><h4>Animation</h4><p>Vue de côté animée de l'agitateur : plateau qui s'incline, poche qui se remplit, disque du clamp qui tourne et pince la tubulure, gouttes pendant le prélèvement, voyants et état de l'automate. Mêmes boutons de pilotage.</p></div>
+              <div class="box"><h4>Acquisition</h4><p>Durée de la mesure, puis <b>Lancer mesure</b> : le moteur démarre, et les courbes (angles du moteur et du plateau, masse, courant) se tracent en direct. Le moteur s'arrête et se freine à la fin. <b>Remise à l'horizontale</b> est aussi disponible ici.</p></div>
+              <div class="box"><h4>Courbes</h4><p>Courbe personnalisée : n'importe quelle grandeur en fonction d'une autre (angle du plateau en fonction de celui du moteur, vitesses, courant, tension, masses). Glisser pour zoomer, double-clic pour revenir.</p></div>
+              <div class="box"><h4>Export</h4><p>Enregistre les mesures en .txt (même format que Matlab, 9 colonnes) ou les grandeurs brutes (tensions, compteur, capteur IR). <b>Rejouer un fichier</b> retrace un ancien essai, même sans la carte.</p></div>
+              <div class="box"><h4>Réglages</h4><p>Période d'échantillonnage, codeur, potentiomètre et pignons, gains de la balance et du capteur de courant, moyenne glissante, filtres. Un bouton remet les valeurs du programme Matlab.</p></div>
+            </div>
+            <h4>Sécurité</h4>
+            <p>Le moteur est arrêté et freiné à la fin de chaque mesure, sur <b>Stop</b>, en cas d'erreur, si la page ne répond plus pendant 5 s et à la fermeture. Il en est de même pour le clamp quand l'automate s'arrête ; un clamp qui n'atteint pas sa position en 5 s ou un plateau qui ne revient pas à l'horizontale en 6 s met l'automate en défaut. Garder malgré tout la main près de l'interrupteur de l'agitateur lors des premiers essais.</p>
+            <p class="sub">Sans carte : cocher « Mode simulation » avant l'initialisation pour préparer un TP (agitateur fictif, poche de 300 g posée après le tarage).</p>
+          </div>
+        </div>
+      </div>
+      <div id="credit-band">Le logiciel <b>HemomixerLab</b> a été réalisé grâce à Claude (IA) par Florian Benardeau (Sciences de l'ingénieur, lycée Loritz, Nancy, 2026).</div>
+    </section>
+
+    <!-- ================= AUTOMATE : PILOTAGE ================= -->
+    <section class="tabsec" id="sec-pilot" hidden>
+      <div class="work">
+        <aside class="side">
+          <div class="box pilot-mini" data-pilot></div>
+          <div hidden aria-hidden="true">
+          <div>
+            <h2 class="box-h">Automate <span class="sub">graphes d'état HmxV2</span></h2>
+            <div class="row"><button class="btn go" id="btn-a-start" disabled>Démarrer l'automate</button><span class="lamp" id="lamp-a" title="Automate en marche"></span><button class="btn stop small" id="btn-a-stop" disabled>Arrêter</button></div>
+            <p class="hint">L'automate tourne dans le relais toutes les 10 ms : il lit les capteurs, fait évoluer les graphes d'état et commande le clamp et l'agitation. Au démarrage il s'initialise (clamp en haut, plateau à l'horizontale). « Arrêter » freine les deux moteurs.</p>
+          </div>
+          <div>
+            <h2 class="box-h">Cycle de prélèvement</h2>
+            <div class="row"><label class="l" for="a-vol">Volume demandé</label><input id="a-vol" class="num" type="number" min="10" max="500" step="10" value="100"><span class="unit">ml</span></div>
+            <div class="btn-row"><button class="btn go" id="btn-a-lancer" disabled title="Bp_Lancer">▶ Lancer</button><button class="btn stop" id="btn-a-arret" disabled title="Bp_Arrêt">■ Arrêt</button></div>
+          </div>
+          <div>
+            <h2 class="box-h">Actionneurs <span class="sub">en attente ou en défaut</span></h2>
+            <div class="row"><span class="l" style="min-width:68px">Clamp</span><div class="btn-row" style="flex:1"><button class="btn small" data-ev="clamp_haut" disabled>▲ Haut</button><button class="btn small" data-ev="clamp_milieu" disabled>◆ Milieu</button><button class="btn small" data-ev="clamp_bas" disabled>▼ Bas</button></div></div>
+            <div class="row"><span class="l" style="min-width:68px">Agitation</span><div class="btn-row" style="flex:1"><button class="btn small" data-ev="agit_on" disabled>Marche</button><button class="btn small" data-ev="agit_off" disabled>Arrêt</button></div></div>
+            <p class="hint">Comme « Tester actionneurs » : commandes « Clamper » et « Agiter » données à la main, quand l'automate attend un prélèvement (E4) ou est en défaut (E3).</p>
+          </div>
+          </div>
+          <div class="box">
+            <h2 class="box-h">Démonstration</h2>
+            <label class="chk" title="Le volume prélevé n'est plus mesuré par la jauge : il augmente au débit choisi tant que le clamp ne pince pas la tubulure pendant le prélèvement. Clamp et agitation fonctionnent réellement."><input type="checkbox" id="d-pesee"> Pesée fictive (sans liquide)</label>
+            <div class="row"><label class="l" for="d-debit">Débit fictif</label><input id="d-debit" class="num" type="number" min="5" max="500" step="5"><span class="unit">ml/min</span></div>
+            <label class="chk" title="Les appuis sur Lancer et Arrêt sont faits par le logiciel après le délai choisi"><input type="checkbox" id="d-auto"> Enchaînement automatique des boutons</label>
+            <div class="row"><label class="l" for="d-delai">Délai entre étapes</label><input id="d-delai" class="num" type="number" min="0" max="60" step="1"><span class="unit">s</span></div>
+            <label class="chk"><input type="checkbox" id="d-rep"> Répéter le cycle sans fin</label>
+            <p class="hint">Pour montrer un cycle complet sans poche ni eau : cocher les deux premières cases, puis démarrer l'automate. Les boutons restent utilisables à tout moment.</p>
+          </div>
+          <div class="box">
+            <h2 class="box-h">Enregistrement</h2>
+            <p class="hint" id="a-rec">Aucun enregistrement.</p>
+            <div class="row"><button class="btn small" id="btn-a-save" disabled>Sauver l'enregistrement (.txt)</button></div>
+            <label class="chk"><input type="checkbox" id="a-fen" checked> Courbes : 120 dernières secondes</label>
+          </div>
+          <div class="status" id="status-a" role="status" aria-live="polite">Initialiser la carte dans l'onglet Accueil, puis démarrer l'automate</div>
+        </aside>
+        <div class="stage">
+          <div class="synop">
+            <div class="lcd off" id="a-lcd">AUTOMATE ARRÊTÉ</div>
+            <div class="aide" id="a-aide">Démarrer l'automate (cadre de gauche).</div>
+            <div class="tiles">
+              <div class="tile"><h4>Volume (ml)</h4><dl class="kv"><dt>Demandé</dt><dd id="a-vd">–</dd><dt>Prélevé (S3)</dt><dd class="big-val" id="a-s3">–</dd><dt>Pesée S2</dt><dd id="a-s2">–</dd></dl></div>
+              <div class="tile"><h4>Prélèvement</h4><dl class="kv"><dt>Durée</dt><dd id="a-dur">–</dd><dt>Débit</dt><dd id="a-q">–</dd><dt>Phase</dt><dd id="a-ph">–</dd><dt>Prélèvements</dt><dd id="a-nb">–</dd></dl></div>
+              <div class="tile"><h4>Pesée</h4><dl class="kv"><dt>S2 (ai1)</dt><dd id="a-mv">–</dd><dt>Poids net</dt><dd id="a-g">–</dd><dt>Tare</dt><dd id="a-tare">–</dd></dl></div>
+              <div class="tile"><h4>Clamp</h4><div class="clampbox"><div class="clampg"><i style="top:12px"></i><i style="top:42px"></i><i style="top:72px"></i><b id="a-cg" class="entre" style="top:42px"></b></div><div class="clamp-txt"><span class="clamp-pos" id="a-cpos">–</span><span id="a-cmot">–</span><span class="sub" id="a-ccmd">Clamper = –</span></div></div></div>
+              <div class="tile"><h4>Voyants</h4>
+                <div class="vv"><span class="lamp" id="v-tens"></span>Tension OK</div>
+                <div class="vv"><span class="lamp" id="v-plat"></span>Plateau horizontal</div>
+                <div class="vv"><span class="lamp" id="v-agit"></span>Agitation</div>
+                <div class="vv"><span class="lamp" id="v-def"></span>Défaut</div>
+              </div>
+            </div>
+          </div>
+          <div class="plots-auto">
+            <div class="card" id="p-a-vol"></div>
+            <div class="card" id="p-a-mot"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= AUTOMATE : GRAPHES D'ÉTAT ================= -->
+    <section class="tabsec" id="sec-graphes" hidden>
+      <div class="work">
+        <aside class="side">
+          <div class="box pilot-mini" data-pilot></div>
+          <div class="box"><h2 class="box-h">Vue</h2><div class="seg row-seg" id="seg-sc" role="radiogroup" aria-label="Graphes affichés"></div></div>
+          <div class="box">
+            <h2 class="box-h">Entrées logiques <span class="sub">port0</span></h2>
+            <table class="io" id="io-di"></table>
+          </div>
+          <div class="box">
+            <h2 class="box-h">Sorties logiques <span class="sub">port1</span></h2>
+            <table class="io" id="io-do"></table>
+          </div>
+          <div class="box">
+            <h2 class="box-h">Variables</h2>
+            <dl class="kv" id="sc-var"></dl>
+          </div>
+          <div class="box">
+            <h2 class="box-h">Journal des changements d'état</h2>
+            <ul class="jour" id="sc-jour"><li>–</li></ul>
+          </div>
+        </aside>
+        <div class="stage">
+          <div class="note" style="flex-shrink:0;padding:7px 12px"><span class="sub">État actif en orange, condition de franchissement vraie en vert. Graphes repris du dossier constructeur (HmxV2_GrapheEtat) ; ils s'animent quand l'automate tourne (onglet Pilotage).</span></div>
+          <div class="sc-wrap" id="sc-wrap"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= AUTOMATE : ANIMATION ================= -->
+    <section class="tabsec" id="sec-anim" hidden>
+      <div class="work">
+        <aside class="side">
+          <div class="box pilot-mini" data-pilot></div>
+          <div class="box">
+            <h2 class="box-h">Lecture</h2>
+            <dl class="kv" id="an-var"><dt>Automate</dt><dd>arrêté</dd></dl>
+          </div>
+          <div class="box">
+            <h2 class="box-h">Légende</h2>
+            <p class="hint">Vue de côté schématique. Le plateau s'incline selon le potentiomètre (ai6), la poche se remplit selon le volume pesé, le disque du clamp tourne quand son moteur est alimenté (un tour ≈ 6,3 s) et sa position est recalée sur les capteurs haut, milieu et bas. Les gouttes circulent dans la tubulure pendant le prélèvement, tant que le clamp ne la pince pas.</p>
+          </div>
+        </aside>
+        <div class="stage">
+          <div class="anim-card" id="anim"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= ACQUISITION ================= -->
+    <section class="tabsec" id="sec-acq" hidden>
+      <div class="work">
+        <aside class="side">
+          <div class="box">
+            <h2 class="box-h">Mesure</h2>
+            <div class="row"><label class="l" for="duree">Durée mesure</label><input id="duree" class="num" type="number" min="2" max="600" step="1" value="4"><span class="unit">s</span></div>
+            <div class="row"><button class="btn go" id="btn-go" disabled>Lancer mesure</button><span class="lamp" id="lamp-cy" title="Mesure en cours"></span><button class="btn stop small" id="btn-stop" disabled>Stop</button></div>
+            <div class="prog"><div id="prog"></div></div>
+            <p class="hint" id="mes-info"></p>
+          </div>
+          <div class="box">
+            <h2 class="box-h">Unités</h2>
+            <div class="grid2" style="grid-template-columns:auto 1fr">
+              <span class="sub">Positions</span><div class="seg row-seg" id="seg-up-a" role="radiogroup" aria-label="Unité des positions"></div>
+            </div>
+          </div>
+          <div class="box">
+            <h2 class="box-h">Plateau</h2>
+            <div class="row"><button class="btn small ghost" id="btn-horiz2" disabled>Remise à l'horizontale</button></div>
+            <p class="hint">Le moteur tourne jusqu'à ce que le capteur infrarouge voie le plateau à l'horizontale, puis s'arrête et se freine.</p>
+          </div>
+          <div class="status" id="status" role="status" aria-live="polite">Initialiser la carte dans l'onglet Accueil</div>
+          <p class="hint" id="src-info"></p>
+        </aside>
+        <div class="stage">
+          <div class="plots4">
+            <div class="card" id="p-am"></div>
+            <div class="card" id="p-ap"></div>
+            <div class="card" id="p-m"></div>
+            <div class="card" id="p-i"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= COURBES ================= -->
+    <section class="tabsec" id="sec-courbes" hidden>
+      <div class="work">
+        <aside class="side">
+          <div class="box"><h2 class="box-h">Abscisses</h2><div class="seg" id="seg-x" role="radiogroup" aria-label="Abscisses"></div></div>
+          <div class="box"><h2 class="box-h">Ordonnées</h2><div class="seg" id="seg-y" role="radiogroup" aria-label="Ordonnées"></div></div>
+          <div class="box">
+            <h2 class="box-h">Unités</h2>
+            <div class="grid2" style="grid-template-columns:auto 1fr">
+              <span class="sub">Positions</span><div class="seg row-seg" id="seg-up" role="radiogroup" aria-label="Unité des positions"></div>
+              <span class="sub">Vitesses</span><div class="seg row-seg" id="seg-uv" role="radiogroup" aria-label="Unité des vitesses"></div>
+            </div>
+            <p class="hint">Les fichiers enregistrés gardent les unités du programme Matlab (°, tr/min pour le moteur, rad/s pour le plateau).</p>
+          </div>
+          <div class="box">
+            <h2 class="box-h">Affichage</h2>
+            <label class="chk"><input type="checkbox" id="perso-pts"> Points au lieu d'une ligne</label>
+            <p class="hint">Glisser sur le graphe pour zoomer, double-clic pour revenir à la vue complète.</p>
+          </div>
+        </aside>
+        <div class="stage"><div class="card fill" id="p-perso"></div></div>
+      </div>
+    </section>
+
+    <!-- ================= EXPORT ================= -->
+    <section class="tabsec" id="sec-export" hidden>
+      <div class="work">
+        <aside class="side">
+          <div class="box">
+            <h2 class="box-h">Sauver mesure <span class="sub">.txt, même format que Matlab</span></h2>
+            <div class="row"><label class="l" for="nomfic">Nom fichier</label><input id="nomfic" class="txt" value="sortie_mesures" spellcheck="false"></div>
+            <label class="chk"><input type="checkbox" id="date-nom" checked> Ajouter la date et l'heure au nom</label>
+            <button class="btn" id="btn-save" disabled>Sauver mesure</button>
+            <button class="btn ghost small" id="btn-save-raw" disabled>Exporter les grandeurs brutes (compteur, IR, V)</button>
+            <p class="hint">Comme Matlab : <code>sortie_mesures_AAMMJJHH-MM-SS.txt</code>. Le fichier brut garde le compteur, le capteur IR, les tensions et les zéros : rejoué, il est recalculé avec les réglages du moment.</p>
+          </div>
+          <div class="box">
+            <h2 class="box-h">Rejouer un fichier</h2>
+            <input type="file" id="file-in" accept=".txt,.csv,text/plain" hidden>
+            <button class="btn ghost" id="btn-open">Ouvrir un .txt…</button>
+            <p class="hint">Fichier « mesure » (9 colonnes, déjà traitées, y compris ceux de l'ancien programme Matlab) ou fichier « grandeurs brutes ». On peut aussi déposer le fichier sur cette page.</p>
+          </div>
+          <div class="box" id="stats-box" hidden>
+            <h2 class="box-h">Résumé</h2>
+            <dl class="kv" id="stats"></dl>
+          </div>
+        </aside>
+        <div class="stage">
+          <div class="card fill">
+            <div class="plot-head"><span class="plot-title">Aperçu du fichier</span><span class="sub" id="prev-info"></span></div>
+            <pre class="preview" id="preview">Aucune donnée : lancer une mesure ou rejouer un fichier.</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= RÉGLAGES ================= -->
+    <section class="tabsec" id="sec-reglages" hidden>
+      <div class="work">
+        <aside class="side" id="reg-side"></aside>
+        <div class="stage">
+          <div class="note">
+            <h3>Chaîne de traitement (reprise du programme Matlab)</h3>
+            <ul id="formules"></ul>
+            <p class="sub">Les réglages sont gardés dans ce navigateur. Si une mesure est en mémoire avec ses grandeurs brutes, les courbes sont recalculées dès qu'un réglage change.</p>
+          </div>
+          <div class="note warn">
+            <h3>Points relevés dans le code Matlab d'origine</h3>
+            <h4>1. Vitesse du plateau</h4>
+            <p>Matlab calcule la vitesse du plateau avec <code>dθ/dt × 3.1416/360</code>, alors que la conversion de degrés par seconde en rad/s est <code>× π/180</code> : la vitesse affichée était deux fois trop petite. HemomixerLab utilise π/180 par défaut ; cocher « Facteur π/360 (comme Matlab) » pour retrouver les anciennes valeurs.</p>
+            <h4>2. Instants de mesure</h4>
+            <p>Comme Matlab, la carte est lue à la demande toutes les 10 ms (cadence logicielle) et l'instant réel de chaque lecture est gardé : les points ne sont pas parfaitement réguliers. Les vitesses sont calculées avec ces instants réels. Les filtres de Butterworth (désactivés par défaut) supposent un pas régulier : ils utilisent le pas moyen.</p>
+            <h4>3. Moyenne glissante</h4>
+            <p>Matlab lisse toutes les grandeurs par une moyenne sur le point et les deux suivants, puis retire les deux derniers points. C'est repris tel quel (case « Moyenne glissante sur 3 points »). Le codeur ne donne que 16 tops par tour : à 10 ms, la vitesse du moteur reste très hachée ; un filtre de Butterworth sur les vitesses aide à la lire.</p>
+            <h4>4. Valeurs par défaut des zéros</h4>
+            <p>Les zéros de la balance reprennent les valeurs du programme Matlab (1,9569 V et 1,73415 V) et la tension du plateau horizontal vaut 2,5 V tant qu'aucun étalonnage n'a été fait (Matlab : 0 V, toujours remplacé à l'initialisation).</p>
+            <h4>5. Entrées</h4>
+            <p>ai0, ai1, ai4, ai5 et ai6 sont lues en mode référencé à la masse (RSE), seul possible sur une USB-6008/6009 avec ces numéros de voies, et sur la gamme ±10 V.</p>
+          </div>
+          <div class="note warn">
+            <h3>Automate (v1.1) : choix faits à partir des documents du constructeur</h3>
+            <h4>1. Câblage</h4>
+            <p>Repris du schéma HmxV2 : DI0.0 plateau, DI0.1 tension OK (doc : active à 0 ; mesuré sur la machine : 1 quand la tension est là, réglage par défaut), DI0.2 et DI0.3 capteurs du clamp (doc : 01 haut, 10 milieu, 11 bas ; mesuré sur la machine, capteurs actifs à 0 : 10 haut, 01 milieu, 00 bas, 11 entre deux) ; DO1.0 et DO1.1 pont en H du clamp (11 frein, 10 descendre, 01 monter), DO1.2 et DO1.3 agitation ; ai2 courant du clamp, ai3 et ai7 tensions du clamp. Si un capteur est lu à l'envers, les cases du cadre « Entrées logiques » ci-contre inversent sa lecture sans toucher au programme.</p>
+            <h4>2. Pesée et linéarisation</h4>
+            <p>S2 = sortie filtrée ai1 convertie en grammes avec le zéro et le gain de la balance, tarée à la sortie de l'état E5, puis divisée par le coefficient plasma (1 g/ml : le système pédagogique utilise de l'eau). S3 est la régression linéaire de S2 : depuis le début de la phase 2 (phase 3), sur la durée de linéarisation (phase 4), sur la durée de fin de linéarisation (phase 5, comme le décrit le manuel), et figée en phase 6.</p>
+            <h4>3. Ajouts au graphe</h4>
+            <p>Le graphe ne dit pas tout ; ont été ajoutés : retour en E1 dès que la tension disparaît ; en E22, attente de l'arrêt réel de l'agitation (E91) ; E93 → E92 si l'agitation est redemandée ; pas de nouvel essai automatique du clamp après un défaut tant que la commande ne change pas ; position du clamp retenue seulement si les capteurs sont stables 50 ms (anti-rebond) ; passage en phase 5 si le volume est atteint dès les phases 2 à 4. La pause et les alarmes de débit du logiciel constructeur ne sont pas reprises.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="modal" id="modal" hidden><div class="card" id="p-modal"></div></div>
+
+<script>
+/*DSP-DEBUT*/
+/* ---------- Traitement du signal : Butterworth (comme butter de Matlab) et filtfilt ---------- */
+const DSP = (function () {
+  'use strict';
+  const cmul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+  const cdiv = (a, b) => { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; };
+  function polyC(roots) { // coefficients (complexes) du polynôme de racines données, puissances décroissantes
+    let c = [[1, 0]];
+    for (const r of roots) {
+      const n = c.map(() => [0, 0]).concat([[0, 0]]);
+      for (let i = 0; i < c.length; i++) {
+        n[i][0] += c[i][0]; n[i][1] += c[i][1];
+        const m = cmul(c[i], r); n[i + 1][0] -= m[0]; n[i + 1][1] -= m[1];
+      }
+      c = n;
+    }
+    return c;
+  }
+  /** passe-bas d'ordre n, Wn = fc/(fs/2) dans ]0,1[ : même résultat que [b,a] = butter(n, Wn) */
+  function butter(n, Wn) {
+    if (!(n >= 1 && n <= 12 && Number.isInteger(n))) throw new Error('Ordre du filtre entre 1 et 12');
+    if (!(Wn > 0 && Wn < 1)) throw new Error('Fréquence de coupure entre 0 et fs/2');
+    const fs = 2, u = 2 * fs * Math.tan(Math.PI * Wn / fs);   // pré-distorsion
+    const pz = [];
+    let num = [1, 0], den = [1, 0];
+    for (let k = 1; k <= n; k++) {
+      const th = Math.PI * (2 * k + n - 1) / (2 * n);
+      const p = [u * Math.cos(th), u * Math.sin(th)];          // pôle analogique
+      const z = cdiv([2 * fs + p[0], p[1]], [2 * fs - p[0], -p[1]]); // transformation bilinéaire
+      pz.push(z);
+      den = cmul(den, [2 * fs - p[0], -p[1]]);
+    }
+    const k = Math.pow(u, n) / den[0];
+    const a = polyC(pz).map((c) => c[0]);
+    const b = polyC(new Array(n).fill([-1, 0])).map((c) => c[0] * k);
+    return { b, a };
+  }
+  /** filtre RII forme directe II transposée, avec conditions initiales zi */
+  function lfilter(b, a, x, zi) {
+    const n = b.length, z = zi ? zi.slice() : new Array(n - 1).fill(0), y = new Float64Array(x.length);
+    for (let i = 0; i < x.length; i++) {
+      const xi = x[i], yi = b[0] * xi + (n > 1 ? z[0] : 0);
+      for (let j = 0; j < n - 2; j++) z[j] = b[j + 1] * xi - a[j + 1] * yi + z[j + 1];
+      if (n > 1) z[n - 2] = b[n - 1] * xi - a[n - 1] * yi;
+      y[i] = yi;
+    }
+    return y;
+  }
+  function solve(A, v) { // Gauss avec pivot partiel
+    const n = v.length, M = A.map((r, i) => r.concat([v[i]]));
+    for (let c = 0; c < n; c++) {
+      let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+      [M[c], M[p]] = [M[p], M[c]];
+      for (let r = c + 1; r < n; r++) { const f = M[r][c] / M[c][c]; for (let j = c; j <= n; j++) M[r][j] -= f * M[c][j]; }
+    }
+    const x = new Array(n).fill(0);
+    for (let i = n - 1; i >= 0; i--) { let s = M[i][n]; for (let k = i + 1; k < n; k++) s -= M[i][k] * x[k]; x[i] = s / M[i][i]; }
+    return x;
+  }
+  /** filtrage aller-retour à phase nulle : même algorithme que filtfilt de Matlab
+      (prolongement par symétrie impaire sur 3*(nfilt-1) points, conditions initiales en régime établi) */
+  function filtfilt(b, a, x) {
+    const nf = Math.max(b.length, a.length);
+    b = b.concat(new Array(nf - b.length).fill(0)); a = a.concat(new Array(nf - a.length).fill(0));
+    if (a[0] !== 1) { const a0 = a[0]; b = b.map((v) => v / a0); a = a.map((v) => v / a0); }
+    const nfact = 3 * (nf - 1), L = x.length;
+    if (L <= nfact) throw new Error('Trop peu de points pour ce filtre (il en faut plus de ' + nfact + ')');
+    let zi = [];
+    if (nf > 1) {
+      const m = nf - 1, A = [];
+      for (let i = 0; i < m; i++) { A.push(new Array(m).fill(0)); A[i][i] = 1; }
+      for (let i = 0; i < m; i++) A[i][0] += a[i + 1];
+      for (let i = 0; i < m - 1; i++) A[i][i + 1] -= 1;
+      zi = solve(A, b.slice(1).map((v, i) => v - b[0] * a[i + 1]));
+    }
+    const y = new Float64Array(L + 2 * nfact);
+    for (let i = 0; i < nfact; i++) y[i] = 2 * x[0] - x[nfact - i];
+    for (let i = 0; i < L; i++) y[nfact + i] = x[i];
+    for (let i = 0; i < nfact; i++) y[nfact + L + i] = 2 * x[L - 1] - x[L - 2 - i];
+    let f = lfilter(b, a, y, zi.map((v) => v * y[0]));
+    f.reverse();
+    f = lfilter(b, a, f, zi.map((v) => v * f[0]));
+    f.reverse();
+    return Array.from(f.subarray(nfact, nfact + L));
+  }
+  const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+  const std = (v) => { const m = mean(v); return Math.sqrt(v.reduce((s, x) => s + (x - m) * (x - m), 0) / Math.max(1, v.length - 1)); };
+  return { butter, lfilter, filtfilt, mean, std };
+})();
+
+/* ---------- Format d'export identique au fprintf Matlab ---------- */
+const FMT = {
+  f: (v, w, d) => (Object.is(v, -0) || Math.abs(v) < 0.5 * Math.pow(10, -d) ? 0 : v).toFixed(d).padStart(w),
+  entete: 'Temps (s) \t Angle moteur (deg) \t Angle plateau (deg) \t Vitesse moteur (tr/min) \t Vitesse plateau (rad/s) \t Courant moteur (mA) \t Tension Moteur (V) \t Masse Brute (g) \t Masse filtrée (g) \r\n',
+  // '%6.3f \t %6.3f \t %6.3f \t %6.3f \t %6.3f \t %6.3f \t %6.3f \t %6.3f \t %6.3f \r\n'
+  donnees(res) {
+    const cols = [res.t, res.am, res.ap, res.vm, res.vp, res.i, res.u, res.mb, res.mf];
+    const L = [];
+    L.push(FMT.entete);
+    for (let i = 0; i < res.t.length; i++) {
+      L.push(cols.map((c) => FMT.f(c[i], 6, 3)).join(' \t ') + ' \r\n');
+    }
+    return L.join('');
+  },
+};
+/*DSP-FIN*/
+
+(function () {
+'use strict';
+const $ = (id) => document.getElementById(id);
+const fr = (v, d = 2) => (isFinite(v) ? v.toFixed(d).replace('.', ',').replace(/^-(0,0*)$/, '$1') : '–');
+
+/* ================= Réglages ================= */
+const DEFAUT = {
+  periode_ms: 10, mise_en_route: 0.6, delai_max: 20,
+  tops: 16,
+  pot_course: 340, pot_alim: 5, z_pot: 16, z_plat: 48, pot_inv: true,
+  u0_pot: 2.5,
+  u0_jb: 1.9569, k_jb: 327.90, u0_jf: 1.73415, k_jf: 439.65,
+  k_i: 19.6,
+  moy3: true, pi360: false,
+  f_aller_retour: true,
+  f_vm_on: false, f_vm_n: 2, f_vm_fc: 3,
+  f_vp_on: false, f_vp_n: 2, f_vp_fc: 3,
+  f_ap_on: false, f_ap_n: 2, f_ap_fc: 10,
+  f_mb_on: false, f_mb_n: 2, f_mb_fc: 5,
+  f_mf_on: false, f_mf_n: 2, f_mf_fc: 5,
+  f_i_on: false, f_i_n: 2, f_i_fc: 10,
+  f_u_on: false, f_u_n: 2, f_u_fc: 10,
+  // v1.1 : automate de prélèvement (paramètres du constructeur, manuel HemoMixer V2)
+  vol_demande: 100, vol_max: 500, seuil_depart: 5, agitation: true,
+  duree_sans_lin: 5, duree_lin: 30, duree_fin_lin: 9, duree_agit: 6,
+  timeout_clamp: 8, duree_init: 4, coef_plasma: 1, k_ic: 19.6,
+  tension_sur_0: false, ignorer_tension: false, plateau_sur_0: true,
+  demo_pesee: false, demo_debit: 75, demo_auto: false, demo_delai: 3, demo_repeter: false,
+  u_pos: 'deg', u_vit: 'trmin',
+  codes_clamp: '2,1,0', inv_clamp: false, prolong_milieu: 0, anti_rebond: 100,   // capteurs du clamp (haut, milieu, bas) = 2×DI0.2 + DI0.3   // unités d'affichage (comme CapsuleuseLab)
+};
+const CLE = 'hemomixerlab.reglages.v1';
+let R = Object.assign({}, DEFAUT);
+try { Object.assign(R, JSON.parse(localStorage.getItem(CLE) || '{}')); } catch (e) {}
+if (!R.mig_clamp2) {   // 09/12 : codes du clamp mesurés sur la machine (capteurs actifs à 0) et tour du disque ≈ 6,3 s
+  R.codes_clamp = '2,1,0'; R.timeout_clamp = Math.max(8, +R.timeout_clamp || 0); R.mig_clamp2 = true;
+  try { localStorage.setItem(CLE, JSON.stringify(R)); } catch (e) {}
+}
+const sauverR = () => { try { localStorage.setItem(CLE, JSON.stringify(R)); } catch (e) {} paramsChanges(); };
+const gainPot = () => R.pot_course / R.pot_alim;                               // deg/V (potentiomètre)
+const red = () => (R.pot_inv ? -1 : 1) * R.z_pot / R.z_plat;                  // pignon potentiomètre / plateau
+const kPlat = () => gainPot() * red();                                         // deg de plateau par V
+
+const REG_UI = [
+  ['Acquisition', () => fr(1000 / R.periode_ms, 0) + ' points par seconde', [
+    ['periode_ms', 'Période d\'échantillonnage', 'ms', 'Matlab : 10 ms. Lecture à la demande : 2 ms au mieux avec une USB-6008/6009.'],
+    ['mise_en_route', 'Mise en route avant mesure', 's', 'Matlab : 0,6 s de lectures « dans le vide » après le démarrage du moteur (évite un pic au démarrage)'],
+    ['delai_max', 'Sécurité procédures', 's', 'Tarage, horizontale, étalonnage : moteur arrêté si le capteur IR ne change pas d\'état dans ce délai'],
+  ]],
+  ['Codeur du moteur', () => fr(360 / R.tops, 1) + ' ° par top', [
+    ['tops', 'Tops par tour', '', 'Comptage des fronts sur ctr0 (une seule voie, sans le sens)'],
+  ]],
+  ['Potentiomètre du plateau', () => fr(kPlat(), 2) + ' ° de plateau par V', [
+    ['pot_course', 'Course électrique', '°'], ['pot_alim', 'Tension d\'alimentation', 'V'],
+    ['z_pot', 'Dents pignon potentiomètre', ''], ['z_plat', 'Dents pignon plateau', ''],
+    ['u0_pot', 'Tension plateau horizontal', 'V', 'Mesurée à l\'initialisation (étalonnage)'],
+  ]],
+  ['Balance (pont de jauge)', () => 'zéros mesurés au tarage', [
+    ['u0_jb', 'Zéro sortie brute ai0', 'V'], ['k_jb', 'Gain sortie brute', 'g/V'],
+    ['u0_jf', 'Zéro sortie filtrée ai1', 'V'], ['k_jf', 'Gain sortie filtrée', 'g/V'],
+  ]],
+  ['Moteur d\'agitation', () => 'courant ai4, tension ai5', [
+    ['k_i', 'Gain du capteur de courant', 'mA/V'],
+  ]],
+  ['Automate de prélèvement', () => 'graphes d\'état HmxV2', [
+    ['vol_max', 'Volume maximal', 'ml', 'Limite du volume demandé'],
+    ['seuil_depart', 'Seuil de départ (E61 → E62)', 'ml', 'Volume S3 au-delà duquel l\'agitation démarre'],
+    ['duree_sans_lin', 'Durée sans linéarisation', 's', 'Phase 2 : S3 = S2'],
+    ['duree_lin', 'Durée de linéarisation', 's', 'Fenêtre de la régression linéaire en phase 4'],
+    ['duree_fin_lin', 'Linéarisation fin de prélèvement', 's', 'Fenêtre de la régression en phase 5, sans agitation'],
+    ['duree_agit', 'Arrêt agitation (TimeOut_Plateau)', 's', 'Temps maximal pour que le plateau revienne à l\'horizontale ; sert aussi à anticiper l\'arrêt de l\'agitation (phase 4 → 5)'],
+    ['timeout_clamp', 'TimeOut_Clamp', 's', 'Défaut si le clamp n\'atteint pas la position demandée dans ce délai'],
+    ['duree_init', 'Agitation à l\'initialisation', 's', 'E21 → E22 : after(4 s)'],
+    ['coef_plasma', 'Coefficient plasma', 'g/ml', 'Volume = Pesée / coefficient (1 g/ml pour l\'eau du système pédagogique)'],
+    ['k_ic', 'Gain capteur courant clamp', 'mA/V', 'Courant du moteur du clamp = U ai2 × gain'],
+  ]],
+  ['Entrées logiques et clamp', () => 'port0/line0:3, port1/line0:1', [
+    ['prolong_milieu', 'Descente prolongée après le milieu', 'ms', 'Si le clamp s\'arrête trop haut en position milieu : après avoir vu le capteur, il descend encore ce temps (en venant du bas, il remonte jusqu\'au capteur puis redescend)'],
+    ['anti_rebond', 'Anti-rebond des capteurs du clamp', 'ms', 'Une position n\'est retenue que si son code reste stable ce temps (évite les codes parasites au bord des zones)'],
+  ]],
+];
+const FILTRES = [['vm', 'Vitesse moteur'], ['vp', 'Vitesse plateau'], ['ap', 'Angle plateau'], ['mb', 'Masse brute'], ['mf', 'Masse filtrée'], ['i', 'Courant moteur'], ['u', 'Tension moteur']];
+const CASES = [
+  [2, 'pot_inv', 'Rapport de réduction négatif (− 16/48, comme Matlab)', 'Le pignon du potentiomètre tourne en sens inverse du plateau'],
+  [4, 'pi360', 'Vitesse plateau : facteur π/360 (comme Matlab)', 'Décoché : π/180, conversion correcte de °/s en rad/s'],
+  [5, 'agitation', 'Agitation pendant le prélèvement', 'Décoché : le plateau reste immobile pendant le prélèvement'],
+  [6, 'plateau_sur_0', 'Plateau horizontal quand DI0.0 = 0 (comme Matlab)', 'Décoché : plateau horizontal quand DI0.0 = 1'],
+  [6, 'tension_sur_0', 'Tension OK quand DI0.1 = 0 (« !DI0.1 » du constructeur)', 'Décoché (réglage par défaut, mesuré sur la machine) : tension OK quand DI0.1 = 1'],
+  [6, 'ignorer_tension', 'Ignorer « Tension OK » (automate toujours sous tension)', 'Si l\'entrée DI0.1 n\'est pas câblée'],
+  [6, 'inv_clamp', 'Inverser le sens du moteur du clamp', 'Si « Monter » fait descendre le clamp (DO1.0 et DO1.1 permutées)'],
+];
+const POSITIFS = /periode_ms|delai_max|tops|pot_course|pot_alim|z_pot|z_plat|k_jb|k_jf|vol_max|duree_|timeout_clamp|coef_plasma|k_ic|anti_rebond/;
+const ZEROS = ['u0_pot', 'u0_jb', 'u0_jf'];
+
+function construireReglages() {
+  const side = $('reg-side');
+  side.innerHTML = '';
+  REG_UI.forEach(([titre, extra, champs], idx) => {
+    const b = document.createElement('div'); b.className = 'box';
+    b.innerHTML = '<h2 class="box-h">' + titre + ' <span class="sub"></span></h2>';
+    const sub = b.querySelector('.sub');
+    const g = document.createElement('div'); g.className = 'grid2'; b.appendChild(g);
+    for (const [cle, lab, unit, aide] of champs) {
+      const l = document.createElement('label'); l.textContent = lab; l.htmlFor = 'r-' + cle; if (aide) l.title = aide;
+      const i = document.createElement('input'); i.className = 'num'; i.type = 'number'; i.step = 'any'; i.id = 'r-' + cle; i.value = ZEROS.includes(cle) ? +R[cle].toFixed(4) : R[cle]; if (ZEROS.includes(cle)) i.style.width = '86px';
+      const u = document.createElement('span'); u.className = 'unit'; u.textContent = unit;
+      i.addEventListener('input', () => {
+        const v = parseFloat(i.value);
+        let ok = isFinite(v) && !(POSITIFS.test(cle) && v <= 0);
+        if (cle === 'periode_ms') ok = ok && v >= 1 && v <= 1000;
+        if (cle === 'mise_en_route') ok = ok && v >= 0 && v <= 10;
+        i.classList.toggle('bad', !ok);
+        if (!ok) return;
+        R[cle] = v; sauverR();
+        if (ZEROS.includes(cle) && S.brut && S.brut.z) S.brut.z[cle] = v;   // zéro corrigé à la main : appliqué à la mesure en mémoire
+        majTextesReglages(); majZeros(); recalculer();
+      });
+      g.append(l, i, u);
+    }
+    if (extra) sub.dataset.f = idx;
+    for (const [ib, cle, lab, aide] of CASES.filter((c) => c[0] === idx)) {
+      const c = document.createElement('label'); c.className = 'chk'; c.title = aide;
+      c.innerHTML = '<input type="checkbox" id="r-' + cle + '"> ' + lab;
+      b.appendChild(c);
+      const inp = c.querySelector('input'); inp.checked = !!R[cle];
+      inp.addEventListener('change', () => { R[cle] = inp.checked; sauverR(); majTextesReglages(); recalculer(); });
+    }
+    if (idx === 6) ajouterCodage(b);
+    side.appendChild(b);
+  });
+  const bm = document.createElement('div'); bm.className = 'box';
+  bm.innerHTML = '<h2 class="box-h">Lissage <span class="sub">comme Matlab</span></h2><label class="chk" title="Chaque point est remplacé par la moyenne de lui-même et des deux suivants ; les deux derniers points sont retirés"><input type="checkbox" id="r-moy3"> Moyenne glissante sur 3 points</label>';
+  side.appendChild(bm);
+  const m3 = $('r-moy3'); m3.checked = !!R.moy3;
+  m3.addEventListener('change', () => { R.moy3 = m3.checked; sauverR(); majTextesReglages(); recalculer(); });
+  const bf = document.createElement('div'); bf.className = 'box';
+  bf.innerHTML = '<h2 class="box-h">Filtrage <span class="sub">Butterworth passe-bas, en plus</span></h2>';
+  const ar = document.createElement('label'); ar.className = 'chk';
+  ar.innerHTML = '<input type="checkbox" id="r-f_aller_retour"> Aller-retour (filtfilt, sans retard)';
+  ar.title = 'Décoché : filtre causal (filter)';
+  bf.appendChild(ar);
+  const g = document.createElement('div'); g.className = 'grid2'; g.style.gridTemplateColumns = 'auto auto auto';
+  g.innerHTML = '<span class="sub">Signal</span><span class="sub">Ordre</span><span class="sub">fc (Hz)</span>';
+  for (const [k, nom] of FILTRES) {
+    const c = document.createElement('label'); c.className = 'chk';
+    c.innerHTML = '<input type="checkbox" id="r-f_' + k + '_on"> ' + nom;
+    const n = document.createElement('input'); n.className = 'num'; n.type = 'number'; n.min = 1; n.max = 12; n.step = 1; n.id = 'r-f_' + k + '_n'; n.style.width = '56px';
+    const f = document.createElement('input'); f.className = 'num'; f.type = 'number'; f.min = 0.1; f.step = 'any'; f.id = 'r-f_' + k + '_fc'; f.style.width = '64px';
+    g.append(c, n, f);
+  }
+  bf.appendChild(g);
+  side.appendChild(bf);
+  const arIn = $('r-f_aller_retour'); arIn.checked = !!R.f_aller_retour;
+  arIn.addEventListener('change', () => { R.f_aller_retour = arIn.checked; sauverR(); majTextesReglages(); recalculer(); });
+  for (const [k] of FILTRES) {
+    const on = $('r-f_' + k + '_on'), n = $('r-f_' + k + '_n'), f = $('r-f_' + k + '_fc');
+    on.checked = !!R['f_' + k + '_on']; n.value = R['f_' + k + '_n']; f.value = R['f_' + k + '_fc'];
+    on.addEventListener('change', () => { R['f_' + k + '_on'] = on.checked; sauverR(); majTextesReglages(); recalculer(); });
+    n.addEventListener('input', () => { const v = parseInt(n.value, 10); const ok = v >= 1 && v <= 12; n.classList.toggle('bad', !ok); if (ok) { R['f_' + k + '_n'] = v; sauverR(); majTextesReglages(); recalculer(); } });
+    f.addEventListener('input', () => { const v = parseFloat(f.value); const ok = v > 0 && v < 500 / R.periode_ms; f.classList.toggle('bad', !ok); if (ok) { R['f_' + k + '_fc'] = v; sauverR(); majTextesReglages(); recalculer(); } });
+  }
+  const br = document.createElement('div'); br.className = 'box';
+  br.innerHTML = '<button class="btn ghost small" id="btn-defaut">Revenir aux valeurs par défaut (programme Matlab)</button>';
+  side.appendChild(br);
+  $('btn-defaut').addEventListener('click', () => { R = Object.assign({}, DEFAUT); sauverR(); construireReglages(); majZeros(); recalculer(); if (typeof majChampsAuto === 'function') majChampsAuto(); MAJ_UNITES.forEach((f) => f()); afficher(S.res, true); toast('Valeurs par défaut rétablies'); });
+  majTextesReglages();
+}
+function ajouterCodage(box) {   // codes des capteurs du clamp : mesuré (10, 01, 00) puis les 6 permutations de 01, 10, 11
+  const nom = { 0: '00', 1: '01', 2: '10', 3: '11' };
+  const perms = ['2,1,0', '1,2,3', '3,2,1', '1,3,2', '2,1,3', '2,3,1', '3,1,2'];
+  const d = document.createElement('div'); d.className = 'row';
+  d.innerHTML = '<label class="l" for="r-codes" title="Code lu sur DI0.2 DI0.3 pour chaque position">Capteurs clamp</label><select id="r-codes" class="sel"></select>';
+  const sel = d.querySelector('select');
+  for (const p of perms) {
+    const [h, m, b] = p.split(',');
+    const o = document.createElement('option'); o.value = p;
+    o.textContent = 'haut ' + nom[h] + ', milieu ' + nom[m] + ', bas ' + nom[b] + (p === '2,1,0' ? ' (mesuré sur la machine)' : p === '1,2,3' ? ' (doc constructeur)' : '');
+    sel.appendChild(o);
+  }
+  sel.value = R.codes_clamp;
+  sel.addEventListener('change', () => { R.codes_clamp = sel.value; sauverR(); });
+  box.appendChild(d);
+  const h = document.createElement('p'); h.className = 'hint';
+  h.textContent = 'Codes lus sur DI0.2 puis DI0.3 (onglet Graphes d\'état). Changement pris en compte tout de suite, même automate en marche.';
+  box.appendChild(h);
+}
+function majReglagesAffiches() {   // après un étalonnage ou un tarage
+  for (const k of ZEROS) { const i = $('r-' + k); if (i) { i.value = +R[k].toFixed(4); i.classList.remove('bad'); } }
+}
+function majTextesReglages() {
+  document.querySelectorAll('#reg-side .box-h .sub[data-f]').forEach((s) => { s.textContent = REG_UI[+s.dataset.f][1](); });
+  const f = (k) => (R['f_' + k + '_on'] ? 'Butterworth ordre ' + R['f_' + k + '_n'] + ', fc = ' + fr(R['f_' + k + '_fc'], 1) + ' Hz' + (R.f_aller_retour ? ' (aller-retour)' : ' (causal)') : '');
+  const fl = (k) => (f(k) ? ' ; ' + f(k) : '');
+  $('formules').innerHTML =
+    '<li>Angle moteur = (N<sub>tops</sub> − N<sub>tops, début</sub>) × 360 / ' + fr(R.tops, 0) + ' (°), compteur remis à zéro au début de la mesure</li>' +
+    '<li>Angle plateau = ' + fr(R.pot_course, 0) + '/' + fr(R.pot_alim, 1) + ' × (U<sub>ai6</sub> − ' + fr(R.u0_pot, 4) + ') × (' + (R.pot_inv ? '−' : '') + fr(R.z_pot, 0) + '/' + fr(R.z_plat, 0) + ') = (U − ' + fr(R.u0_pot, 4) + ') × ' + fr(kPlat(), 3) + ' (°)' + fl('ap') + '</li>' +
+    '<li>Vitesse moteur = Δθ<sub>moteur</sub>/Δt × 60/360 (tr/min)' + fl('vm') + '</li>' +
+    '<li>Vitesse plateau = Δθ<sub>plateau</sub>/Δt × π/' + (R.pi360 ? '360 (comme Matlab)' : '180') + ' (rad/s)' + fl('vp') + '</li>' +
+    '<li>Masse brute = (U<sub>ai0</sub> − ' + fr(R.u0_jb, 4) + ') × ' + fr(R.k_jb, 2) + ' (g)' + fl('mb') + '</li>' +
+    '<li>Masse filtrée = (U<sub>ai1</sub> − ' + fr(R.u0_jf, 4) + ') × ' + fr(R.k_jf, 2) + ' (g)' + fl('mf') + '</li>' +
+    '<li>Courant moteur = U<sub>ai4</sub> × ' + fr(R.k_i, 2) + ' (mA)' + fl('i') + '</li>' +
+    '<li>Tension moteur = U<sub>ai5</sub> (V)' + fl('u') + '</li>' +
+    '<li>' + (R.moy3 ? 'Toutes les grandeurs : moyenne glissante sur le point et les deux suivants, puis les deux derniers points sont retirés (comme Matlab).' : 'Pas de moyenne glissante.') + '</li>' +
+    '<li>Lecture de toutes les voies toutes les ' + fr(R.periode_ms, 0) + ' ms, après ' + fr(R.mise_en_route, 1) + ' s de mise en route du moteur ; le moteur est arrêté et freiné à la fin (port1/line2 = 0, line3 = 1).</li>' +
+    '<li>Étalonnage et tarage : moyenne des tensions de la jauge pendant le balancement (capteur IR à 1) ; tension du potentiomètre relevée quand le capteur IR repasse à 0 (plateau horizontal).</li>';
+}
+
+/* ================= Calculs ================= */
+// brut = { t: instants (s), c: compteur (tops), ir: capteur IR, u: [ai0, ai1, ai4, ai5, ai6], z: { u0_jb, u0_jf, u0_pot } }
+function filtrer(b, a, x) {
+  return R.f_aller_retour ? DSP.filtfilt(b, a, x) : Array.from(DSP.lfilter(b, a, x, new Array(Math.max(a.length, b.length) - 1).fill(0)));
+}
+function deriver(x, t, k) {   // comme Matlab : diff(x)./diff(t), dernière valeur répétée
+  const n = x.length, d = new Array(n);
+  for (let i = 0; i < n - 1; i++) { const dt = t[i + 1] - t[i]; d[i] = dt > 0 ? (x[i + 1] - x[i]) / dt * k : 0; }
+  d[n - 1] = n > 1 ? d[n - 2] : 0;
+  return d;
+}
+function moyenne3(x) {         // comme Matlab : x(i) = (x(i)+x(i+1)+x(i+2))/3, deux derniers points retirés
+  const n = x.length - 2, y = new Array(Math.max(0, n));
+  for (let i = 0; i < n; i++) y[i] = (x[i] + x[i + 1] + x[i + 2]) / 3;
+  return y;
+}
+function calculer(brut, filtre) {
+  const n = brut.t.length, alertes = [], z = brut.z || { u0_jb: R.u0_jb, u0_jf: R.u0_jf, u0_pot: R.u0_pot };
+  const t = brut.t.slice();
+  const c0 = brut.c[0] || 0;
+  const res = { alertes };
+  res.am = brut.c.map((v) => (v - c0) * 360 / R.tops);
+  res.ap = brut.u[4].map((v) => (v - z.u0_pot) * kPlat());
+  res.mb = brut.u[0].map((v) => (v - z.u0_jb) * R.k_jb);
+  res.mf = brut.u[1].map((v) => (v - z.u0_jf) * R.k_jf);
+  res.i = brut.u[2].map((v) => v * R.k_i);
+  res.u = brut.u[3].slice();
+  const fs = n > 1 ? (n - 1) / (t[n - 1] - t[0]) : 100;
+  const filt = (k, nom) => {
+    if (!filtre || !R['f_' + k + '_on']) return;
+    try {
+      const { b, a } = DSP.butter(R['f_' + k + '_n'], R['f_' + k + '_fc'] / (fs / 2));
+      res[k] = filtrer(b, a, res[k]);
+    } catch (e) { alertes.push(nom + ' non filtré : ' + e.message); }
+  };
+  filt('ap', 'Angle plateau'); filt('mb', 'Masse brute'); filt('mf', 'Masse filtrée'); filt('i', 'Courant moteur'); filt('u', 'Tension moteur');
+  res.vm = deriver(res.am, t, 60 / 360);
+  res.vp = deriver(res.ap, t, Math.PI / (R.pi360 ? 360 : 180));
+  filt('vm', 'Vitesse moteur'); filt('vp', 'Vitesse plateau');
+  res.t = t;
+  if (R.moy3 && n >= 3) {
+    for (const k of ['am', 'ap', 'vm', 'vp', 'mb', 'mf', 'i', 'u']) res[k] = moyenne3(res[k]);
+    res.t = t.slice(0, n - 2);
+  }
+  return res;
+}
+
+/* ================= Graphes (canvas) ================= */
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function pasJoli(range, n) {
+  const brut = range / Math.max(1, n), p = Math.pow(10, Math.floor(Math.log10(brut))), r = brut / p;
+  return (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10) * p;
+}
+const PLOTS = [];
+function Plot(host, opts) {
+  this.o = opts; this.x = []; this.y = []; this.vue = null;
+  host.innerHTML = '<div class="plot-head"><span class="plot-title">' + (opts.color ? '<i style="--c:var(' + opts.color + ')"></i>' : '') + '<span class="pt"></span></span>' +
+    '<span class="plot-tools">' + (opts.modal ? '' : '<button type="button" class="b-big" title="Ouvrir en grand (équivalent du bouton « Editer »)">Agrandir</button>') +
+    '<button type="button" class="b-png" title="Enregistrer l\'image">PNG</button>' + (opts.modal ? '<button type="button" class="b-close" title="Fermer">Fermer ✕</button>' : '') + '</span></div>' +
+    '<div class="plot-box"><canvas></canvas><div class="plot-tip"></div></div>';
+  this.host = host; this.cv = host.querySelector('canvas'); this.tip = host.querySelector('.plot-tip');
+  this.titre(opts.title || '');
+  const big = host.querySelector('.b-big'); if (big) big.onclick = () => ouvrirModal(this);
+  host.querySelector('.b-png').onclick = () => this.png();
+  const cl = host.querySelector('.b-close'); if (cl) cl.onclick = fermerModal;
+  new ResizeObserver(() => this.draw()).observe(host.querySelector('.plot-box'));
+  this.souris();
+  PLOTS.push(this);
+}
+Plot.prototype.titre = function (t) { this.o.title = t; this.host.querySelector('.pt').textContent = t; };
+Plot.prototype.set = function (x, y, xl, yl, garderVue, ex) {
+  this.x = x || []; this.y = y || []; this.xl = xl; this.yl = yl; this.ex = ex || [];
+  if (!garderVue) this.vue = null;
+  let lg = this.host.querySelector('.plot-leg');
+  if (this.ex.length && this.o.nom) {
+    if (!lg) { lg = document.createElement('span'); lg.className = 'plot-leg'; this.host.querySelector('.plot-title').appendChild(lg); }
+    lg.innerHTML = '<span><i style="--c:var(' + this.o.color + ')"></i>' + this.o.nom + '</span>' + this.ex.map((e) => '<span><i class="' + (e.dash ? 'dash' : '') + '" style="--c:var(' + e.color + ')"></i>' + e.nom + '</span>').join('');
+  } else if (lg) lg.innerHTML = '';
+  this.draw();
+};
+Plot.prototype.etendue = function () {
+  if (this.vue) return this.vue;
+  const x = this.x, y = this.y;
+  if (!x.length) return { x0: 0, x1: 1, y0: -1, y1: 1 };
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (let i = 0; i < x.length; i++) { if (x[i] < x0) x0 = x[i]; if (x[i] > x1) x1 = x[i]; if (y[i] < y0) y0 = y[i]; if (y[i] > y1) y1 = y[i]; }
+  for (const e of this.ex || []) for (let i = 0; i < e.y.length; i++) { if (e.y[i] < y0) y0 = e.y[i]; if (e.y[i] > y1) y1 = e.y[i]; }
+  if (this.o.ymin !== undefined) { y0 = Math.min(y0, this.o.ymin); }
+  if (this.o.ymax !== undefined) { y1 = Math.max(y1, this.o.ymax); }
+  if (this.o.xmax && this.o.xmax() > x1) x1 = this.o.xmax();
+  if (x1 - x0 < 1e-12) { x0 -= 1; x1 += 1; }
+  if (y1 - y0 < 1e-9) { const c = y0; y0 = c - Math.max(1, Math.abs(c) * 0.1); y1 = c + Math.max(1, Math.abs(c) * 0.1); }
+  const m = (y1 - y0) * 0.06; return { x0, x1, y0: y0 - m, y1: y1 + m };
+};
+Plot.prototype.cadre = function () {
+  const W = this.cv.clientWidth, H = this.cv.clientHeight;
+  return { W, H, l: 58, r: 12, t: 8, b: 38 };
+};
+Plot.prototype.draw = function (ctxExt, Wext, Hext) {
+  const cv = this.cv, dpr = window.devicePixelRatio || 1;
+  let W = cv.clientWidth, H = cv.clientHeight;
+  if (!W || !H) return;
+  let ctx = ctxExt;
+  if (!ctx) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  else { W = Wext; H = Hext; }
+  const F = { l: 58, r: 12, t: 8, b: 38 }, pw = W - F.l - F.r, ph = H - F.t - F.b;
+  const e = this.etendue(); this._e = e; this._F = F; this._W = W; this._H = H;
+  const X = (v) => F.l + (v - e.x0) / (e.x1 - e.x0) * pw, Y = (v) => F.t + (1 - (v - e.y0) / (e.y1 - e.y0)) * ph;
+  ctx.fillStyle = css('--plot-bg'); ctx.fillRect(0, 0, W, H);
+  ctx.font = '11px ' + css('--font-mono'); ctx.lineWidth = 1;
+  const sx = pasJoli(e.x1 - e.x0, Math.max(3, pw / 80)), sy = pasJoli(e.y1 - e.y0, Math.max(3, ph / 45));
+  const dec = (s) => Math.max(0, -Math.floor(Math.log10(s) + 1e-9));
+  ctx.strokeStyle = css('--plot-grid'); ctx.fillStyle = css('--plot-text');
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (let v = Math.ceil(e.x0 / sx) * sx; v <= e.x1 + sx * 1e-6; v += sx) { const px = Math.round(X(v)) + 0.5; ctx.beginPath(); ctx.moveTo(px, F.t); ctx.lineTo(px, F.t + ph); ctx.stroke(); ctx.fillText(fr(v, dec(sx)), px, F.t + ph + 4); }
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let v = Math.ceil(e.y0 / sy) * sy; v <= e.y1 + sy * 1e-6; v += sy) { const py = Math.round(Y(v)) + 0.5; ctx.beginPath(); ctx.moveTo(F.l, py); ctx.lineTo(F.l + pw, py); ctx.stroke(); ctx.fillText(fr(v, dec(sy)), F.l - 5, py); }
+  ctx.strokeStyle = css('--plot-axis'); ctx.strokeRect(F.l + 0.5, F.t + 0.5, pw, ph);
+  ctx.font = '500 12px ' + css('--font-body'); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  ctx.fillText(this.xl || '', F.l + pw / 2, H - 2);
+  ctx.save(); ctx.translate(12, F.t + ph / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText(this.yl || '', 0, 0); ctx.restore();
+  const x = this.x, y = this.y;
+  if (x.length) {
+    ctx.save(); ctx.beginPath(); ctx.rect(F.l, F.t, pw, ph); ctx.clip();
+    for (const e of this.ex || []) {
+      ctx.strokeStyle = css(e.color); ctx.lineWidth = 1.6; ctx.setLineDash(e.dash ? [6, 4] : []);
+      ctx.beginPath();
+      for (let i = 0; i < e.y.length && i < x.length; i++) { const px = X(x[i]), py = Y(e.y[i]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.strokeStyle = ctx.fillStyle = css(this.o.color || '--s1'); ctx.lineWidth = 1.8; ctx.lineJoin = 'round';
+    if (this.o.points && this.o.points()) {
+      for (let i = 0; i < x.length; i++) { ctx.fillRect(X(x[i]) - 1.5, Y(y[i]) - 1.5, 3, 3); }
+    } else {
+      ctx.beginPath();
+      // beaucoup de points : par paquets, on garde le mini et le maxi de chaque paquet,
+      // dans l'ordre, ce qui conserve l'allure (et le bruit) sans tracer des centaines de milliers de segments
+      const pas = Math.max(1, Math.floor(x.length / Math.max(1, pw * 2)));
+      if (pas < 3) {
+        for (let i = 0; i < x.length; i++) { const px = X(x[i]), py = Y(y[i]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+      } else {
+        ctx.moveTo(X(x[0]), Y(y[0]));
+        for (let i0 = 0; i0 < x.length; i0 += pas) {
+          const i1 = Math.min(x.length, i0 + pas); let imin = i0, imax = i0;
+          for (let i = i0; i < i1; i++) { if (y[i] < y[imin]) imin = i; if (y[i] > y[imax]) imax = i; }
+          const a = Math.min(imin, imax), b = Math.max(imin, imax);
+          ctx.lineTo(X(x[a]), Y(y[a])); if (b !== a) ctx.lineTo(X(x[b]), Y(y[b]));
+        }
+        ctx.lineTo(X(x[x.length - 1]), Y(y[y.length - 1]));
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else {
+    ctx.fillStyle = css('--muted'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '13px ' + css('--font-body');
+    ctx.fillText('Pas encore de données', F.l + pw / 2, F.t + ph / 2);
+  }
+  if (this._sel) { ctx.fillStyle = 'rgba(44,127,191,.15)'; ctx.strokeStyle = css('--accent'); const s = this._sel; ctx.fillRect(s.a, F.t, s.b - s.a, ph); ctx.strokeRect(s.a, F.t, s.b - s.a, ph); }
+};
+Plot.prototype.souris = function () {
+  const cv = this.cv;
+  const pos = (ev) => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+  const inv = (px, py) => { const e = this._e, F = this._F, pw = this._W - F.l - F.r, ph = this._H - F.t - F.b; return [e.x0 + (px - F.l) / pw * (e.x1 - e.x0), e.y0 + (1 - (py - F.t) / ph) * (e.y1 - e.y0)]; };
+  let debut = null;
+  cv.addEventListener('pointerdown', (ev) => { if (!this.x.length) return; debut = pos(ev)[0]; cv.setPointerCapture(ev.pointerId); });
+  cv.addEventListener('pointermove', (ev) => {
+    const [px, py] = pos(ev);
+    if (debut !== null) { this._sel = { a: Math.min(debut, px), b: Math.max(debut, px) }; this.draw(); this.tip.style.display = 'none'; return; }
+    if (!this.x.length || !this._e) return;
+    const [vx, vy] = inv(px, py), e = this._e;
+    let best = -1, bd = Infinity;
+    const kx = (this._W - 70) / (e.x1 - e.x0), ky = (this._H - 46) / (e.y1 - e.y0);
+    for (let i = 0; i < this.x.length; i++) { const d = Math.hypot((this.x[i] - vx) * kx, (this.y[i] - vy) * ky); if (d < bd) { bd = d; best = i; } }
+    if (best < 0 || bd > 40) { this.tip.style.display = 'none'; return; }
+    this.tip.innerHTML = (this.xl || 'x') + ' : <b>' + fr(this.x[best], 3) + '</b><br>' + (this.o.nom || this.yl || 'y') + ' : <b>' + fr(this.y[best], 3) + '</b>' +
+      (this.ex || []).map((e) => '<br>' + e.nom + ' : <b>' + fr(e.y[best], 3) + '</b>').join('');
+    this.tip.style.display = 'block';
+    const W = this._W; this.tip.style.left = Math.min(px + 14, W - this.tip.offsetWidth - 4) + 'px'; this.tip.style.top = Math.max(4, py - 46) + 'px';
+  });
+  const fin = (ev) => {
+    if (debut === null) return;
+    const px = pos(ev)[0];
+    if (Math.abs(px - debut) > 6) { const a = inv(Math.min(px, debut), 0)[0], b = inv(Math.max(px, debut), 0)[0]; this.zoomX(a, b); }
+    debut = null; this._sel = null; this.draw();
+  };
+  cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', () => { debut = null; this._sel = null; this.draw(); });
+  cv.addEventListener('pointerleave', () => { this.tip.style.display = 'none'; });
+  cv.addEventListener('dblclick', () => { this.vue = null; this.draw(); });
+};
+Plot.prototype.zoomX = function (a, b) {
+  let y0 = Infinity, y1 = -Infinity;
+  for (let i = 0; i < this.x.length; i++) if (this.x[i] >= a && this.x[i] <= b) { y0 = Math.min(y0, this.y[i]); y1 = Math.max(y1, this.y[i]); }
+  if (!isFinite(y0)) return;
+  if (y1 - y0 < 1e-9) { y0 -= 1; y1 += 1; }
+  const m = (y1 - y0) * 0.06; this.vue = { x0: a, x1: b, y0: y0 - m, y1: y1 + m };
+};
+Plot.prototype.png = function () {
+  const W = 1200, H = 750, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  this.draw(ctx, W, H);
+  ctx.fillStyle = css('--plot-text'); ctx.font = '600 15px ' + css('--font-display'); ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+  ctx.fillText(this.o.title || '', W - 18, 14);
+  this.draw();
+  c.toBlob((b) => telecharger(b, (this.o.title || 'courbe').replace(/[^\wÀ-ÿ-]+/g, '_') + '.png'));
+};
+let plotModal = null;
+function ouvrirModal(src) {
+  $('modal').hidden = false;
+  if (!plotModal) plotModal = new Plot($('p-modal'), { modal: true });
+  plotModal.o.color = src.o.color; plotModal.o.points = src.o.points; plotModal.titre(src.o.title);
+  plotModal.host.querySelector('.plot-title i')?.remove();
+  plotModal.set(src.x, src.y, src.xl, src.yl);
+  plotModal.vue = src.vue; plotModal.draw();
+}
+function fermerModal() { $('modal').hidden = true; }
+$('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') fermerModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fermerModal(); });
+
+/* ================= État de l'application ================= */
+const S = { initOk: false, simulation: false, brut: null, res: null, src: '', enCours: false, tache: '', duree: 4 };
+const VARS = [
+  { nom: 'Temps', lab: 'Temps (s)', k: 't' },
+  { nom: 'Angle Moteur', lab: 'Angle Moteur (deg)', k: 'am' },
+  { nom: 'Angle Plateau', lab: 'Angle Plateau (deg)', k: 'ap' },
+  { nom: 'Vitesse Moteur', lab: 'Vitesse Moteur (tr/min)', k: 'vm' },
+  { nom: 'Vitesse Plateau', lab: 'Vitesse Plateau (rad/s)', k: 'vp' },
+  { nom: 'Courant Moteur', lab: 'Courant Moteur (mA)', k: 'i' },
+  { nom: 'Tension Moteur', lab: 'Tension Moteur (V)', k: 'u' },
+  { nom: 'Masse Brute', lab: 'Masse Brute (g)', k: 'mb' },
+  { nom: 'Masse Filtrée', lab: 'Masse Filtrée (g)', k: 'mf' },
+];
+let ix = 1, iy = 2;   // valeurs par défaut du programme Matlab : Angle Moteur / Angle Plateau
+const xmaxMesure = () => (S.enCours && S.tache === 'mesure' ? S.duree : 0);
+const P = {
+  am: new Plot($('p-am'), { title: 'Angle moteur agitation', color: '--s1', xmax: xmaxMesure }),
+  ap: new Plot($('p-ap'), { title: 'Angle plateau', color: '--s2', xmax: xmaxMesure }),
+  m: new Plot($('p-m'), { title: 'Masse', color: '--s3', nom: 'brute', xmax: xmaxMesure }),
+  i: new Plot($('p-i'), { title: 'Courant moteur', color: '--s4', xmax: xmaxMesure }),
+  perso: new Plot($('p-perso'), { title: 'Courbe personnalisée', color: '--s1', points: () => $('perso-pts').checked }),
+};
+/* unités d'affichage (comme CapsuleuseLab) : positions ° ou rad (× π/180), vitesses tr/min ou rad/s (× π/30).
+   Calculs en ° (angles), tr/min (moteur) et rad/s (plateau, comme Matlab). */
+function serieUnite(v, r) {
+  const a = r && r[v.k] ? r[v.k] : [];
+  if ((v.k === 'am' || v.k === 'ap') && R.u_pos === 'rad') return { y: a.map((x) => x * Math.PI / 180), lab: v.nom + ' (rad)' };
+  if (v.k === 'vm' && R.u_vit === 'rads') return { y: a.map((x) => x * Math.PI / 30), lab: v.nom + ' (rad/s)' };
+  if (v.k === 'vp' && R.u_vit === 'trmin') return { y: a.map((x) => x * 30 / Math.PI), lab: v.nom + ' (tr/min)' };
+  return { y: a, lab: v.lab };
+}
+function afficher(res, garderVue) {
+  const t = res ? res.t : [];
+  const ua = R.u_pos === 'rad' ? 'rad' : '°', ka = R.u_pos === 'rad' ? Math.PI / 180 : 1;
+  const ang = (a) => (res && a ? (ka === 1 ? a : a.map((x) => x * ka)) : []);
+  P.am.set(t, ang(res && res.am), 'Temps (s)', 'Angle (' + ua + ')', garderVue);
+  P.ap.set(t, ang(res && res.ap), 'Temps (s)', 'Angle (' + ua + ')', garderVue);
+  P.m.set(t, res ? res.mb : [], 'Temps (s)', 'Masse (g)', garderVue, res ? [{ y: res.mf, nom: 'filtrée', color: '--s2' }] : []);
+  P.i.set(t, res ? res.i : [], 'Temps (s)', 'Courant (mA)', garderVue);
+  afficherPerso(garderVue);
+}
+function afficherPerso(garderVue) {
+  const r = S.res, vx = VARS[ix], vy = VARS[iy];
+  P.perso.titre(vy.nom + ' en fonction de : ' + vx.nom.toLowerCase());
+  const sx = serieUnite(vx, r), sy = serieUnite(vy, r);
+  P.perso.set(sx.y, sy.y, sx.lab, sy.lab, garderVue);
+}
+function segs(id, get, set) {
+  const h = $(id);
+  VARS.forEach((v, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.role = 'radio'; b.textContent = v.nom;
+    b.onclick = () => { set(i); maj(); afficherPerso(); };
+    h.appendChild(b);
+  });
+  const maj = () => h.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-checked', String(i === get())));
+  maj();
+}
+const MAJ_UNITES = [];
+function segUnite(id, cle, liste) {
+  const h = $(id);
+  const maj = () => h.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === R[cle])));
+  for (const [v, txt] of liste) {
+    const b = document.createElement('button'); b.type = 'button'; b.role = 'radio'; b.textContent = txt; b.dataset.v = v;
+    b.onclick = () => { R[cle] = v; sauverR(); MAJ_UNITES.forEach((f) => f()); afficher(S.res, false); };
+    h.appendChild(b);
+  }
+  MAJ_UNITES.push(maj); maj();
+}
+segUnite('seg-up-a', 'u_pos', [['deg', '°'], ['rad', 'rad']]);
+segUnite('seg-up', 'u_pos', [['deg', '°'], ['rad', 'rad']]);
+segUnite('seg-uv', 'u_vit', [['trmin', 'tr/min'], ['rads', 'rad/s']]);
+segs('seg-x', () => ix, (i) => { ix = i; });
+segs('seg-y', () => iy, (i) => { iy = i; });
+$('perso-pts').addEventListener('change', () => P.perso.draw());
+
+function statut(msg, cls) { const s = $('status'); s.textContent = msg; s.className = 'status' + (cls ? ' ' + cls : ''); }
+function lampe(id, etat) { const l = $(id); l.className = 'lamp' + (etat ? ' ' + etat : ''); }
+let toastT = null;
+function toast(m) { let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); } t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3200); }
+function telecharger(blob, nom) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); }
+function majBoutons() {
+  const libre = S.initOk && !S.enCours;
+  $('btn-go').disabled = !libre;
+  $('btn-init').disabled = S.enCours;
+  $('btn-stop').disabled = !S.enCours;
+  $('btn-stop-proc').disabled = !S.enCours;
+  $('btn-tare').disabled = !libre;
+  $('btn-horiz').disabled = !libre;
+  $('btn-horiz2').disabled = !libre;
+  $('btn-save').disabled = !S.res || S.enCours;
+  $('btn-save-raw').disabled = !S.brut || S.enCours;
+  const auto = S.tache === 'automate', ea = auto && A.inst ? A.inst.etat : '';
+  $('btn-a-start').disabled = !libre;
+  $('btn-a-stop').disabled = !auto;
+  $('btn-a-lancer').disabled = !auto || !['E3', 'E4', 'E5'].includes(ea);
+  $('btn-a-arret').disabled = !auto || !['E5', 'E6', 'E7'].includes(ea);
+  document.querySelectorAll('[data-ev]').forEach((b) => { b.disabled = !auto || !['E3', 'E4'].includes(ea); });
+  $('btn-a-save').disabled = !(A.col && A.col.t.length);
+  if (typeof majPilotes === 'function') majPilotes();
+}
+function majZeros() {
+  $('z-jb').textContent = fr(R.u0_jb, 4) + ' V';
+  $('z-jf').textContent = fr(R.u0_jf, 4) + ' V';
+  $('z-pot').textContent = fr(R.u0_pot, 4) + ' V';
+}
+function majInfoMesure() {
+  $('mes-info').textContent = 'Lecture toutes les ' + fr(R.periode_ms, 0) + ' ms après ' + fr(R.mise_en_route, 1) + ' s de mise en route. Durée de 2 à 600 s (Matlab : 4 s).';
+}
+
+/* ================= Relais Python ================= */
+const RELAIS_OK = location.protocol.startsWith('http');
+async function api(chemin, corps) {
+  const r = await fetch(chemin, corps === undefined ? { cache: 'no-store' } : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.erreur || 'Erreur du relais');
+  return j;
+}
+function pill(cls, txt, title) { const p = $('pill-relais'); p.className = 'pill ' + cls; p.querySelector('span').textContent = txt; if (title) p.title = title; }
+async function sonderRelais() {
+  if (!RELAIS_OK) { pill('ko', 'Hors relais', 'Page ouverte directement : seule la relecture de fichiers fonctionne. Lancer le relais Python.'); return null; }
+  try {
+    const e = await api('/api/etat');
+    pill(e.ni ? 'ok' : 'sim', e.ni ? 'Relais prêt' : 'Relais (sans NI)', e.ni ? 'Cartes vues : ' + (e.cartes.map((c) => c[0] + ' (' + c[1] + ')').join(', ') || 'aucune') : 'nidaqmx indisponible : ' + e.ni_erreur);
+    if (!e.ni && !S.initOk) $('simu').checked = true;
+    if (e.cartes && e.cartes.length && !S.initOk && !e.cartes.some((c) => c[0] === $('carte').value)) $('simu').title = 'Cartes vues : ' + e.cartes.map((c) => c[0]).join(', ');
+    return e;
+  } catch (err) { pill('ko', 'Relais absent', 'Le relais Python ne répond pas : relancer « 02-Lancer_HemomixerLab.bat » ou « HemomixerLab.exe » (il s\'arrête quand on ferme la page).'); return null; }
+}
+
+/* ---- Procédures moteur (étalonnage, tarage, horizontale) : attente de la fin ---- */
+const NOMS_PROC = { etalonnage: 'Étalonnage', tarage: 'Tarage', horizontale: 'Remise à l\'horizontale' };
+function attendre(ms) { return new Promise((r) => setTimeout(r, ms)); }
+async function procedure(type) {
+  await api('/api/procedure', { type, delai_max: R.delai_max });
+  S.enCours = true; S.tache = type; majBoutons();
+  let echecs = 0;
+  try {
+    for (;;) {
+      await attendre(150);
+      let j;
+      try { j = await api('/api/donnees?depuis=0'); echecs = 0; }
+      catch (e) { if (++echecs >= 5) throw new Error('Relais injoignable : ' + e.message); continue; }
+      if (j.etat === 'en_cours') continue;
+      if (j.etat === 'termine') return j.resultat;
+      if (j.etat === 'arrete') throw new Error(NOMS_PROC[type] + ' interrompu' + (j.message && j.message !== 'Arrêt demandé' ? ' : ' + j.message : ''));
+      throw new Error(j.message || 'Erreur');
+    }
+  } finally { S.enCours = false; S.tache = ''; majBoutons(); }
+}
+function appliquerZeros(r, avecPot) {
+  if (r.zero_brute !== undefined) { R.u0_jb = r.zero_brute; R.u0_jf = r.zero_filtre; }
+  if (avecPot && r.u_pot_horizontal !== undefined) R.u0_pot = r.u_pot_horizontal;
+  sauverR(); majZeros(); majReglagesAffiches(); majTextesReglages();
+}
+
+/* ---- Initialisation ---- */
+/* une seule initialisation, dans l'onglet Accueil ; le message est recopié dans l'onglet Acquisition */
+function statutInit(msg, cls) { const s = $('status-init'); s.textContent = msg; s.className = 'status' + (cls ? ' ' + cls : ''); statut(msg, cls); }
+function pillInit(cls, txt, title) { const p = $('pill-init'); p.className = 'pill ' + cls; p.querySelector('span').textContent = txt; if (title) p.title = title; }
+function lampesInit(etat) {
+  lampe('lamp-init', etat);
+  if (etat === 'busy') pillInit('busy', 'Initialisation…', 'Connexion à la carte en cours');
+  else if (etat === 'on') pillInit(S.simulation ? 'sim' : 'ok', S.simulation ? 'Initialisée (simulation)' : 'Carte initialisée', 'Carte ' + ($('carte').value.trim() || 'Dev1') + (S.simulation ? ' simulée' : ''));
+  else pillInit('ko', 'Non initialisée', 'Initialiser la carte dans l\'onglet Accueil');
+}
+$('btn-init').addEventListener('click', () => initialiser());
+async function initialiser() {
+  if (!RELAIS_OK) { statutInit('Page ouverte sans le relais : lancer « 02-Lancer_HemomixerLab.bat »', 'err'); return; }
+  if (S.enCours) return;
+  S.initOk = false; majBoutons(); lampesInit('busy'); $('btn-init').disabled = true;
+  statutInit('Recherche de la carte d\'acquisition. Patientez.');
+  try {
+    localStorage.setItem('hemomixerlab.carte', $('carte').value.trim());
+    const r = await api('/api/init', { carte: $('carte').value.trim() || 'Dev1', simulation: $('simu').checked });
+    S.simulation = r.simulation;
+    if (r.carte && r.carte !== $('carte').value.trim()) $('carte').value = r.carte;
+    statutInit('Carte NI détectée. Vérification des capteurs en cours.');
+    const d = (await api('/api/lire', { duree: 0.5, periode: R.periode_ms / 1000 })).donnees;
+    const m = d.slice(3).map((c) => DSP.mean(c));
+    const tops = d[1].length ? d[1][d[1].length - 1] - d[1][0] : 0;
+    const ir = d[2].length ? d[2][d[2].length - 1] : null;
+    $('i-carte').textContent = (r.carte || '') + ' · ' + (r.produit || '');
+    $('i-ap').textContent = fr((m[4] - R.u0_pot) * kPlat(), 1) + ' ° (' + fr(m[4], 3) + ' V)';
+    $('i-mb').textContent = fr((m[0] - R.u0_jb) * R.k_jb, 0) + ' g (' + fr(m[0], 3) + ' V)';
+    $('i-mf').textContent = fr((m[1] - R.u0_jf) * R.k_jf, 0) + ' g (' + fr(m[1], 3) + ' V)';
+    $('i-i').textContent = fr(m[2] * R.k_i, 1) + ' mA (' + fr(m[2], 3) + ' V)';
+    $('i-u').textContent = fr(m[3], 2) + ' V';
+    $('i-ir').textContent = ir === null ? '–' : ir ? '1 (plateau incliné)' : '0 (plateau horizontal)';
+    $('i-cod').textContent = tops + ' top' + (tops > 1 ? 's' : '') + ' en 0,5 s' + (tops ? ' : le moteur tourne ?' : ' (arrêt)');
+    $('init-kv').hidden = false;
+    S.initOk = true;
+    const alertes = [];
+    if (tops) alertes.push('le codeur compte alors que le moteur devrait être à l\'arrêt');
+    if (m.some((v) => Math.abs(v) > 9.9)) alertes.push('une entrée est saturée (±10 V)');
+    if ($('etal').checked) {
+      statutInit('Étalonnage : le plateau fait un balancement complet (plateau vide). Patientez.');
+      try {
+        const e = await procedure('etalonnage');
+        appliquerZeros(e, true);
+        $('i-ap').textContent = '0,0 ° (horizontal, ' + fr(R.u0_pot, 3) + ' V)';
+        $('i-ir').textContent = '0 (plateau horizontal)';
+      } catch (e) { alertes.push('étalonnage non fait (' + e.message + ') : zéros précédents gardés'); }
+    }
+    lampesInit('on');
+    if (alertes.length) statutInit('Initialisation terminée, mais ' + alertes.join(' ; '), 'warn');
+    else statutInit('Initialisation terminée' + (S.simulation ? ' (simulation)' : ''), 'ok');
+  } catch (e) {
+    S.initOk = false; lampesInit(''); pillInit('ko', 'Erreur d\'initialisation', e.message); statutInit('Erreur init : ' + e.message, 'err');
+  }
+  sonderRelais(); majBoutons();
+}
+$('btn-tare').addEventListener('click', async () => {
+  if (S.enCours || !S.initOk) return;
+  statutInit('Tarage en cours (plateau vide)');
+  try { const r = await procedure('tarage'); appliquerZeros(r, false); statutInit('Fin tarage : zéros ' + fr(R.u0_jb, 4) + ' V et ' + fr(R.u0_jf, 4) + ' V', 'ok'); }
+  catch (e) { statutInit(e.message, 'err'); }
+});
+async function horizontale() {
+  if (S.enCours || !S.initOk) return;
+  statutInit('Remise à l\'horizontale en cours');
+  try { await procedure('horizontale'); statutInit('Plateau à l\'horizontale', 'ok'); }
+  catch (e) { statutInit(e.message, 'err'); }
+}
+$('btn-horiz').addEventListener('click', horizontale);
+$('btn-horiz2').addEventListener('click', horizontale);
+$('btn-stop-proc').addEventListener('click', () => arret());
+
+/* ---- Mesure ---- */
+let poll = null, recu = 0, echecs = 0;
+$('btn-go').addEventListener('click', async () => {
+  if (!S.initOk) { statut('Veuillez d\'abord initialiser la carte (onglet Accueil)', 'err'); return; }
+  if (S.enCours) { statut('Une opération est déjà en cours'); return; }
+  const T = parseFloat($('duree').value);
+  if (!(T >= 2 && T <= 600)) { statut('Durée mesure entre 2 et 600 s', 'err'); return; }
+  S.duree = T;
+  S.brut = { t: [], c: [], ir: [], u: [[], [], [], [], []], z: { u0_jb: R.u0_jb, u0_jf: R.u0_jf, u0_pot: R.u0_pot } };
+  S.res = null; recu = 0; echecs = 0;
+  S.src = 'Mesure du ' + new Date().toLocaleString('fr-FR') + (S.simulation ? ' (simulation)' : '') + ' · ' + fr(T, 0) + ' s';
+  try {
+    await api('/api/mesure', { duree: T, periode: R.periode_ms / 1000, mise_en_route: R.mise_en_route });
+  } catch (e) { statut(e.message, 'err'); return; }
+  S.enCours = true; S.tache = 'mesure'; majBoutons(); lampe('lamp-cy', 'busy'); lampe('lamp-cy', 'on');
+  statut('Acquisition en cours');
+  afficher(null);
+  poll = setTimeout(sonder, 150);
+});
+async function sonder() {
+  let j;
+  try { j = await api('/api/donnees?depuis=' + recu); echecs = 0; }
+  catch (e) { if (++echecs >= 5) { finMesure('erreur', 'Relais injoignable : ' + e.message); return; } poll = setTimeout(sonder, 300); return; }
+  const d = j.donnees || [];
+  if (d.length === 8) {
+    for (const v of d[0]) S.brut.t.push(v);
+    for (const v of d[1]) S.brut.c.push(v);
+    for (const v of d[2]) S.brut.ir.push(v);
+    d.slice(3).forEach((c, i) => { for (const v of c) S.brut.u[i].push(v); });
+  }
+  recu = S.brut.t.length;
+  const tf = recu ? S.brut.t[recu - 1] : 0;
+  $('prog').style.width = Math.min(100, 100 * tf / S.duree).toFixed(1) + '%';
+  if (recu >= 3) afficher(calculer(S.brut, false), false);     // tracé en direct (sans Butterworth)
+  if (j.etat === 'en_cours') { poll = setTimeout(sonder, 200); return; }
+  finMesure(j.etat, j.message);
+}
+function finMesure(etat, message) {
+  clearTimeout(poll); S.enCours = false; S.tache = ''; lampe('lamp-cy', '');
+  const n = S.brut.t.length;
+  if (etat === 'erreur') statut('Erreur acquisition : ' + (message || ''), 'err');
+  if (n < 10) {
+    if (etat !== 'erreur') statut('Acquisition interrompue : pas assez de points', 'err');
+    S.brut = null; S.res = null; afficher(null); majBoutons(); majExport(); return;
+  }
+  S.res = calculer(S.brut, true);
+  afficher(S.res);
+  const tm = n > 1 ? (S.brut.t[n - 1] - S.brut.t[0]) / (n - 1) * 1000 : 0;
+  const info = n + ' points, pas moyen ' + fr(tm, 2) + ' ms';
+  if (etat === 'termine') statut('Fin de l\'acquisition (' + info + ')' + (S.res.alertes.length ? ' · ' + S.res.alertes.join(' ; ') : ''), S.res.alertes.length || tm > 1.2 * R.periode_ms ? 'warn' : 'ok');
+  else if (etat === 'arrete') statut((message && message !== 'Arrêt demandé' ? message : 'Acquisition arrêtée') + ' (' + info + ')', 'warn');
+  $('src-info').textContent = S.src;
+  majBoutons(); majExport();
+}
+async function arret() {
+  try { await api('/api/arret', { motif: 'Arrêt demandé' }); } catch (e) { statut('Arrêt : ' + e.message, 'err'); }
+}
+$('btn-stop').addEventListener('click', () => arret());
+/* Fermeture de l'onglet ou du navigateur = Quitter (moteur arrêté, carte libérée).
+   Le relais attend 5 s : un simple rechargement de la page annule l'arrêt. */
+let quitte = false;
+const PAGE_ID = Math.random().toString(36).slice(2) + Date.now().toString(36);
+window.addEventListener('pagehide', () => {
+  if (!RELAIS_OK || quitte) return;
+  const corps = JSON.stringify({ motif: 'Page fermée', id: PAGE_ID });
+  let ok = false;
+  try { ok = navigator.sendBeacon('/api/au_revoir', new Blob([corps], { type: 'application/json' })); } catch (e) {}
+  if (!ok) fetch('/api/au_revoir', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: corps }).catch(() => {});
+});
+/* Battement de cœur dans un Worker (non ralenti quand l'onglet est en arrière-plan) :
+   si le navigateur est fermé brutalement, le relais s'arrête seul au bout de 30 s. */
+if (RELAIS_OK) {
+  try {
+    const code = 'function p(){fetch(' + JSON.stringify(location.origin + '/api/ping?id=' + PAGE_ID) + ',{cache:"no-store"}).catch(function(){});} p(); setInterval(p,2000);';
+    new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+  } catch (e) {}
+}
+
+/* ================= Automate de prélèvement (v1.1) ================= */
+const AUTO_COLS = ['t', 'c', 'di', 'do', 'e', 'es', 'ec', 'ea', 'u0', 'u1', 'u4', 'u5', 'u6', 'u2', 'u3', 'u7', 's2', 's3', 'q'];
+const A = { on: false, recu: 0, col: null, der: null, inst: null, poll: null, echecs: 0, debut: null, envoi: null };
+const TEXTES = {
+  E1: ['Automate hors tension', 'Mettre l\'automate sous tension (interrupteur sur le côté) : l\'initialisation démarre dès que « Tension OK » est vu.'],
+  E2: ['Initialisation automate', 'Agitation puis arrêt du plateau à l\'horizontale, clamp en position haute. Patientez.'],
+  E3: ['Automate en défaut', 'Vérifier le clamp, la tubulure et le plateau (commandes manuelles possibles), puis appuyer sur LANCER pour réinitialiser.'],
+  E4: ['Automate en attente de prélèvement', 'Saisir le volume demandé, poser la poche vide sur le plateau, passer la tubulure sous le clamp, puis appuyer sur LANCER.'],
+  E5: ['Automate en début de prélèvement', 'Le clamp descend et pince la tubulure. Ouvrir le robinet de la poche pleine (piqûre du donneur), puis appuyer sur LANCER. ARRÊT pour annuler.'],
+  E6: ['Automate en prélèvement', 'Le clamp passe à mi-course et le liquide s\'écoule ; l\'agitation démarre dès 5 ml. ARRÊT force la fin du prélèvement.'],
+  E7: ['Automate en fin de prélèvement', 'Fermer le robinet et libérer le donneur, puis appuyer sur ARRÊT pour valider le prélèvement et revenir en attente.'],
+};
+function statutA(msg, cls) { const s = $('status-a'); s.textContent = msg; s.className = 'status' + (cls ? ' ' + cls : ''); }
+function lampeV(id, etat) { $(id).className = 'lamp' + (etat ? ' ' + etat : ''); }
+function paramsAuto() {
+  return {
+    vol_demande: R.vol_demande, vol_max: R.vol_max, agitation: !!R.agitation, seuil_depart: R.seuil_depart,
+    duree_sans_lin: R.duree_sans_lin, duree_lin: R.duree_lin, duree_fin_lin: R.duree_fin_lin, duree_agit: R.duree_agit,
+    coef_plasma: R.coef_plasma, timeout_clamp: R.timeout_clamp, duree_init: R.duree_init,
+    u0_jb: R.u0_jb, k_jb: R.k_jb, u0_jf: R.u0_jf, k_jf: R.k_jf,
+    code_haut: +R.codes_clamp.split(',')[0], code_milieu: +R.codes_clamp.split(',')[1], code_bas: +R.codes_clamp.split(',')[2], inv_clamp: !!R.inv_clamp, prolong_milieu: R.prolong_milieu, anti_rebond: R.anti_rebond,
+    tension_niveau: R.tension_sur_0 ? 0 : 1, ignorer_tension: !!R.ignorer_tension, plateau_niveau: R.plateau_sur_0 ? 0 : 1,
+    demo_pesee: !!R.demo_pesee, demo_debit: R.demo_debit, demo_auto: !!R.demo_auto, demo_delai: R.demo_delai, demo_repeter: !!R.demo_repeter,
+  };
+}
+function paramsChanges() {   // un réglage a changé pendant que l'automate tourne : on le transmet au relais
+  if (S.tache !== 'automate') return;
+  clearTimeout(A.envoi);
+  A.envoi = setTimeout(() => api('/api/automate/params', { params: paramsAuto() }).catch((e) => statutA('Réglage non transmis : ' + e.message, 'err')), 250);
+}
+const PA = {
+  vol: new Plot($('p-a-vol'), { title: 'Volume prélevé', color: '--s1', nom: 'S3 (linéarisé)' }),
+  mot: new Plot($('p-a-mot'), { title: 'Courants des moteurs', color: '--s4', nom: 'agitation' }),
+};
+function indiceDepuis(t, v) { let a = 0, b = t.length; while (a < b) { const m = (a + b) >> 1; if (t[m] < v) a = m + 1; else b = m; } return a; }
+function tracerA() {
+  const c = A.col;
+  if (!c || !c.t.length) {
+    PA.vol.set([], [], 'Temps (s)', 'Volume (ml)', true, []);
+    PA.mot.set([], [], 'Temps (s)', 'Courant (mA)', true, []);
+    return;
+  }
+  const n = c.t.length;
+  const i0 = $('a-fen').checked ? indiceDepuis(c.t, c.t[n - 1] - 120) : 0;
+  const sl = (a) => (i0 ? a.slice(i0) : a);
+  const t = sl(c.t);
+  PA.vol.set(t, sl(c.s3), 'Temps (s)', 'Volume (ml)', true, [{ y: sl(c.s2), nom: 'S2 (pesée)', color: '--s2' }]);
+  PA.mot.set(t, sl(A.der.iag), 'Temps (s)', 'Courant (mA)', true, [{ y: sl(A.der.icl), nom: 'clamp', color: '--s3' }]);
+}
+$('a-fen').addEventListener('change', () => { PA.vol.vue = null; PA.mot.vue = null; tracerA(); });
+function majSynop() {
+  const i = A.inst, on = A.on && i;
+  const lcd = $('a-lcd'), aide = $('a-aide');
+  if (!on) {
+    lcd.textContent = 'Automate arrêté'; lcd.className = 'lcd off'; aide.className = 'aide';
+    aide.textContent = S.initOk ? 'Démarrer l\'automate (cadre de gauche).' : 'Initialiser la carte (onglet Accueil), puis démarrer l\'automate.';
+  } else {
+    const T = TEXTES[i.etat] || ['', ''];
+    lcd.textContent = T[0] + (i.etat === 'E6' && i.sous ? ' : phase ' + i.sous.slice(2) : '');
+    lcd.className = 'lcd' + (i.etat === 'E3' ? ' def' : '');
+    aide.textContent = T[1] + (i.etat === 'E3' && i.cause ? ' Cause : ' + i.cause + '.' : '') +
+      (i.params.demo_pesee ? '  [Démonstration : pesée fictive à ' + fr(i.params.demo_debit, 0) + ' ml/min]' : '') +
+      (i.params.demo_auto ? '  [Enchaînement automatique]' : '');
+    aide.className = 'aide' + (i.etat === 'E3' ? ' def' : '');
+  }
+  const c = A.col, n = c ? c.t.length : 0;
+  $('a-rec').textContent = n ? n + ' points, ' + fr(c.t[n - 1], 1) + ' s' + (i && i.plein ? ' (plein : enregistrement arrêté)' : '') + (A.debut ? ' · départ ' + A.debut.toLocaleTimeString('fr-FR') : '') : 'Aucun enregistrement.';
+  if (!i) return;
+  $('a-vd').textContent = fr(i.vol_demande, 0) + ' ml';
+  $('a-s3').textContent = fr(i.s3, 1);
+  $('a-s2').textContent = fr(i.vol, 1) + ' ml';
+  const mn = Math.floor(i.duree / 60), sc = Math.floor(i.duree % 60);
+  $('a-dur').textContent = mn + ' min ' + String(sc).padStart(2, '0') + ' s';
+  $('a-q').textContent = fr(i.debit, 1) + ' ml/min';
+  $('a-ph').textContent = i.etat === 'E6' && i.sous ? 'phase ' + i.sous.slice(2) + ' (' + i.sous + ')' : '–';
+  $('a-nb').textContent = i.nb_prel;
+  $('a-mv').textContent = fr(i.u_s2 * 1000, 0) + ' mV';
+  $('a-g').textContent = fr(i.m_net, 1) + ' g';
+  $('a-tare').textContent = fr(i.tare, 1) + ' g';
+  const top = { haut: 12, milieu: 42, bas: 72 }[i.pos];
+  const cg = $('a-cg'); cg.style.top = (top === undefined ? 42 : top) + 'px'; cg.className = top === undefined ? 'entre' : '';
+  $('a-cpos').textContent = { haut: 'En haut', milieu: 'Au milieu', bas: 'En bas', entre: 'Entre deux' }[i.pos] || '–';
+  $('a-cmot').textContent = { E81: 'Moteur freiné', E82: '▲ Moteur : monte', E83: '▼ Moteur : descend' }[i.clamp] || '–';
+  $('a-ccmd').textContent = 'Clamper = ' + (i.clamper ? i.clamper[0].toUpperCase() + i.clamper.slice(1) : '0');
+  lampeV('v-tens', !on ? '' : i.tension_ok ? 'on' : 'ko');
+  lampeV('v-plat', on && i.plateau_h ? 'on' : '');
+  lampeV('v-agit', !on ? '' : i.agit === 'E92' ? 'on' : i.agit === 'E93' ? 'warn' : '');
+  lampeV('v-def', on && i.defaut ? 'ko' : '');
+}
+$('btn-a-start').addEventListener('click', async () => {
+  if (!S.initOk) { statutA('Veuillez d\'abord initialiser la carte (onglet Accueil)', 'err'); return; }
+  if (S.enCours) { statutA('Une opération est déjà en cours', 'err'); return; }
+  try { await api('/api/automate', { params: paramsAuto(), periode: R.periode_ms / 1000 }); }
+  catch (e) { statutA(e.message, 'err'); return; }
+  A.col = {}; AUTO_COLS.forEach((k) => { A.col[k] = []; }); A.der = { iag: [], icl: [] };
+  A.recu = 0; A.echecs = 0; A.on = true; A.debut = new Date(); A.inst = null;
+  PA.vol.vue = null; PA.mot.vue = null;
+  S.enCours = true; S.tache = 'automate'; lampe('lamp-a', 'on'); majBoutons();
+  statutA('Automate en marche' + (S.simulation ? ' (simulation)' : ''), 'ok');
+  A.poll = setTimeout(sonderA, 120);
+});
+$('btn-a-stop').addEventListener('click', () => arret());
+async function sonderA() {
+  let j;
+  try { j = await api('/api/automate?depuis=' + A.recu); A.echecs = 0; }
+  catch (e) { if (++A.echecs >= 5) { finA('erreur', 'Relais injoignable : ' + e.message); return; } A.poll = setTimeout(sonderA, 300); return; }
+  const d = j.donnees || {};
+  if (d.t && d.t.length) {
+    for (const k of AUTO_COLS) { const c = A.col[k], src = d[k] || []; for (let i = 0; i < src.length; i++) c.push(src[i]); }
+    for (let i = 0; i < d.t.length; i++) { A.der.iag.push(d.u4[i] * R.k_i); A.der.icl.push(d.u2[i] * R.k_ic); }
+  }
+  A.recu = A.col.t.length;
+  if (j.inst) A.inst = j.inst;
+  const fini = !(j.etat === 'en_cours' && j.tache === 'automate');
+  if (fini) { finA(j.etat, j.message); return; }
+  majSynop(); majSC(); majBoutons(); tracerA();
+  A.poll = setTimeout(sonderA, 200);
+}
+function finA(etat, message) {
+  clearTimeout(A.poll); A.on = false; S.enCours = false; S.tache = ''; lampe('lamp-a', '');
+  if (etat === 'erreur') statutA('Erreur automate : ' + (message || ''), 'err');
+  else if (message && message !== 'Arrêt demandé') statutA('Automate arrêté : ' + message + ' (moteurs freinés)', 'warn');
+  else statutA('Automate arrêté, clamp et agitation freinés', 'ok');
+  majSynop(); majSC(); majBoutons(); tracerA();
+}
+async function evA(ev) { try { await api('/api/automate/evenement', { ev }); } catch (e) { statutA(e.message, 'err'); } }
+$('btn-a-lancer').addEventListener('click', () => evA('lancer'));
+$('btn-a-arret').addEventListener('click', () => evA('arret'));
+document.querySelectorAll('#sec-pilot [data-ev]').forEach((b) => b.addEventListener('click', () => evA(b.dataset.ev)));
+function lierNum(id, cle, mini, maxi) {
+  const i = $(id); i.value = R[cle];
+  i.addEventListener('input', () => { const v = parseFloat(i.value); const ok = isFinite(v) && v >= mini() && v <= maxi(); i.classList.toggle('bad', !ok); if (ok) { R[cle] = v; sauverR(); } });
+}
+function lierChk(id, cle) { const i = $(id); i.checked = !!R[cle]; i.addEventListener('change', () => { R[cle] = i.checked; sauverR(); }); }
+lierNum('a-vol', 'vol_demande', () => 10, () => R.vol_max);
+lierNum('d-debit', 'demo_debit', () => 5, () => 500);
+lierNum('d-delai', 'demo_delai', () => 0, () => 60);
+lierChk('d-pesee', 'demo_pesee'); lierChk('d-auto', 'demo_auto'); lierChk('d-rep', 'demo_repeter');
+function majChampsAuto() { if (typeof majVolPilotes === 'function') majVolPilotes(); $('a-vol').value = R.vol_demande; $('a-vol').max = R.vol_max; $('d-debit').value = R.demo_debit; $('d-delai').value = R.demo_delai; $('d-pesee').checked = !!R.demo_pesee; $('d-auto').checked = !!R.demo_auto; $('d-rep').checked = !!R.demo_repeter; }
+function texteAuto() {
+  const c = A.col, p = (A.inst && A.inst.params) || paramsAuto(), L = [];
+  L.push('% HemomixerLab v1.1 - enregistrement de l\'automate - ' + (A.debut ? A.debut.toLocaleString('fr-FR') : '') + (S.simulation ? ' (simulation)' : '') + '\r\n');
+  L.push('% Volume demande (ml) : ' + p.vol_demande + ' ; coefficient plasma (g/ml) : ' + p.coef_plasma + ' ; zero S2 (V) : ' + (+p.u0_jf).toFixed(5) + ' ; gain S2 (g/V) : ' + p.k_jf + '\r\n');
+  L.push('% Linearisation : sans ' + p.duree_sans_lin + ' s, fenetre ' + p.duree_lin + ' s, fin ' + p.duree_fin_lin + ' s ; duree arret agitation ' + p.duree_agit + ' s ; time-out clamp ' + p.timeout_clamp + ' s' + (p.demo_pesee ? ' ; DEMONSTRATION : pesee fictive ' + p.demo_debit + ' ml/min' : '') + '\r\n');
+  L.push('% Etats : 1 hors tension, 2 initialisation (21, 22), 3 defaut, 4 attente, 5 debut, 6 prelevement (61 a 66), 7 fin ; clamp 81 arret, 82 monter, 83 descendre ; agitation 91 arret, 92 agiter, 93 attendre fin\r\n');
+  L.push('% DI = DI0.3 DI0.2 DI0.1 DI0.0 ; DO = DO1.3 DO1.2 DO1.1 DO1.0\r\n');
+  L.push('Temps (s) \t Etat \t Sous-etat \t Clamp \t Agitation \t DI \t DO \t Volume S2 (ml) \t Volume S3 (ml) \t Debit (ml/min) \t Courant agitation (mA) \t Courant clamp (mA) \t U ai0 (V) \t U ai1 (V) \t U ai2 (V) \t U ai3 (V) \t U ai4 (V) \t U ai5 (V) \t U ai6 (V) \t U ai7 (V) \t Compteur \r\n');
+  const b4 = (v) => (v | 16).toString(2).slice(1);
+  for (let k = 0; k < c.t.length; k++) {
+    L.push([c.t[k].toFixed(3), c.e[k], c.es[k], c.ec[k], c.ea[k], b4(c.di[k]), b4(c.do[k]), c.s2[k].toFixed(2), c.s3[k].toFixed(2), c.q[k].toFixed(2),
+      A.der.iag[k].toFixed(1), A.der.icl[k].toFixed(1), c.u0[k].toFixed(4), c.u1[k].toFixed(4), c.u2[k].toFixed(4), c.u3[k].toFixed(4), c.u4[k].toFixed(4), c.u5[k].toFixed(4), c.u6[k].toFixed(4), c.u7[k].toFixed(4), c.c[k]].join(' \t ') + ' \r\n');
+  }
+  return L.join('');
+}
+$('btn-a-save').addEventListener('click', async () => {
+  if (!A.col || !A.col.t.length) return;
+  const d = A.debut || new Date(), z = (v) => String(v).padStart(2, '0');
+  const nom = 'automate_hemomixer_' + z(d.getFullYear() % 100) + z(d.getMonth() + 1) + z(d.getDate()) + z(d.getHours()) + '-' + z(d.getMinutes()) + '-' + z(d.getSeconds()) + '.txt';
+  const r = await enregistrer(texteAuto(), nom);
+  if (r) { toast('Fichier ' + r + ' enregistré'); statutA('Enregistrement sauvé : ' + r, 'ok'); }
+});
+
+/* ---- Graphes d'état (dessin SVG, d'après HmxV2_GrapheEtat) ---- */
+const PAR = (i) => i.params;
+const SC_DEFS = [
+  { id: 'hmx', vue: 'gestion', titre: 'Graphe d\'état HEMOMIXER V2', w: 640, h: 548, init: [330, 22],
+    st: [
+      { id: 'E1', x: 210, y: 36, w: 240, t: 'HORS TENSION – E1', l: [] },
+      { id: 'E2', x: 210, y: 104, w: 240, t: 'INITIALISATION – E2', l: ['(voir graphe INITIALISATION)'] },
+      { id: 'E3', x: 485, y: 96, w: 148, t: 'EN DÉFAUT – E3', l: ['Entry / Agiter = 0,', '        Clamper = 0', 'Exit / Défaut = 0'] },
+      { id: 'E4', x: 210, y: 200, w: 240, t: 'ATTENTE PRÉLÈVEMENT – E4', l: ['Entry / Agiter = 0'] },
+      { id: 'E5', x: 210, y: 285, w: 240, t: 'DÉBUT PRÉLÈVEMENT – E5', l: ['Entry / Clamper = Bas,', '        RazPrélèvement', 'Exit / Tare'] },
+      { id: 'E6', x: 210, y: 400, w: 240, t: 'PRÉLÈVEMENT – E6', l: ['(voir graphe PRÉLÈVEMENT)'] },
+      { id: 'E7', x: 210, y: 490, w: 240, t: 'FIN PRÉLÈVEMENT – E7', l: ['Exit / Clamper = Haut'] },
+    ],
+    tr: [
+      { d: 'M330 28 L330 36' },
+      { d: 'M330 62 L330 104', l: [336, 87], texte: '[Tension_OK]', src: 'E1', v: (i) => i.tension_ok },
+      { d: 'M330 141 L330 200', l: [336, 165], texte: 'S1' },
+      { d: 'M450 122 L485 122', l: [467, 117, 'middle'], texte: 'S2' },
+      { d: 'M540 158 L540 178 L390 178 L390 141', l: [465, 191, 'middle'], texte: 'Bp_Lancer' },
+      { d: 'M330 237 L330 285', l: [336, 264], texte: 'Bp_Lancer' },
+      { d: 'M330 347 L330 400', l: [336, 376], texte: 'Bp_Lancer [PosClamp == Bas]', src: 'E5', v: (i) => i.pos === 'bas' },
+      { d: 'M330 437 L330 490', l: [336, 466], texte: 'S1 ou S2' },
+      { d: 'M450 218 L615 218', fin: false, l: [532, 213, 'middle'], texte: 'Défaut', src: 'E4', v: (i) => i.defaut },
+      { d: 'M450 316 L615 316', fin: false, l: [532, 311, 'middle'], texte: 'Défaut', src: 'E5', v: (i) => i.defaut },
+      { d: 'M450 418 L615 418 L615 158', l: [532, 413, 'middle'], texte: 'S3', src: 'E6', v: (i) => i.defaut },
+      { d: 'M210 316 L180 316 L180 226 L210 226', l: [176, 274, 'end'], texte: 'Bp_Arrêt' },
+      { d: 'M210 508 L60 508 L60 212 L210 212', l: [56, 362, 'end'], texte: 'Bp_Arrêt' },
+    ],
+    jn: [[615, 218], [615, 316]] },
+  { id: 'ini', vue: 'gestion', titre: 'Graphe d\'état INITIALISATION', w: 640, h: 240, init: [330, 22],
+    st: [
+      { id: 'E21', x: 210, y: 36, w: 240, t: 'LANCER INIT. – E21', l: ['Entry / Clamper = Haut, Agiter = 1'] },
+      { id: 'E22', x: 210, y: 122, w: 240, t: 'ATTENDRE FIN INIT. – E22', l: ['Entry / Agiter = 0'] },
+    ],
+    tr: [
+      { d: 'M330 28 L330 36' },
+      { d: 'M330 73 L330 122', l: [336, 100], texte: 'after (DuréeInit)', src: 'E21', v: (i) => i.d_sous >= PAR(i).duree_init },
+      { d: 'M290 159 L290 200', l: [284, 183, 'end'], texte: '[(PosClamp == Haut) · Plateau horizontal]', src: 'E22', v: (i) => i.pos === 'haut' && i.plateau_h },
+      { d: 'M400 159 L400 200', l: [406, 183], texte: 'Défaut', src: 'E22', v: (i) => i.defaut },
+    ],
+    ex: [[290, 207, 'S1'], [400, 207, 'S2']] },
+  { id: 'prl', vue: 'prel', titre: 'Graphe d\'état PRÉLÈVEMENT', w: 640, h: 664, init: [335, 16],
+    st: [
+      { id: 'E61', x: 205, y: 30, w: 260, t: 'PRÉLÈVEMENT PHASE 1 – E61', l: ['Entry / Clamper = Milieu', 'Do / S3 = S2'] },
+      { id: 'E62', x: 205, y: 122, w: 260, t: 'PRÉLÈVEMENT PHASE 2 – E62', l: ['Entry / Agiter = 1', 'Do / S3 = S2'] },
+      { id: 'E63', x: 205, y: 214, w: 260, t: 'PRÉLÈVEMENT PHASE 3 – E63', l: ['Do / S3 = régression linéaire de S2', '         depuis le départ'] },
+      { id: 'E64', x: 205, y: 306, w: 260, t: 'PRÉLÈVEMENT PHASE 4 – E64', l: ['Do / S3 = régression linéaire de S2', '         sur DuréeLinéarisation'] },
+      { id: 'E65', x: 205, y: 398, w: 260, t: 'PRÉLÈVEMENT PHASE 5 – E65', l: ['Entry / Agiter = 0', 'Do / S3 = régression linéaire de S2', '         sur DuréeFinLinéarisation'] },
+      { id: 'E66', x: 205, y: 510, w: 260, t: 'PRÉLÈVEMENT PHASE 6 – E66', l: ['Entry / Clamper = Bas', 'Exit / NbPrélèvement++'] },
+    ],
+    tr: [
+      { d: 'M335 22 L335 30' },
+      { d: 'M335 79 L335 122', l: [341, 104], texte: '[(S3 > 5 ml) · (PosClamp == Milieu)]', src: 'E61', v: (i) => i.s3 > PAR(i).seuil_depart && i.pos === 'milieu' },
+      { d: 'M335 171 L335 214', l: [341, 196], texte: 'after (DuréeSansLinéarisation)', src: 'E62', v: (i) => i.d_sous >= PAR(i).duree_sans_lin },
+      { d: 'M335 263 L335 306', l: [341, 288], texte: 'after (DuréeLin. − DuréeSansLin.)', src: 'E63', v: (i) => i.d_sous >= PAR(i).duree_lin - PAR(i).duree_sans_lin },
+      { d: 'M335 355 L335 398', l: [341, 374], texte: '(VolRestant / Débit) <\n(DuréeAgitation + DuréeFinLin.)', src: 'E64', v: (i) => i.debit > 0 && (i.vol_demande - i.s3) / (i.debit / 60) < PAR(i).duree_agit + PAR(i).duree_fin_lin },
+      { d: 'M335 460 L335 510', l: [341, 488], texte: 'VolumePrélevé ≥ VolumeDemandé', src: 'E65', v: (i) => i.s3 >= i.vol_demande },
+      { d: 'M335 559 L335 600', l: [341, 583], texte: '[PosClamp == Bas]', src: 'E66', v: (i) => i.pos === 'bas' },
+      { d: 'M205 54 L165 54', fin: false, l: [161, 50, 'end'], texte: 'Bp_Arrêt' },
+      { d: 'M205 146 L165 146', fin: false, l: [161, 142, 'end'], texte: 'Bp_Arrêt' },
+      { d: 'M205 238 L165 238', fin: false, l: [161, 234, 'end'], texte: 'Bp_Arrêt' },
+      { d: 'M205 330 L165 330', fin: false, l: [161, 326, 'end'], texte: 'Bp_Arrêt' },
+      { d: 'M205 428 L165 428', fin: false, l: [161, 424, 'end'], texte: 'Bp_Arrêt' },
+      { d: 'M165 54 L165 600' },
+      { d: 'M465 54 L620 54 L620 600', l: [542, 49, 'middle'], texte: 'Défaut', src: 'E61', v: (i) => i.defaut },
+      { d: 'M465 534 L620 534', fin: false, l: [542, 529, 'middle'], texte: 'Défaut', src: 'E66', v: (i) => i.defaut },
+    ],
+    notes: [[12, 652, 'Ajout de sécurité : en phases 2 à 4, si S3 ≥ VolumeDemandé → phase 5 (petit volume ou gros débit)']],
+    jn: [[165, 146], [165, 238], [165, 330], [165, 428], [620, 534]],
+    ex: [[165, 607, 'S2'], [335, 607, 'S1'], [620, 607, 'S3']] },
+  { id: 'clp', vue: 'ca', titre: 'Graphe d\'état CLAMP', w: 640, h: 305, init: [320, 22],
+    st: [
+      { id: 'E81', x: 180, y: 30, w: 280, t: 'CLAMP À L\'ARRÊT – E81', l: ['Entry / ArrêtMoteurClamp (frein pont H)'] },
+      { id: 'E82', x: 40, y: 175, w: 220, t: 'MONTER – E82', l: ['Entry / MoteurClamp +'] },
+      { id: 'E83', x: 380, y: 175, w: 220, t: 'DESCENDRE – E83', l: ['Entry / MoteurClamp −'] },
+    ],
+    tr: [
+      { d: 'M320 22 L320 30' },
+      { d: 'M200 67 L200 95 L100 95 L100 175', l: [106, 152], texte: '[Clamper == Haut]', src: 'E81', v: (i) => i.clamper === 'haut' },
+      { d: 'M320 67 L320 113', fin: false, l: [326, 103], texte: '[Clamper == Milieu]', src: 'E81', v: (i) => i.clamper === 'milieu' },
+      { d: 'M311 122 L220 122 L220 175', l: [266, 140, 'middle'], texte: '[PosClamp == Bas]', src: 'E81', v: (i) => i.clamper === 'milieu' && i.pos === 'bas' },
+      { d: 'M329 122 L420 122 L420 175', l: [375, 117, 'middle'], texte: 'sinon' },
+      { d: 'M450 67 L450 95 L540 95 L540 175', l: [534, 152, 'end'], texte: '[Clamper == Bas]', src: 'E81', v: (i) => i.clamper === 'bas' },
+      { d: 'M150 212 L150 262 L622 262 L622 48 L460 48', l: [40, 279], texte: '[(Clamper == Haut) · (PosClamp == Haut)]\nou [(Clamper == Milieu) · (PosClamp == Milieu)]', src: 'E82', v: (i) => i.clamper === i.pos },
+      { d: 'M490 212 L490 262', fin: false, l: [345, 279], texte: '[(Clamper == Milieu) · (PosClamp == Milieu)]\nou [(Clamper == Bas) · (PosClamp == Bas)]', src: 'E83', v: (i) => i.clamper === i.pos },
+      { d: 'M260 193 L320 193', fin: false },
+      { d: 'M380 193 L320 193', fin: false },
+      { d: 'M320 193 L320 262', fin: false, l: [326, 220], texte: 'after (TimeOut_Clamp)\n/ Défaut = 1', v: (i) => (i.clamp === 'E82' || i.clamp === 'E83') && i.d_clamp > PAR(i).timeout_clamp },
+    ],
+    jn: [[320, 193], [320, 262], [490, 262]], dia: [[320, 122]] },
+  { id: 'agi', vue: 'ca', titre: 'Graphe d\'état AGITATION', w: 660, h: 235, init: [320, 22],
+    st: [
+      { id: 'E91', x: 170, y: 30, w: 300, t: 'AGITATION À L\'ARRÊT – E91', l: ['Entry / MoteurAgitation = 0, FreinAgitation = 1'] },
+      { id: 'E92', x: 170, y: 110, w: 300, t: 'AGITER – E92', l: ['Entry / FreinAgitation = 0, MoteurAgitation = 1'] },
+      { id: 'E93', x: 170, y: 190, w: 300, t: 'ATTENDRE FIN AGITATION – E93', l: [] },
+    ],
+    tr: [
+      { d: 'M320 22 L320 30' },
+      { d: 'M320 67 L320 110', l: [326, 92], texte: '[Agiter == 1]', src: 'E91', v: (i) => i.agiter === 1 },
+      { d: 'M290 147 L290 190', l: [284, 172, 'end'], texte: '[Agiter == 0]', src: 'E92', v: (i) => !i.agiter },
+      { d: 'M380 190 L380 147', l: [386, 172], texte: '[Agiter == 1]', src: 'E93', v: (i) => i.agiter === 1 },
+      { d: 'M170 203 L140 203 L140 48 L170 48', l: [134, 128, 'end'], texte: '[Plateau horizontal]', src: 'E93', v: (i) => i.plateau_h },
+      { d: 'M470 203 L500 203 L500 48 L470 48', l: [506, 122], texte: 'after (TimeOut_Plateau)\n/ Défaut = 1', src: 'E93', v: (i) => i.d_agit > PAR(i).duree_agit },
+    ] },
+];
+const SC = { etats: {}, labs: [] };
+const NS = 'http://www.w3.org/2000/svg';
+function el(tag, at, par, txt) { const e = document.createElementNS(NS, tag); for (const k in at) if (at[k] !== '') e.setAttribute(k, at[k]); if (txt !== undefined) e.textContent = txt; if (par) par.appendChild(e); return e; }
+function construireSC() {
+  const wrap = $('sc-wrap');
+  for (const d of SC_DEFS) {
+    const card = document.createElement('div'); card.className = 'sc-card'; card.dataset.vue = d.vue; wrap.appendChild(card);
+    const svg = el('svg', { viewBox: '0 0 ' + d.w + ' ' + d.h, class: 'sc', role: 'img', 'aria-label': d.titre }, card);
+    const mk = el('marker', { id: 'fl-' + d.id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto' }, el('defs', {}, svg));
+    el('path', { d: 'M0 0 L10 5 L0 10 z', class: 'arr' }, mk);
+    el('rect', { x: 2, y: 2, width: d.w - 4, height: d.h - 4, class: 'frame' }, svg);
+    const tw = 14 + d.titre.length * 6.6;
+    el('path', { d: 'M2 2 H' + tw + ' V14 L' + (tw - 8) + ' 22 H2 Z', class: 'ftab' }, svg);
+    el('text', { x: 8, y: 16, class: 'ftitle' }, svg, d.titre);
+    for (const t of d.tr) {
+      el('path', { d: t.d, class: 'tr', 'marker-end': t.fin === false ? '' : 'url(#fl-' + d.id + ')' }, svg);
+      if (!t.l) continue;
+      const [x, y, ancre] = t.l;
+      const tx = el('text', { x, y, class: 'lab', 'text-anchor': ancre || 'start' }, svg);
+      t.texte.split('\n').forEach((ligne, k) => el('tspan', { x, dy: k ? 12 : 0 }, tx, ligne));
+      if (t.v) SC.labs.push({ el: tx, v: t.v, src: t.src });
+    }
+    for (const [x, y] of d.jn || []) el('circle', { cx: x, cy: y, r: 3, class: 'dot' }, svg);
+    for (const [x, y, txt] of d.notes || []) el('text', { x, y, class: 'lab', style: 'font-style:italic;fill:var(--muted)' }, svg, txt);
+    for (const [x, y] of d.dia || []) el('path', { d: 'M' + x + ' ' + (y - 9) + ' L' + (x + 9) + ' ' + y + ' L' + x + ' ' + (y + 9) + ' L' + (x - 9) + ' ' + y + ' Z', class: 'dia' }, svg);
+    el('circle', { cx: d.init[0], cy: d.init[1], r: 6, class: 'dot' }, svg);
+    for (const [x, y, nom] of d.ex || []) {
+      el('circle', { cx: x, cy: y, r: 7, class: 'ex' }, svg);
+      el('path', { d: 'M' + (x - 5) + ' ' + (y - 5) + ' L' + (x + 5) + ' ' + (y + 5) + ' M' + (x + 5) + ' ' + (y - 5) + ' L' + (x - 5) + ' ' + (y + 5), class: 'tr' }, svg);
+      el('text', { x, y: y + 21, class: 'lab', 'text-anchor': 'middle' }, svg, nom);
+    }
+    for (const s of d.st) {
+      const h = s.l.length ? 24 + 12.5 * s.l.length : 26;
+      const g = el('g', { class: 'st' }, svg);
+      el('rect', { x: s.x, y: s.y, width: s.w, height: h, rx: 8 }, g);
+      el('circle', { cx: s.x + 11, cy: s.y + 12, r: 4.5, class: 'led' }, g);
+      el('text', { x: s.x + s.w / 2 + 6, y: s.y + 16, class: 't', 'text-anchor': 'middle' }, g, s.t);
+      if (s.l.length) {
+        el('line', { x1: s.x, y1: s.y + 22, x2: s.x + s.w, y2: s.y + 22 }, g);
+        s.l.forEach((ligne, k) => el('text', { x: s.x + 7, y: s.y + 34 + 12.5 * k, class: 'a' }, g, ligne));
+      }
+      SC.etats[s.id] = g;
+    }
+  }
+  // tables des entrées / sorties
+  $('io-di').innerHTML = [['DI0.0', 'Capteur IR plateau', 'plat'], ['DI0.1', 'Tension OK', 'tens'], ['DI0.2', 'Capteur clamp 0', 'c0'], ['DI0.3', 'Capteur clamp 1', 'c1']]
+    .map(([n, lab, k]) => '<tr id="di-' + k + '"><td class="b">–</td><td>' + n + '</td><td>' + lab + '</td><td class="m"></td></tr>').join('');
+  $('io-do').innerHTML = [['DO1.0', 'Clamp (pont H)', 'd0'], ['DO1.1', 'Clamp (pont H)', 'd1'], ['DO1.2', 'MoteurAgitation', 'd2'], ['DO1.3', 'FreinAgitation', 'd3']]
+    .map(([n, lab, k]) => '<tr id="do-' + k + '"><td class="b">–</td><td>' + n + '</td><td>' + lab + '</td><td class="m"></td></tr>').join('');
+  // vues
+  const vues = [['gestion', 'Gestion Hemomixer'], ['prel', 'Prélèvement'], ['ca', 'Clamp / Agitation'], ['tout', 'Tout']];
+  let vue = localStorage.getItem('hemomixerlab.vue') || 'gestion';
+  const h = $('seg-sc');
+  const maj = () => {
+    h.querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.v === vue)));
+    wrap.querySelectorAll('.sc-card').forEach((c) => { c.hidden = vue !== 'tout' && c.dataset.vue !== vue; });
+  };
+  for (const [v, nom] of vues) {
+    const b = document.createElement('button'); b.type = 'button'; b.role = 'radio'; b.dataset.v = v; b.textContent = nom;
+    b.onclick = () => { vue = v; localStorage.setItem('hemomixerlab.vue', v); maj(); };
+    h.appendChild(b);
+  }
+  maj();
+}
+const NOMS_GRAPHE = { p: 'Hemomixer', s: 'Sous-graphe', c: 'Clamp', a: 'Agitation' };
+function majSC() {
+  const i = A.on ? A.inst : null;
+  const actifs = new Set(i ? [i.etat, i.sous, i.clamp, i.agit].filter(Boolean) : []);
+  for (const id in SC.etats) SC.etats[id].classList.toggle('actif', actifs.has(id));
+  for (const l of SC.labs) { let v = false; try { v = !!(i && (!l.src || actifs.has(l.src)) && l.v(i)); } catch (e) {} l.el.classList.toggle('vrai', v); }
+  const ligne = (id, bit, sens, vrai) => { const tr = $(id); if (!tr) return; const b = tr.cells[0]; b.textContent = bit === null ? '–' : bit; b.className = 'b' + (bit === 1 ? ' on' : ''); tr.cells[3].textContent = sens; tr.classList.toggle('vrai', !!vrai); };
+  if (!i) {
+    ['di-plat', 'di-tens', 'di-c0', 'di-c1', 'do-d0', 'do-d1', 'do-d2', 'do-d3'].forEach((id) => ligne(id, null, '', false));
+    $('sc-var').innerHTML = '<dt>Automate</dt><dd>arrêté</dd>';
+    return;
+  }
+  const di = i.di, d = i.do, P = i.params;
+  ligne('di-plat', di[0], i.plateau_h ? 'horizontal' : 'incliné', i.plateau_h);
+  ligne('di-tens', di[1], P.ignorer_tension ? 'ignorée' : (i.tension_ok ? 'OK' : 'hors tension'), i.tension_ok);
+  const pos = { haut: 'PosClamp = Haut', milieu: 'PosClamp = Milieu', bas: 'PosClamp = Bas', entre: 'entre deux' }[i.pos];
+  ligne('di-c0', di[2], pos, i.pos !== 'entre'); ligne('di-c1', di[3], '', i.pos !== 'entre');
+  const cl = d[0] && d[1] ? 'ArrêtMoteurClamp (frein)' : d[0] ? 'MoteurClamp − (descend)' : d[1] ? 'MoteurClamp + (monte)' : 'roue libre';
+  ligne('do-d0', d[0], cl, false); ligne('do-d1', d[1], '', false);
+  ligne('do-d2', d[2], d[2] ? 'marche' : 'arrêt', d[2]); ligne('do-d3', d[3], d[3] ? 'freiné' : 'libre', d[3]);
+  const s = (v) => fr(v, 1) + ' s';
+  $('sc-var').innerHTML =
+    '<dt>Clamper</dt><dd>' + (i.clamper ? i.clamper[0].toUpperCase() + i.clamper.slice(1) : '0') + '</dd>' +
+    '<dt>Agiter</dt><dd>' + i.agiter + '</dd>' +
+    '<dt>Défaut</dt><dd>' + i.defaut + (i.cause ? ' (' + i.cause + ')' : '') + '</dd>' +
+    '<dt>S3 / VolDemandé</dt><dd>' + fr(i.s3, 1) + ' / ' + fr(i.vol_demande, 0) + ' ml</dd>' +
+    '<dt>Débit</dt><dd>' + fr(i.debit, 1) + ' ml/min</dd>' +
+    '<dt>' + i.etat + (i.sous ? ' / ' + i.sous : '') + '</dt><dd>' + s(i.d_etat) + (i.sous ? ' / ' + s(i.d_sous) : '') + '</dd>' +
+    '<dt>' + i.clamp + ' · ' + i.agit + '</dt><dd>' + s(i.d_clamp) + ' · ' + s(i.d_agit) + '</dd>' +
+    '<dt>Prélèvements</dt><dd>' + i.nb_prel + '</dd>';
+  if (i.n_journal !== A.nj) {
+    A.nj = i.n_journal;
+    $('sc-jour').innerHTML = i.journal.slice().reverse().map(([t, g, e]) => '<li>' + fr(t, 2) + ' s · ' + NOMS_GRAPHE[g] + ' → ' + e + '</li>').join('');
+  }
+}
+/* ================= Boutons de pilotage repris dans Graphes d'état et Animation ================= */
+function construirePilotes() {
+  document.querySelectorAll('[data-pilot]').forEach((box) => {
+    box.innerHTML =
+      '<h2 class="box-h">Pilotage <span class="sub">automate HmxV2</span></h2>' +
+      '<div class="row"><button class="btn go small" data-proxy="btn-a-start">Démarrer l\'automate</button><span class="lamp" data-lamp-a title="Automate en marche"></span><button class="btn stop small" data-proxy="btn-a-stop">Arrêter</button></div>' +
+      '<div class="row"><label class="l" style="min-width:58px">Volume demandé</label><input class="num pv-vol" type="number" min="10" step="10"><span class="unit">ml</span></div>' +
+      '<div class="row"><span class="l" style="min-width:58px">Cycle</span><div class="btn-row" style="flex:1"><button class="btn go small" data-proxy="btn-a-lancer" title="Bp_Lancer">▶ Lancer</button><button class="btn stop small" data-proxy="btn-a-arret" title="Bp_Arrêt">■ Arrêt</button></div></div>' +
+      '<div class="row"><span class="l" style="min-width:58px">Clamp</span><div class="btn-row" style="flex:1"><button class="btn small" data-ev="clamp_haut">▲ Haut</button><button class="btn small" data-ev="clamp_milieu">◆ Milieu</button><button class="btn small" data-ev="clamp_bas">▼ Bas</button></div></div>' +
+      '<div class="row"><span class="l" style="min-width:58px">Agitation</span><div class="btn-row" style="flex:1"><button class="btn small" data-ev="agit_on">Marche</button><button class="btn small" data-ev="agit_off">Arrêt</button></div></div>' +
+      '<p class="hint">L\'automate tourne dans le relais toutes les 10 ms ; « Arrêter » freine les deux moteurs. Clamp et agitation à la main en attente (E4) ou en défaut (E3). Démonstration et enregistrement : onglet Pilotage.</p>';
+    box.querySelectorAll('[data-proxy]').forEach((b) => b.addEventListener('click', () => $(b.dataset.proxy).click()));
+    box.querySelectorAll('[data-ev]').forEach((b) => b.addEventListener('click', () => evA(b.dataset.ev)));
+    const v = box.querySelector('.pv-vol');
+    v.addEventListener('input', () => { const o = $('a-vol'); o.value = v.value; o.dispatchEvent(new Event('input')); v.classList.toggle('bad', o.classList.contains('bad')); majVolPilotes(v); });
+  });
+  majVolPilotes();
+}
+function majVolPilotes(sauf) {
+  document.querySelectorAll('.pv-vol').forEach((e) => { if (e !== sauf && document.activeElement !== e) { e.value = R.vol_demande; e.max = R.vol_max; } });
+}
+function majPilotes() {
+  document.querySelectorAll('[data-proxy]').forEach((b) => { b.disabled = $(b.dataset.proxy).disabled; });
+  document.querySelectorAll('[data-lamp-a]').forEach((l) => { l.className = $('lamp-a').className; });
+}
+construirePilotes();
+
+/* ================= Animation du système ================= */
+const AN = { phi: 0.40, ang: 0, t: 0, tp: 0, gouttes: [], el: {} };
+const AN_ZONES = { milieu: [0.00, 0.04], haut: [0.16, 0.22], bas: [0.656, 0.694] };
+const AN_TOUR = 6.3;
+function construireAnim() {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 900 520');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', 'Animation de l\'agitateur Hemomixer');
+  svg.innerHTML = `
+    <defs>
+      <clipPath id="an-clip-poche"><path d="M-120 -26 Q-128 -2 -112 10 L112 10 Q128 -2 120 -26 Q60 -38 0 -38 Q-60 -38 -120 -26 Z"/></clipPath>
+      <linearGradient id="an-g-sang" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d0103a"/><stop offset="1" stop-color="#8e0b28"/></linearGradient>
+    </defs>
+    <line class="an-floor" x1="40" y1="472" x2="860" y2="472"/>
+    <text class="an-txt" x="46" y="44">Volume demandé</text><text class="an-val" id="an-vd" x="200" y="44">–</text>
+    <text class="an-txt" x="46" y="74">Volume prélevé</text><text class="an-val" id="an-vp" x="200" y="74">–</text>
+    <text class="an-sub" x="46" y="98" id="an-q">Débit –</text>
+    <!-- donneur -->
+    <g transform="translate(828 92)"><path d="M0 -26 C10 -10 18 0 18 10 A18 18 0 0 1 -18 10 C-18 0 -10 -10 0 -26 Z" fill="#d0103a"/><text class="an-sub" x="-26" y="4" text-anchor="end">donneur</text></g>
+    <!-- plateau + poche (tourne autour du pivot, en partie caché par le bâti) -->
+    <g id="an-plateau">
+      <path class="an-tray" d="M-170 -10 L-182 -78 Q-183 -88 -173 -88 L173 -88 Q183 -88 182 -78 L170 -10 Q168 0 158 0 L-158 0 Q-168 0 -170 -10 Z"/>
+      <g transform="translate(0 -30)">
+        <path d="M-120 -26 Q-128 -2 -112 10 L112 10 Q128 -2 120 -26 Q60 -38 0 -38 Q-60 -38 -120 -26 Z" fill="rgba(229,0,125,.08)" stroke="#b9506f" stroke-width="2"/>
+        <g clip-path="url(#an-clip-poche)"><rect id="an-sang" x="-140" y="10" width="280" height="0" fill="url(#an-g-sang)"/></g>
+        <text class="an-sub" x="0" y="-8" text-anchor="middle">poche</text>
+      </g>
+    </g>
+    <!-- bâti -->
+    <path d="M120 470 L120 330 Q120 318 132 318 L318 318 L318 262 Q318 250 330 250 L788 250 Q800 250 800 262 L800 470 Z" fill="#2C7FBF"/>
+    <path d="M120 330 L318 330" stroke="rgba(255,255,255,.25)" stroke-width="2"/>
+    <rect x="140" y="410" width="400" height="44" rx="6" fill="#231F20" stroke="#FBE90F" stroke-width="2" id="an-lcdbox"/>
+    <text class="an-lcd" id="an-lcd" x="340" y="438" text-anchor="middle">AUTOMATE ARRÊTÉ</text>
+    <g id="an-voy">
+      <circle cx="350" cy="292" r="8" id="an-v-tens"/><text class="an-lab" x="364" y="296">Tension OK</text>
+      <circle cx="350" cy="318" r="8" id="an-v-plat"/><text class="an-lab" x="364" y="322">Plateau horizontal</text>
+      <circle cx="350" cy="344" r="8" id="an-v-agit"/><text class="an-lab" x="364" y="348">Agitation</text>
+      <circle cx="350" cy="370" r="8" id="an-v-def"/><text class="an-lab" x="364" y="374">Défaut</text>
+    </g>
+    <text class="an-lab" x="500" y="296">Pesée S2</text><text class="an-lab" id="an-s2" x="500" y="316" style="font-family:var(--font-mono)">–</text>
+    <!-- moteur d'agitation (excentrique) -->
+    <!-- tubulure -->
+    <path id="an-tube" d="" fill="none" stroke="#d9a3b2" stroke-width="7" stroke-linecap="round"/>
+    <path id="an-tube-in" d="" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="3" stroke-linecap="round"/>
+    <g id="an-gouttes"></g>
+    <!-- clamp : disque à came, bielle et crochet -->
+    <g id="an-clamp">
+      <rect x="752" y="150" width="26" height="100" fill="none"/>
+      <circle cx="700" cy="362" r="54" fill="#f4f6f8" stroke="#8f9aa6" stroke-width="3"/>
+      <g id="an-disque"></g>
+      <circle cx="700" cy="362" r="5" fill="#8f9aa6"/>
+      <path id="an-ressort" d="" fill="none" stroke="#c8ccd0" stroke-width="3"/>
+      <line id="an-bielle" x1="700" y1="362" x2="765" y2="300" stroke="#596470" stroke-width="6" stroke-linecap="round"/>
+      <circle id="an-mane" cx="700" cy="322" r="7" fill="#E8541A"/>
+      <rect id="an-tige" x="759" y="200" width="12" height="100" fill="#596470"/>
+      <path id="an-crochet" d="" fill="#596470"/>
+      <rect x="694" y="386" width="12" height="12" rx="2" fill="#231F20" opacity=".85"/><rect x="694" y="400" width="12" height="12" rx="2" fill="#231F20" opacity=".85"/>
+      <circle cx="684" cy="430" r="6" id="an-c-h"/><text class="an-lab" x="676" y="434" text-anchor="end" style="font-size:10px">DI0.2</text>
+      <circle cx="716" cy="430" r="6" id="an-c-b"/><text class="an-lab" x="724" y="434" style="font-size:10px">DI0.3</text>
+      <text class="an-lab" x="700" y="456" text-anchor="middle" id="an-cpos">Clamp</text>
+    </g>
+    <text class="an-lab" x="640" y="292" text-anchor="middle" id="an-cmot"></text>`;
+  $('anim').appendChild(svg);
+  svg.querySelectorAll('[id^="an-"]').forEach((e) => { AN.el[e.id.slice(3)] = e; });
+  // repères du disque : piste intérieure = DI0.2 (milieu, bas), extérieure = DI0.3 (haut, bas) ; capteurs fixes en bas
+  const arc = (r, z) => { const p = (deg) => [700 + r * Math.sin(deg * Math.PI / 180), 362 - r * Math.cos(deg * Math.PI / 180)];
+    const [a, b] = AN_ZONES[z], d1 = 180 - 360 * b, d2 = 180 - 360 * a, [x1, y1] = p(d1), [x2, y2] = p(d2);
+    return `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)} A${r} ${r} 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}" stroke="#2C7FBF" stroke-width="9" fill="none"/>`; };
+  AN.el.disque.innerHTML = '<circle cx="700" cy="362" r="30" fill="none" stroke="#dde3e9" stroke-width="9"/><circle cx="700" cy="362" r="44" fill="none" stroke="#dde3e9" stroke-width="9"/>' +
+    arc(30, 'milieu') + arc(30, 'bas') + arc(44, 'haut') + arc(44, 'bas');
+  requestAnimationFrame(boucleAnim);
+}
+function lampeSvg(e, etat) { e.setAttribute('fill', etat === 'on' ? '#4cc21a' : etat === 'warn' ? '#f4b400' : etat === 'ko' ? '#d8361a' : '#5d6b78'); }
+function boucleAnim(ts) {
+  requestAnimationFrame(boucleAnim);
+  const dt = Math.min(0.1, AN.tp ? (ts - AN.tp) / 1000 : 0); AN.tp = ts; AN.t += dt;
+  if ($('sec-anim').hidden) return;
+  const E = AN.el, i = A.on ? A.inst : null;
+  // --- position du disque du clamp
+  const dir = i ? (i.clamp === 'E82' ? 1 : i.clamp === 'E83' ? -1 : 0) : 0;
+  AN.phi += dir * dt / AN_TOUR;
+  if (i && AN_ZONES[i.pos]) {
+    // recalage doux sur la zone vue par les capteurs (pas de saut, passage 0/1 tour géré)
+    const [a, b] = AN_ZONES[i.pos], f = AN.phi - Math.floor(AN.phi);
+    const cib = dir === 0 ? (a + b) / 2 : Math.min(b, Math.max(a, f));
+    let e = cib - f; if (e > 0.5) e -= 1; if (e < -0.5) e += 1;
+    AN.phi += e * Math.min(1, dt * (dir === 0 ? 3 : 6));
+  }
+  const th = 2 * Math.PI * (AN.phi - 0.19), R0 = 40, cx = 700, cy = 362;
+  const px = cx + R0 * Math.sin(th), py = cy - R0 * Math.cos(th);
+  const xc = (1 - Math.cos(th)) / 2;                     // 0 = haut, 1 = bas
+  const yTop = 196 + 50 * xc;                             // haut du crochet
+  E.disque.setAttribute('transform', `rotate(${(360 * AN.phi).toFixed(2)} 700 362)`);
+  E.mane.setAttribute('cx', px); E.mane.setAttribute('cy', py);
+  E.bielle.setAttribute('x1', px); E.bielle.setAttribute('y1', py); E.bielle.setAttribute('x2', 765); E.bielle.setAttribute('y2', yTop + 100);
+  E.tige.setAttribute('y', yTop); E.tige.setAttribute('height', 100);
+  E.crochet.setAttribute('d', `M759 ${yTop} L803 ${yTop} L803 ${yTop + 14} L795 ${yTop + 14} L795 ${yTop + 8} L759 ${yTop + 8} Z`);
+  let ress = `M640 400`; for (let k = 1; k <= 8; k++) { const u = k / 8, x = 640 + (px - 640) * u, y = 400 + (py - 400) * u + (k % 2 ? -5 : 5); ress += ` L${x.toFixed(1)} ${y.toFixed(1)}`; }
+  E.ressort.setAttribute('d', ress);
+  // --- plateau
+  let cible = 0;
+  if (i && i.u) cible = (i.u[4] - R.u0_pot) * kPlat();   // u = [ai0, ai1, ai4, ai5, ai6, ai2, ai3, ai7]
+  else if (i && (i.agit === 'E92' || i.agit === 'E93')) cible = 14 * Math.sin(2 * Math.PI * AN.t / 1.2);
+  cible = Math.max(-20, Math.min(20, cible));
+  AN.ang += (cible - AN.ang) * Math.min(1, dt * 12);
+  E.plateau.setAttribute('transform', `translate(560 258) rotate(${(AN.ang).toFixed(2)}) scale(0.95)`);
+  // --- poche
+  const vd = i ? i.vol_demande : +$('a-vol').value || R.vol_demande;
+  const vol = i ? Math.max(0, i.etat === 'E6' || i.etat === 'E7' ? Math.max(i.s3, i.vol) : i.vol) : 0;
+  const frac = Math.max(0, Math.min(1.05, vol / Math.max(1, vd)));
+  E.sang.setAttribute('y', (10 - 48 * frac).toFixed(1)); E.sang.setAttribute('height', (48 * frac).toFixed(1));
+  // --- tubulure : poche (repère du plateau) -> sous le crochet -> donneur
+  const a = AN.ang * Math.PI / 180, ox = 560, oy = 258, lx = 118 * 0.95, ly = -46 * 0.95;
+  const bx = ox + lx * Math.cos(a) - ly * Math.sin(a), by = oy + lx * Math.sin(a) + ly * Math.cos(a);
+  const pince = xc > 0.93, yT = Math.min(256, Math.max(yTop + 14 + 3, 246));
+  const d = `M${bx.toFixed(1)} ${by.toFixed(1)} C${(bx + 60).toFixed(1)} ${(by + 10).toFixed(1)} 730 ${yT} 790 ${yT} C840 ${yT} 830 180 828 124`;
+  E.tube.setAttribute('d', d); E['tube-in'].setAttribute('d', d);
+  E.tube.setAttribute('stroke-width', pince ? 4 : 7);
+  // gouttes : du donneur vers la poche
+  const coule = i && i.etat === 'E6' && i.pos !== 'bas' && !pince;
+  const L = E.tube.getTotalLength();
+  if (coule && Math.random() < dt * 8) AN.gouttes.push(L);
+  AN.gouttes = AN.gouttes.map((s) => s - dt * 160).filter((s) => s > 0);
+  if (!coule && AN.gouttes.length > 40) AN.gouttes = [];
+  E.gouttes.innerHTML = AN.gouttes.map((s) => { const p = E.tube.getPointAtLength(s); return `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.2" fill="#c0102f"/>`; }).join('');
+  // --- textes et voyants
+  E.lcd.textContent = $('a-lcd').textContent;
+  const def = i && i.etat === 'E3';
+  E.lcd.style.fill = !i ? '#8a8486' : def ? '#ff7a5c' : '#FBE90F';
+  E.lcdbox.setAttribute('stroke', !i ? '#5d5759' : def ? '#ff7a5c' : '#FBE90F');
+  lampeSvg(E['v-tens'], i ? (i.tension_ok ? 'on' : 'ko') : '');
+  lampeSvg(E['v-plat'], i ? (i.plateau_h ? 'on' : 'warn') : '');
+  lampeSvg(E['v-agit'], i && (i.agit === 'E92' || i.agit === 'E93') ? 'on' : '');
+  lampeSvg(E['v-def'], i && i.defaut ? 'ko' : '');
+  lampeSvg(E['c-h'], i && i.di[2] === 0 ? 'on' : '');   // capteurs actifs à 0 : repère du disque devant le capteur
+  lampeSvg(E['c-b'], i && i.di[3] === 0 ? 'on' : '');
+  const POS = { haut: 'EN HAUT', milieu: 'AU MILIEU', bas: 'EN BAS (pincé)', entre: 'entre deux' };
+  E.cpos.textContent = 'Clamp ' + (i ? POS[i.pos] || '–' : '–');
+  E.cmot.textContent = dir > 0 ? 'moteur clamp : monte' : dir < 0 ? 'moteur clamp : descend' : '';
+  E.vd.textContent = fr(vd, 0) + ' ml';
+  E.vp.textContent = i ? fr(i.etat === 'E6' || i.etat === 'E7' ? i.s3 : 0, 1) + ' ml' : '–';
+  E.q.textContent = i ? 'Débit ' + fr(i.debit, 1) + ' ml/min · durée ' + fr(i.duree, 0) + ' s' : 'Automate arrêté';
+  E.s2.textContent = i ? fr(i.u_s2 * 1000, 0) + ' mV · ' + fr(i.m_net, 0) + ' g' : '–';
+  if (!AN.tv || AN.t - AN.tv > 0.25) {
+    AN.tv = AN.t;
+    $('an-var').innerHTML = !i ? '<dt>Automate</dt><dd>arrêté</dd>' :
+      '<dt>État</dt><dd>' + i.etat + (i.sous ? ' / ' + i.sous : '') + '</dd>' +
+      '<dt>Clamp</dt><dd>' + i.clamp + ' · ' + (POS[i.pos] || '–') + '</dd>' +
+      '<dt>Agitation</dt><dd>' + i.agit + '</dd>' +
+      '<dt>Angle plateau</dt><dd>' + fr(AN.ang, 1) + ' °</dd>' +
+      '<dt>Volume pesé</dt><dd>' + fr(i.vol, 1) + ' ml</dd>' +
+      '<dt>S3</dt><dd>' + fr(i.s3, 1) + ' ml</dd>';
+  }
+}
+construireAnim();
+construireSC(); majChampsAuto(); majSynop(); majSC(); tracerA();
+
+/* ================= Recalcul quand un réglage change ================= */
+function recalculer() {
+  majInfoMesure();
+  if (!S.brut || S.enCours || S.brut.t.length < 10) return;
+  S.res = calculer(S.brut, true); afficher(S.res, true); majExport();
+}
+
+/* ================= Export / relecture ================= */
+function texteBrut() {
+  const b = S.brut, z = b.z;
+  let s = '% HemomixerLab - grandeurs brutes - ' + (S.src || '') + '\r\n';
+  s += '% Zero jauge brute (V) : ' + z.u0_jb.toFixed(6) + '\r\n';
+  s += '% Zero jauge filtree (V) : ' + z.u0_jf.toFixed(6) + '\r\n';
+  s += '% Potentiometre plateau horizontal (V) : ' + z.u0_pot.toFixed(6) + '\r\n';
+  s += 'Temps (s) \t Compteur (tops) \t IR plateau \t U jauge brute ai0 (V) \t U jauge filtree ai1 (V) \t U courant ai4 (V) \t U moteur ai5 (V) \t U potentiometre ai6 (V) \r\n';
+  for (let i = 0; i < b.t.length; i++) {
+    s += b.t[i].toFixed(6) + ' \t ' + b.c[i] + ' \t ' + b.ir[i] + ' \t ' + b.u.map((c) => c[i].toFixed(6)).join(' \t ') + ' \r\n';
+  }
+  return s;
+}
+async function enregistrer(texte, nom) {
+  const blob = new Blob([texte], { type: 'text/plain' });
+  if (window.showSaveFilePicker) {        // Edge / Chrome : vraie boîte « Enregistrer sous »
+    try {
+      const h = await window.showSaveFilePicker({ suggestedName: nom, types: [{ description: 'Fichier texte', accept: { 'text/plain': ['.txt'] } }] });
+      const w = await h.createWritable(); await w.write(blob); await w.close();
+      return h.name;
+    } catch (e) { if (e.name === 'AbortError') return null; }
+  }
+  telecharger(blob, nom); return nom;
+}
+function nomFichier(suffixe) {
+  let base = ($('nomfic').value.trim() || 'sortie_mesures').replace(/\.txt$/i, '');
+  if ($('date-nom').checked) {   // comme Matlab : datestr(datetime, 'YYmmddHH-MM-SS')
+    const d = new Date(), z = (v) => String(v).padStart(2, '0');
+    base += '_' + z(d.getFullYear() % 100) + z(d.getMonth() + 1) + z(d.getDate()) + z(d.getHours()) + '-' + z(d.getMinutes()) + '-' + z(d.getSeconds());
+  }
+  return base + (suffixe || '') + '.txt';
+}
+$('btn-save').addEventListener('click', async () => {
+  if (!S.res) { statut('Aucune donnée à sauvegarder'); return; }
+  const r = await enregistrer(FMT.donnees(S.res), nomFichier(''));
+  if (r === null) { statut('Sauvegarde annulée'); return; }
+  statut('Sauvegarde terminée', 'ok'); toast('Fichier ' + r + ' enregistré');
+});
+$('btn-save-raw').addEventListener('click', async () => {
+  if (!S.brut) return;
+  const r = await enregistrer(texteBrut(), nomFichier('_brut'));
+  if (r) toast('Fichier ' + r + ' enregistré');
+});
+function majExport() {
+  majBoutons();
+  if (!S.res) { $('preview').textContent = 'Aucune donnée : lancer une mesure ou rejouer un fichier.'; $('prev-info').textContent = ''; $('stats-box').hidden = true; return; }
+  const txt = FMT.donnees(S.res), lignes = txt.split('\r\n');
+  $('preview').textContent = lignes.slice(0, 41).join('\n') + (lignes.length > 42 ? '\n…  (' + (lignes.length - 2) + ' lignes de données au total)' : '');
+  $('prev-info').textContent = S.src;
+  const st = $('stats'); st.innerHTML = '';
+  for (const v of VARS.slice(1)) {
+    const a = S.res[v.k]; if (!a || !a.length) continue;
+    let mn = Infinity, mx = -Infinity; for (const x of a) { mn = Math.min(mn, x); mx = Math.max(mx, x); }
+    st.insertAdjacentHTML('beforeend', '<dt>' + v.lab + '</dt><dd>moy ' + fr(DSP.mean(a), 2) + ' · [' + fr(mn, 2) + ' ; ' + fr(mx, 2) + ']</dd>');
+  }
+  st.insertAdjacentHTML('afterbegin', '<dt>Points</dt><dd>' + S.res.t.length + ' (' + fr(S.res.t[S.res.t.length - 1] || 0, 2) + ' s)</dd>');
+  $('stats-box').hidden = false;
+}
+function lireFichier(texte, nom) {
+  const lignes = texte.split(/\r?\n/);
+  let brut = false; const z = {}; const cols = [];
+  for (const l of lignes) {
+    const s = l.trim(); if (!s) continue;
+    if (s[0] === '%') {
+      let m = s.match(/Zero jauge brute \(V\)\s*:\s*(\S+)/); if (m) z.u0_jb = parseFloat(m[1]);
+      m = s.match(/Zero jauge filtree \(V\)\s*:\s*(\S+)/); if (m) z.u0_jf = parseFloat(m[1]);
+      m = s.match(/horizontal \(V\)\s*:\s*(\S+)/); if (m) z.u0_pot = parseFloat(m[1]);
+      continue;
+    }
+    if (/[a-zA-Z]/.test(s.replace(/e[-+]?\d/gi, '').replace(/nan/gi, ''))) { if (/Compteur/i.test(s)) brut = true; continue; }   // ligne d'en-tête
+    const v = s.replace(/,/g, '.').split(/[\s;]+/).map(Number);
+    const nc = brut ? 8 : 9;
+    if (v.length < nc || v.slice(0, nc).some((x) => !isFinite(x))) continue;
+    if (!cols.length) for (let k = 0; k < nc; k++) cols.push([]);
+    for (let k = 0; k < nc; k++) cols[k].push(v[k]);
+  }
+  if (!cols.length || cols[0].length < 3) throw new Error('aucune ligne de ' + (brut ? 8 : 9) + ' nombres reconnue');
+  S.src = 'Fichier ' + nom;
+  if (brut) {
+    S.brut = { t: cols[0], c: cols[1], ir: cols[2], u: cols.slice(3), z: { u0_jb: isFinite(z.u0_jb) ? z.u0_jb : R.u0_jb, u0_jf: isFinite(z.u0_jf) ? z.u0_jf : R.u0_jf, u0_pot: isFinite(z.u0_pot) ? z.u0_pot : R.u0_pot } };
+    S.res = calculer(S.brut, true);
+    S.src += ' (grandeurs brutes, recalculées avec les réglages actuels et les zéros du fichier)';
+  } else {
+    S.brut = null;
+    S.res = { t: cols[0], am: cols[1], ap: cols[2], vm: cols[3], vp: cols[4], i: cols[5], u: cols[6], mb: cols[7], mf: cols[8], alertes: [] };
+    S.src += ' (données déjà traitées)';
+  }
+  afficher(S.res); majExport();
+  $('src-info').textContent = S.src;
+  statut('Fichier rejoué : ' + nom + ' (' + cols[0].length + ' points)', 'ok');
+}
+function ouvrir(f) {
+  if (!f) return;
+  if (S.enCours) { toast('Opération en cours : attendre la fin'); return; }
+  const r = new FileReader();
+  r.onload = () => { try { lireFichier(String(r.result), f.name); } catch (e) { statut('Fichier illisible : ' + e.message, 'err'); toast('Fichier illisible : ' + e.message); } };
+  r.readAsText(f);
+}
+$('btn-open').addEventListener('click', () => $('file-in').click());
+$('file-in').addEventListener('change', (e) => { ouvrir(e.target.files[0]); e.target.value = ''; });
+document.addEventListener('dragover', (e) => e.preventDefault());
+document.addEventListener('drop', (e) => { e.preventDefault(); ouvrir(e.dataTransfer.files[0]); });
+
+/* ================= Onglets, thème, quitter ================= */
+document.querySelectorAll('#nav button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('#nav button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+  document.querySelectorAll('.tabsec').forEach((s) => { s.hidden = s.id !== 'sec-' + b.dataset.tab; });
+  requestAnimationFrame(() => PLOTS.forEach((p) => p.draw()));
+}));
+function theme(m) { document.documentElement.dataset.mode = m; localStorage.setItem('hemomixerlab.theme', m); PLOTS.forEach((p) => p.draw()); }
+$('btn-theme').addEventListener('click', () => theme(document.documentElement.dataset.mode === 'dark' ? 'light' : 'dark'));
+let armeQuit = null;
+$('btn-quit').addEventListener('click', async () => {
+  const b = $('btn-quit');
+  if (!armeQuit) { b.classList.add('armed'); $('quit-t').textContent = 'Confirmer ?'; armeQuit = setTimeout(() => { b.classList.remove('armed'); $('quit-t').textContent = 'Quitter'; armeQuit = null; }, 3000); return; }
+  clearTimeout(armeQuit);
+  quitte = true;
+  try { await api('/api/quitter', {}); } catch (e) {}
+  document.body.innerHTML = '<div style="padding:40px;font:16px var(--font-body)"><h2 style="font-family:var(--font-display);color:var(--accent)">Relais arrêté</h2><p>Moteur arrêté et freiné, carte libérée. Vous pouvez fermer cet onglet.</p></div>';
+});
+
+/* ================= Démarrage ================= */
+theme(localStorage.getItem('hemomixerlab.theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+$('carte').value = localStorage.getItem('hemomixerlab.carte') || 'Dev1';
+construireReglages(); majZeros(); majInfoMesure(); afficher(null); majBoutons();
+if (!RELAIS_OK) statut('Page ouverte sans le relais : relecture de fichiers .txt uniquement.', 'warn');
+sonderRelais();
+setInterval(() => { if (!S.enCours) sonderRelais(); }, 5000);
+window.HemomixerLab = { S, R, A, calculer, lireFichier, texteBrut, texteAuto, FMT };   // pour les tests
+})();
+</script>
+</body>
+</html>
