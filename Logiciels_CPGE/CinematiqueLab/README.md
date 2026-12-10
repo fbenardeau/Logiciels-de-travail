@@ -7,7 +7,7 @@
 **Licence** : non précisée.
 
 ## Mode d'emploi
-1. Ouvrir `index.html` dans un navigateur récent. Aucune installation.
+1. Ouvrir `CinematiqueLab.html` dans un navigateur récent. Aucune installation.
 2. Onglet **Accueil** : exemples et aide. **Schéma** : dessiner solides et liaisons. **Graphe et analyse** : mobilité m et hyperstatisme h. **Simulation** : mouvement. **Liaisons** : tableau des liaisons normalisées et torseurs.
 3. Enregistrer / ouvrir : fichiers `.cin` (JSON ; `.cin.json` accepté).
 

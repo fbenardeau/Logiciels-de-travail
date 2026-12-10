@@ -7,7 +7,7 @@
 **Licence** : GPL, héritée de pyVot.
 
 ## Mode d'emploi
-1. Ouvrir `index.html` dans un navigateur récent. Aucune installation (jsPDF est intégré au fichier).
+1. Ouvrir `PivotLab.html` dans un navigateur récent. Aucune installation (jsPDF est intégré au fichier).
 2. Onglet **Accueil** : résumé des fonctions. Onglet **Construction** : placer roulements et arrêts. Onglet **Analyse** : résultats des analyses.
 3. Enregistrer / ouvrir un montage : fichiers `.piv` (JSON ; `.piv.json` accepté). Ouvre aussi les fichiers `.pyv` de pyVot 0.3 et 0.6.
 

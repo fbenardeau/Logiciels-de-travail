@@ -7,7 +7,7 @@
 **Licence** : non précisée.
 
 ## Mode d'emploi
-1. Ouvrir `index.html` dans un navigateur récent. Aucune installation (jsPDF intégré).
+1. Ouvrir `RdmLab.html` dans un navigateur récent. Aucune installation (jsPDF intégré).
 2. Onglet **Accueil** : résumé et exemples. **Modèle** : poutre, matériau, section, appuis, charges. **Résultats** : diagrammes et valeurs.
 3. Enregistrer / ouvrir : fichiers `.rdm` (JSON ; `.rdm.json` ou `.json` acceptés). Exports PNG, TikZ, PDF.
 

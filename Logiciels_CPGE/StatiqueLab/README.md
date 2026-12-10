@@ -7,7 +7,7 @@
 **Licence** : non précisée.
 
 ## Mode d'emploi
-1. Ouvrir `index.html` dans un navigateur récent. Aucune installation (jsPDF intégré).
+1. Ouvrir `StatiqueLab.html` dans un navigateur récent. Aucune installation (jsPDF intégré).
 2. Onglet **Accueil** : exemples et aide. Puis **Bilan** → **Équations suppl.** → **Résultats** → **Visualisation**.
 3. Enregistrer / ouvrir un problème : fichiers `.stat` (JSON ; `.stat.json` ou `.json` acceptés). Menu **Exporter** : PDF et HTML.
 

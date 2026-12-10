@@ -7,7 +7,7 @@
 **Licence** : non précisée.
 
 ## Mode d'emploi
-1. Ouvrir `index.html` dans un navigateur récent (Chrome, Edge, Firefox). Aucune installation, fonctionne hors ligne.
+1. Ouvrir `SlciLab.html` dans un navigateur récent (Chrome, Edge, Firefox). Aucune installation, fonctionne hors ligne.
 2. L'onglet **Accueil** résume les fonctions ; choisir ensuite un onglet d'étude.
 3. Enregistrer / ouvrir une étude : fichiers `.slci` (contenu JSON ; `.slci.json` ou `.json` acceptés).
 

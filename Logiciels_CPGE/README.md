@@ -1,6 +1,6 @@
 # Logiciels CPGE
 
-Logiciels pédagogiques de sciences de l'ingénieur pour les CPGE (lycée Henri Loritz, Nancy), réalisés par Florian Benardeau avec l'aide de Claude (IA), 2026. Chaque logiciel est une page HTML autonome : ouvrir `index.html` dans un navigateur.
+Logiciels pédagogiques de sciences de l'ingénieur pour les CPGE (lycée Henri Loritz, Nancy), réalisés par Florian Benardeau avec l'aide de Claude (IA), 2026. Chaque logiciel est une page HTML autonome : ouvrir le fichier `NomDuLogiciel.html` de son dossier dans un navigateur.
 
 | Logiciel | Version | Description |
 |---|---|---|
