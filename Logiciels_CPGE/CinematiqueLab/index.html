@@ -1,0 +1,1753 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2C7FBF">
+<title>CinematiqueLab</title>
+<meta name="claude:search" content="Éditeur de schémas cinématiques plans pour les sciences de l'ingénieur : on dessine un mécanisme avec les liaisons normalisées en couleurs, puis le logiciel trace le graphe des liaisons et calcule la mobilité et le degré d'hyperstatisme. Bandeau bleu à onglets, palette de liaisons, zone de dessin quadrillée. Outil de type schéma cinématique, graphe de structure, calcul isostatique.">
+<meta name="description" content="Dessin de schémas cinématiques (liaisons normalisées NF EN ISO 3952), graphe des liaisons, calcul de la mobilité et du degré d'hyperstatisme.">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4Ij48Y2lyY2xlIGN4PSIxNCIgY3k9IjI2IiByPSIxMy44IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iNSIvPjxwYXRoIGQ9Ik0xNCAyNkwxOS41IDEzLjMiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI3IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNMTkuNSAxMy4zTDM3IDI2IiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHJlY3QgeD0iMzAiIHk9IjIwIiB3aWR0aD0iMTQiIGhlaWdodD0iMTIiIHJ4PSIxLjUiIGZpbGw9IiNmZmYiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI0Ii8+PHBhdGggZD0iTTMgNDBINDYiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNMTIgNDBMOCA0NSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0yMCA0MEwxNiA0NSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0yOCA0MEwyNCA0NSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0zNiA0MEwzMiA0NSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik00NCA0MEw0MCA0NSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxjaXJjbGUgY3g9IjE0IiBjeT0iMjYiIHI9IjEzLjgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzJCQUFFMiIgc3Ryb2tlLXdpZHRoPSIyLjIiIHN0cm9rZS1kYXNoYXJyYXk9IjMuMiAyLjYiLz48cGF0aCBkPSJNMTQgMjZWNDAiIHN0cm9rZT0iIzIzMUYyMCIgc3Ryb2tlLXdpZHRoPSIyLjIiLz48cGF0aCBkPSJNMzcgMzJWNDAiIHN0cm9rZT0iIzIzMUYyMCIgc3Ryb2tlLXdpZHRoPSIyLjIiLz48cGF0aCBkPSJNMyA0MEg0NiIgc3Ryb2tlPSIjMjMxRjIwIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTEyIDQwTDggNDUiIHN0cm9rZT0iIzIzMUYyMCIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0yMCA0MEwxNiA0NSIgc3Ryb2tlPSIjMjMxRjIwIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTI4IDQwTDI0IDQ1IiBzdHJva2U9IiMyMzFGMjAiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNMzYgNDBMMzIgNDUiIHN0cm9rZT0iIzIzMUYyMCIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik00NCA0MEw0MCA0NSIgc3Ryb2tlPSIjMjMxRjIwIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTE0IDI2TDE5LjUgMTMuMyIgc3Ryb2tlPSIjRTUwMDdEIiBzdHJva2Utd2lkdGg9IjMuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTE5LjUgMTMuM0wzNyAyNiIgc3Ryb2tlPSIjNzNDODMyIiBzdHJva2Utd2lkdGg9IjMuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHJlY3QgeD0iMzAiIHk9IjIwIiB3aWR0aD0iMTQiIGhlaWdodD0iMTIiIHJ4PSIxLjUiIGZpbGw9IiNFODU0MUEiIHN0cm9rZT0iI2E4M2ExMCIgc3Ryb2tlLXdpZHRoPSIxLjIiLz48Y2lyY2xlIGN4PSIxNCIgY3k9IjI2IiByPSIyLjkiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzJDN0ZCRiIgc3Ryb2tlLXdpZHRoPSIyIi8+PGNpcmNsZSBjeD0iMTkuNSIgY3k9IjEzLjMiIHI9IjIuOSIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjMkM3RkJGIiBzdHJva2Utd2lkdGg9IjIiLz48Y2lyY2xlIGN4PSIzNyIgY3k9IjI2IiByPSIyLjkiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzJDN0ZCRiIgc3Ryb2tlLXdpZHRoPSIyIi8+PC9zdmc+">
+<link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4Ij48Y2lyY2xlIGN4PSIxNCIgY3k9IjI2IiByPSIxMy44IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iNSIvPjxwYXRoIGQ9Ik0xNCAyNkwxOS41IDEzLjMiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI3IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNMTkuNSAxMy4zTDM3IDI2IiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHJlY3QgeD0iMzAiIHk9IjIwIiB3aWR0aD0iMTQiIGhlaWdodD0iMTIiIHJ4PSIxLjUiIGZpbGw9IiNmZmYiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI0Ii8+PHBhdGggZD0iTTMgNDBINDYiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNMTIgNDBMOCA0NSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0yMCA0MEwxNiA0NSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0yOCA0MEwyNCA0NSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0zNiA0MEwzMiA0NSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik00NCA0MEw0MCA0NSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxjaXJjbGUgY3g9IjE0IiBjeT0iMjYiIHI9IjEzLjgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzJCQUFFMiIgc3Ryb2tlLXdpZHRoPSIyLjIiIHN0cm9rZS1kYXNoYXJyYXk9IjMuMiAyLjYiLz48cGF0aCBkPSJNMTQgMjZWNDAiIHN0cm9rZT0iIzIzMUYyMCIgc3Ryb2tlLXdpZHRoPSIyLjIiLz48cGF0aCBkPSJNMzcgMzJWNDAiIHN0cm9rZT0iIzIzMUYyMCIgc3Ryb2tlLXdpZHRoPSIyLjIiLz48cGF0aCBkPSJNMyA0MEg0NiIgc3Ryb2tlPSIjMjMxRjIwIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTEyIDQwTDggNDUiIHN0cm9rZT0iIzIzMUYyMCIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0yMCA0MEwxNiA0NSIgc3Ryb2tlPSIjMjMxRjIwIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTI4IDQwTDI0IDQ1IiBzdHJva2U9IiMyMzFGMjAiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNMzYgNDBMMzIgNDUiIHN0cm9rZT0iIzIzMUYyMCIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik00NCA0MEw0MCA0NSIgc3Ryb2tlPSIjMjMxRjIwIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTE0IDI2TDE5LjUgMTMuMyIgc3Ryb2tlPSIjRTUwMDdEIiBzdHJva2Utd2lkdGg9IjMuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTE5LjUgMTMuM0wzNyAyNiIgc3Ryb2tlPSIjNzNDODMyIiBzdHJva2Utd2lkdGg9IjMuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHJlY3QgeD0iMzAiIHk9IjIwIiB3aWR0aD0iMTQiIGhlaWdodD0iMTIiIHJ4PSIxLjUiIGZpbGw9IiNFODU0MUEiIHN0cm9rZT0iI2E4M2ExMCIgc3Ryb2tlLXdpZHRoPSIxLjIiLz48Y2lyY2xlIGN4PSIxNCIgY3k9IjI2IiByPSIyLjkiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzJDN0ZCRiIgc3Ryb2tlLXdpZHRoPSIyIi8+PGNpcmNsZSBjeD0iMTkuNSIgY3k9IjEzLjMiIHI9IjIuOSIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjMkM3RkJGIiBzdHJva2Utd2lkdGg9IjIiLz48Y2lyY2xlIGN4PSIzNyIgY3k9IjI2IiByPSIyLjkiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzJDN0ZCRiIgc3Ryb2tlLXdpZHRoPSIyIi8+PC9zdmc+">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: outil de classe, précis et calme, aux couleurs du lycée, comme les autres labos.
+   IDEA: la feuille de schéma cinématique : solides en couleurs, liaisons normalisées, graphe des liaisons.
+   PICTURE: la zone de dessin quadrillée avec le mécanisme, et le graphe des liaisons à côté du calcul de h.
+   COLOUR and TYPE: charte Loritz (bleu 2C7FBF, rose E5007D, vert 73C832…), Poppins + IBM Plex.
+   LAYOUT: bandeau à onglets ; outils à gauche, dessin au centre, propriétés à droite. */
+:root {
+  --paper: #eef1f5; --surface: #ffffff; --panel: #e8f2fa; --ink: #231F20; --muted: #5d6470;
+  --accent: #2C7FBF; --signal: #E5007D; --line: #cfd8e3;
+  --band: #2C7FBF; --band-2: #22679e;
+  --ok: #3f8a14; --ok-bg: #e8f6dc; --crit: #c8321a; --ko-bg: #fde8e2; --warn: #8a5200; --warn-bg: #fff6c8;
+  --force: #2f8f12; --moment: #d9480f; --point: #1f6fb8;
+  --stripe: linear-gradient(90deg, #2C7FBF 0 16.66%, #E8541A 16.66% 33.33%, #E5007D 33.33% 50%, #73C832 50% 66.66%, #FBE90F 66.66% 83.33%, #2BAAE2 83.33% 100%);
+  --font-display: "Poppins", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; min-width: 0; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--paper); color: var(--ink); font: 14px/1.45 var(--font-body); -webkit-font-smoothing: antialiased; overflow-x: clip; }
+.app { min-height: 100%; display: grid; grid-template-rows: auto 1fr auto; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* bandeau */
+.top { position: relative; background: linear-gradient(180deg, var(--band), var(--band-2)); color: #fff; display: flex; align-items: center; gap: 4px 14px; flex-wrap: wrap; padding: env(safe-area-inset-top) max(10px, env(safe-area-inset-right)) 3px max(10px, env(safe-area-inset-left)); min-height: 34px; }
+.top::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--stripe); pointer-events: none; }
+.brand { display: flex; align-items: center; gap: 6px; }
+.brand .logo { width: 24px; height: 24px; }
+.brand .name { font: 700 16px/1 var(--font-display); letter-spacing: 0.01em; }
+.brand .name i { font-style: normal; color: #ffd9ec; }
+.brand .logo { flex: none; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.25)); }
+.brand .tag { font: 500 10px/1 var(--font-mono); opacity: 0.85; border: 1px solid rgba(255,255,255,0.35); border-radius: 3px; padding: 2px 4px; }
+#nav { display: flex; gap: 2px; flex-wrap: wrap; align-self: flex-end; margin-bottom: -3px; }
+#nav button { position: relative; z-index: 1; background: transparent; border: 0; color: rgba(255,255,255,0.88); font: 500 13px/1 var(--font-display); padding: 7px 10px 9px; border-radius: 5px 5px 0 0; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; }
+#nav button:hover { background: rgba(255,255,255,0.1); color: #fff; }
+#nav button[aria-selected="true"] { background: var(--paper); color: var(--signal); }
+#nav svg { width: 14px; height: 14px; }
+#nav .badge { font: 600 10px/1 var(--font-body); background: var(--signal); color: #fff; border-radius: 999px; padding: 2px 6px; }
+#nav button[aria-selected="true"] .badge { background: var(--accent); }
+.files { margin-left: auto; display: flex; gap: 4px; align-self: center; flex-wrap: wrap; }
+.top-btn { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.35); color: #fff; border-radius: 4px; padding: 3px 7px; font: 600 12px/1 var(--font-body); cursor: pointer; white-space: nowrap; list-style: none; min-height: 22px; }
+.top-btn::-webkit-details-marker { display: none; }
+.top-btn:hover { background: rgba(255,255,255,0.22); }
+.top-btn svg { width: 13px; height: 13px; flex: none; }
+.top-btn.armed { background: var(--signal); border-color: var(--signal); }
+.menu { position: relative; }
+.menu-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 50; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 10px 28px rgba(10,30,60,0.22); padding: 5px; width: 300px; display: flex; flex-direction: column; }
+.menu-pop button { text-align: left; background: transparent; border: 0; border-radius: 4px; padding: 7px 9px; cursor: pointer; }
+.menu-pop button:hover { background: var(--panel); }
+.menu-pop button:disabled { opacity: 0.5; cursor: wait; }
+.menu-pop b { display: block; font-weight: 600; color: var(--accent); }
+.menu-pop span { font-size: 12px; color: var(--muted); }
+.loritz { flex: none; align-self: center; height: 22px; width: auto; margin: 0; background: #fff; border-radius: 3px; padding: 1px 2px; }
+main { padding: 10px clamp(10px, 1.4vw, 24px) 14px; }
+/* Bandeau supérieur commun à SlciLab, PivotLab et StatiqueLab : même hauteur exacte (34 px) sur ordinateur */
+@media (min-width: 981px) {
+  .top { height: 34px; min-height: 0; flex-wrap: nowrap; align-items: flex-end; padding-top: 0; padding-bottom: 0; gap: 12px; }
+  .top::after { height: 3px; }
+  .brand { height: 31px; padding: 0 0 4px; gap: 6px; align-self: flex-end; align-items: center; }
+  .brand .logo { width: 26px; height: 26px; }
+  .brand .name { font-size: 18px; line-height: 1; }
+  .brand .tag { font-size: 10px; padding: 1px 4px; }
+  #nav { align-self: flex-end; margin-bottom: 0; flex-wrap: nowrap; }
+  #nav button { height: 30px; padding: 0 14px; font-size: 14px; line-height: 1; display: inline-flex; align-items: center; border-radius: 5px 5px 0 0; }
+  #nav svg { width: 15px; height: 15px; }
+  .files { align-self: flex-end; padding-bottom: 5px; gap: 5px; flex-wrap: nowrap; }
+  .top-btn { height: 23px; min-height: 0; padding: 0 9px; font-size: 12.5px; line-height: 1; gap: 4px; }
+  .top-btn svg { width: 14px; height: 14px; }
+  .loritz { height: 24px; margin: 0 0 5px; padding: 1px 2px; border-radius: 3px; align-self: flex-end; }
+}
+
+/* blocs */
+.work { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(330px, 0.95fr); gap: 12px; align-items: start; }
+.col { display: flex; flex-direction: column; gap: 12px; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 9px; }
+.box-h { margin: 0; font: 600 15px/1.25 var(--font-display); color: var(--accent); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.box-h .r { margin-left: auto; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; display: flex; flex-direction: column; }
+.card-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px 10px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--panel) 55%, var(--surface)); border-radius: 6px 6px 0 0; }
+.card-top h2 { margin: 0; font: 600 15px var(--font-display); color: var(--accent); }
+.card-top .btns { margin-left: auto; }
+.card-b { padding: 10px 12px; display: flex; flex-direction: column; gap: 9px; }
+.btn { border: 1px solid var(--accent); background: var(--accent); color: #fff; border-radius: 5px; padding: 5px 11px; cursor: pointer; font-weight: 500; font-size: 13px; display: inline-flex; align-items: center; gap: 6px; min-height: 30px; }
+.btn:hover { filter: brightness(1.08); }
+.btn.ghost { background: var(--surface); color: var(--accent); }
+.btn.danger { background: var(--surface); color: var(--crit); border-color: #e8b4a8; }
+.btn.sq { padding: 4px 8px; min-width: 30px; justify-content: center; }
+.btn:disabled { opacity: 0.45; cursor: default; filter: none; }
+.btn svg { width: 15px; height: 15px; }
+.btns { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.seg button { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 3px 11px; font-size: 13px; cursor: pointer; min-height: 28px; }
+.seg button:hover { border-color: var(--accent); }
+.seg button[aria-checked="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.fld { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+input.in, select.in { border: 1px solid var(--line); border-radius: 4px; background: var(--surface); padding: 4px 7px; font-size: 14px; color: var(--ink); min-height: 30px; }
+input.in { width: 7em; }
+input.in.w3 { width: 4.2em; } input.in.w5 { width: 6em; } input.in.w9 { width: 11em; }
+input.in:focus, select.in:focus { border-color: var(--accent); outline: none; box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 25%, transparent); }
+input.in.bad { border-color: var(--crit); background: var(--ko-bg); }
+.prob { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; }
+.params { border-top: 1px solid var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.ph { display: flex; align-items: center; gap: 8px 12px; flex-wrap: wrap; }
+.ph-t { font: 600 13.5px var(--font-display); color: var(--accent); }
+.ph .btn { margin-left: auto; }
+.plist { display: flex; flex-direction: column; gap: 5px; }
+.prow { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.prow .eqs-sign { color: var(--muted); font-family: var(--font-mono); }
+.prow input[data-pp="name"] { font-family: var(--font-mono); font-weight: 600; color: var(--signal); }
+.prow input[data-pp="desc"] { flex: 1 1 160px; width: auto; }
+td.lit { color: var(--signal); white-space: normal; text-align: left !important; font-family: var(--font-mono); }
+table.t th.lh { text-align: left; }
+.lit-t td { font-size: 12.5px; padding: 3px 5px; }
+.sub { color: var(--muted); font-size: 12.5px; margin: 0; }
+.chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; user-select: none; }
+.chk input { accent-color: var(--accent); }
+
+/* cartes d'actions */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 8px; }
+.am { position: relative; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px 8px; cursor: pointer; display: flex; flex-direction: column; gap: 5px; color: var(--ink); }
+.am:hover { border-color: var(--accent); }
+.am[aria-pressed="true"] { border-color: var(--signal); box-shadow: 0 0 0 2px var(--signal); background: #fff7fb; }
+.am-h { font: 600 13.5px/1.2 var(--font-display); color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.am-h b { color: var(--signal); font-weight: 600; }
+.am-n { position: absolute; right: 8px; top: 7px; font: 600 11px var(--font-mono); color: var(--muted); }
+.am-k { font-size: 12.5px; color: var(--ink); }
+.am-pt { font: 12px var(--font-mono); color: var(--muted); }
+.am-v { font: 500 12px var(--font-mono); color: var(--force); }
+.am-v.m { color: var(--moment); }
+.am-err { font-size: 12px; color: var(--crit); }
+.am.add { align-items: center; justify-content: center; border-style: dashed; color: var(--accent); font: 600 14px var(--font-display); min-height: 120px; background: transparent; }
+.am.add:hover { background: var(--surface); }
+
+/* torseurs */
+.tors { display: inline-flex; align-items: stretch; gap: 3px; font: 13px/1.35 var(--font-mono); max-width: 100%; }
+.tors .pt { align-self: flex-end; font-weight: 600; color: var(--point); padding-bottom: 1px; }
+.tors .br { flex: none; width: 7px; border: 1.6px solid var(--ink); border-right: 0; border-radius: 9px 0 0 9px; }
+.tors .br.r { border: 1.6px solid var(--ink); border-left: 0; border-radius: 0 9px 9px 0; }
+.tors .g { display: grid; grid-template-columns: minmax(0, auto) minmax(0, auto); column-gap: 12px; padding: 1px 2px; }
+.tors .g span { text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 9.5em; }
+.tors .g span.z { color: #a8afba; }
+.tors .g span.u { color: var(--signal); font-weight: 600; }
+.tors .rep { align-self: flex-end; font-size: 11px; color: var(--muted); }
+
+/* éditeur */
+.ed-row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.ed-sec { border-top: 1px solid var(--line); padding-top: 9px; display: flex; flex-direction: column; gap: 8px; }
+.ed-sec h3 { margin: 0; font: 600 13px var(--font-display); color: var(--muted); }
+.ed-comps { display: inline-flex; align-items: stretch; gap: 6px; }
+.ed-comps .br { width: 9px; border: 2px solid var(--ink); border-right: 0; border-radius: 12px 0 0 12px; }
+.ed-comps .br.r { border: 2px solid var(--ink); border-left: 0; border-radius: 0 12px 12px 0; }
+.ed-comps .g { display: grid; grid-template-columns: auto minmax(0, 9.5em) auto minmax(0, 9.5em); gap: 4px 6px; align-items: center; }
+.ed-comps .g label { font: 600 12px var(--font-mono); color: var(--muted); text-align: right; }
+.ed-comps .g input { width: 100%; font-family: var(--font-mono); font-size: 13.5px; }
+.ed-comps .g .na { color: #b5bcc6; text-align: center; font-family: var(--font-mono); }
+.ed-comps .pt { align-self: flex-end; font: 600 13px var(--font-mono); color: var(--point); }
+.ed-msg { margin: 0; font-size: 12.5px; padding: 5px 8px; border-radius: 4px; background: var(--panel); color: var(--ink); }
+.ed-msg.err { background: var(--ko-bg); color: var(--crit); }
+.ed-empty { padding: 26px 14px; text-align: center; color: var(--muted); display: flex; flex-direction: column; align-items: center; gap: 10px; }
+
+/* résolution */
+.chip { font: 600 12px var(--font-body); border-radius: 999px; padding: 3px 10px; background: var(--panel); color: var(--muted); }
+.chip.ok { background: var(--ok-bg); color: var(--ok); }
+.chip.ko { background: var(--ko-bg); color: var(--crit); }
+.chip.warn { background: var(--warn-bg); color: var(--warn); }
+.restxt { margin: 0; padding: 10px 12px; font: 13px/1.55 var(--font-mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 460px; overflow: auto; }
+.restxt .h { color: var(--accent); font-weight: 600; }
+.restxt .a { color: var(--signal); font-weight: 600; }
+.restxt .v { color: var(--force); font-weight: 600; }
+.restxt .e { color: var(--crit); }
+.note { margin: 0; padding: 7px 10px; border-radius: 5px; font-size: 13px; }
+.note.ok { background: var(--ok-bg); color: var(--ok); }
+.note.ko { background: var(--ko-bg); color: var(--crit); }
+.note.warn { background: var(--warn-bg); color: var(--warn); }
+
+/* visualisation */
+.fig { position: relative; min-height: 300px; background: #fff; border-radius: 0 0 6px 6px; }
+.fig.big { min-height: min(68vh, 640px); border-radius: 6px; border: 1px solid var(--line); }
+.fig canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+.fig canvas:active { cursor: grabbing; }
+.fig .tip { position: absolute; left: 10px; bottom: 8px; font-size: 11.5px; color: var(--muted); pointer-events: none; background: rgba(255,255,255,0.85); padding: 1px 6px; border-radius: 3px; }
+.legend { position: absolute; right: 10px; top: 8px; display: flex; flex-direction: column; gap: 3px; font: 600 11.5px var(--font-body); pointer-events: none; }
+.legend span { background: rgba(255,255,255,0.9); border-radius: 4px; padding: 1px 7px; display: inline-flex; align-items: center; gap: 6px; }
+.legend i { display: inline-block; width: 16px; border-top: 3px solid; }
+.visu { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 12px; align-items: start; }
+.ctrl { display: flex; flex-direction: column; gap: 10px; }
+.ctrl .box { gap: 7px; }
+.ctrl h3 { margin: 0; font: 600 13px var(--font-display); color: var(--accent); }
+.vax { display: inline-flex; gap: 3px; }
+.vax button { width: 34px; height: 34px; padding: 1px; border: 1px solid var(--line); background: var(--surface); border-radius: 5px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; color: var(--ink); }
+.vax button:hover { border-color: var(--accent); }
+.vax button[aria-pressed="true"] { border-color: var(--signal); box-shadow: 0 0 0 1.5px var(--signal); background: #fff7fb; }
+.vax svg { width: 30px; height: 30px; }
+.pad { display: grid; grid-template-columns: repeat(3, 34px); gap: 3px; }
+.pad .btn { padding: 0; justify-content: center; }
+
+/* équations supplémentaires */
+.eqs { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 0.8fr); gap: 12px; align-items: start; }
+.kpi { display: flex; flex-wrap: wrap; gap: 8px; }
+.kpi div { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 6px 12px; }
+.kpi b { display: block; font: 600 22px/1.1 var(--font-display); color: var(--accent); }
+.kpi span { font-size: 12px; color: var(--muted); }
+.unks { display: flex; flex-wrap: wrap; gap: 5px; }
+.unk { font: 600 13px var(--font-mono); border: 1.5px solid var(--ink); background: var(--surface); border-radius: 3px; padding: 2px 7px; cursor: pointer; }
+.unk:hover { border-color: var(--signal); color: var(--signal); }
+.eq-in { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.eq-in input.in { flex: 1 1 220px; width: auto; }
+#eq-expr { font-family: var(--font-mono); }
+.eqlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+.eqlist li { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 5px; padding: 5px 8px; flex-wrap: wrap; }
+.eqlist li.edit { border-color: var(--signal); }
+.eqlist li.bad { border-color: var(--crit); background: var(--ko-bg); }
+.eqlist code { font: 13.5px var(--font-mono); flex: 1 1 160px; overflow-wrap: anywhere; }
+.eqlist .nt { font-size: 12px; color: var(--muted); flex-basis: 100%; }
+.eqlist .btns { margin-left: auto; }
+
+/* résultats */
+.res-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 8px; }
+table.t { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; background: var(--surface); }
+table.t th, table.t td { padding: 4px 9px; border-bottom: 1px solid var(--line); text-align: right; font-size: 13px; white-space: nowrap; }
+table.t th:first-child, table.t td:first-child { text-align: left; white-space: normal; }
+table.t thead th { color: var(--muted); font-weight: 600; font-size: 12px; }
+table.t td.n { font-family: var(--font-mono); font-weight: 600; }
+.scroll { overflow-x: auto; }
+
+/* aide */
+.aide { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.home { display: flex; flex-direction: column; gap: 12px; }
+.hero { background: linear-gradient(135deg, #e8f2fa, #fff); border: 1px solid var(--line); border-radius: 8px; padding: 14px 18px; display: flex; flex-direction: column; gap: 8px; }
+.hero h1 { margin: 0; font: 700 26px/1.1 var(--font-display); color: var(--accent); }
+.hero h1 i { font-style: normal; color: var(--signal); }
+.hero p { margin: 0; max-width: 80ch; font-size: 14.5px; }
+.excards { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.excard { text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; cursor: pointer; display: flex; flex-direction: column; gap: 3px; color: var(--ink); }
+.excard:hover { border-color: var(--accent); box-shadow: 0 2px 10px rgba(44,127,191,.15); }
+.excard b { font: 600 14px var(--font-display); color: var(--accent); }
+.excard span { font-size: 12.5px; color: var(--muted); }
+.excard .tag2 { align-self: flex-start; font: 600 11px var(--font-body); color: #fff; background: var(--signal); border-radius: 999px; padding: 1px 8px; }
+.excard .tag2.pl { background: var(--accent); }
+#credit-band { position: relative; margin: 4px 0 5px; background: linear-gradient(180deg, var(--band), var(--band-2)); color: #fff; border-radius: 10px 10px 0 0; padding: 10px 18px; font: italic 500 13.5px/1.4 var(--font-body); }
+#credit-band::after { content: ''; position: absolute; left: 0; right: 0; bottom: -5px; height: 5px; background: var(--stripe); }
+#credit-band b { font-weight: 700; }
+.aide .card-b p, .aide .card-b li { font-size: 14px; }
+.aide .card-b ul, .aide .card-b ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
+.aide code { font-family: var(--font-mono); background: var(--panel); padding: 0 4px; border-radius: 3px; }
+.aide .card-b p { margin: 0; }
+
+/* barre d'état */
+.status { display: flex; gap: 18px; flex-wrap: wrap; padding: 5px max(18px, env(safe-area-inset-left)); border-top: 1px solid var(--line); background: var(--surface); font-size: 12.5px; color: var(--muted); }
+.status .m { margin-left: auto; color: var(--ink); }
+.toast { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 6px; font-size: 13px; z-index: 200; box-shadow: 0 8px 24px rgba(0,0,0,0.25); max-width: 90vw; }
+
+@media (max-width: 1560px) { .files .top-btn:not(summary) .lbl { display: none; } .files .top-btn { padding: 3px 6px; } }
+@media (max-width: 1150px) {
+  #nav .lbl { display: none; }
+  #nav button[aria-selected="true"] .lbl { display: inline; }
+  .files .lbl { display: none; }
+}
+@media (max-width: 700px) { .brand .tag, .brand .name { display: none; } }
+@media (max-width: 1000px) {
+  .work, .eqs, .aide { grid-template-columns: minmax(0, 1fr); }
+  .visu { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+  .top { gap: 4px 8px; }
+  #nav button { padding: 7px 8px 9px; font-size: 12.5px; }
+  #nav .lbl { display: none; }
+  #nav button[aria-selected="true"] .lbl { display: inline; }
+  .files .lbl { display: none; }
+  .loritz { height: 20px; }
+  input.in, select.in { font-size: 16px; }
+}
+@media (prefers-reduced-motion: no-preference) { .am, .btn, .seg button { transition: border-color .12s, box-shadow .12s, background .12s; } }
+
+/* ===== CinematiqueLab : éditeur de schéma ===== */
+:root { --bati: #231F20; }
+.ed { display: grid; grid-template-columns: 210px minmax(0, 1fr) 330px; gap: 10px; align-items: start; }
+.tools { display: flex; flex-direction: column; gap: 10px; }
+.tbtn { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 5px; padding: 4px 8px; cursor: pointer; font-size: 13px; min-height: 32px; color: var(--ink); }
+.tbtn:hover { border-color: var(--accent); }
+.tbtn[aria-pressed="true"] { border-color: var(--signal); box-shadow: 0 0 0 1.5px var(--signal); background: #fff7fb; }
+.tbtn svg { width: 22px; height: 22px; flex: none; }
+.tgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.tgrid .tbtn { flex-direction: column; gap: 2px; padding: 4px 3px; font-size: 11.5px; line-height: 1.15; text-align: center; justify-content: center; min-height: 54px; }
+.tgrid .tbtn svg { width: 40px; height: 26px; }
+.canvas-card { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 6px; min-height: min(72vh, 680px); overflow: hidden; }
+.canvas-card svg.cv { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; user-select: none; }
+.cv-bar { position: absolute; left: 8px; top: 8px; display: flex; gap: 4px; flex-wrap: wrap; z-index: 2; }
+.cv-bar .btn { min-height: 28px; padding: 3px 8px; font-size: 12.5px; }
+.cv-tip { position: absolute; left: 10px; bottom: 8px; font-size: 12px; color: var(--muted); pointer-events: none; background: rgba(255,255,255,0.9); padding: 1px 7px; border-radius: 3px; max-width: calc(100% - 20px); }
+.cv-coord { position: absolute; right: 10px; bottom: 8px; font: 12px var(--font-mono); color: var(--muted); pointer-events: none; background: rgba(255,255,255,0.9); padding: 1px 6px; border-radius: 3px; }
+.sols { display: flex; flex-direction: column; gap: 4px; }
+.sol { display: flex; align-items: center; gap: 5px; background: var(--surface); border: 1px solid var(--line); border-radius: 5px; padding: 3px 5px; cursor: pointer; }
+.sol[aria-current="true"] { border-color: var(--signal); box-shadow: 0 0 0 1.5px var(--signal); }
+.sol input[type=color] { width: 24px; height: 22px; border: 0; padding: 0; background: none; cursor: pointer; flex: none; }
+.sol input.in { width: auto; flex: 1 1 60px; min-height: 26px; padding: 2px 5px; font-size: 13px; }
+.sol .num { font: 600 12px var(--font-mono); color: var(--muted); width: 1.6em; text-align: right; flex: none; }
+.sol button.x { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; padding: 2px 4px; border-radius: 3px; }
+.sol button.x:hover { color: var(--crit); background: var(--ko-bg); }
+.sol button.x.armed { color: #fff; background: var(--crit); }
+.prop { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 8px; align-items: center; font-size: 13px; }
+.prop > label, .prop > span.l { color: var(--muted); }
+.prop input.in, .prop select.in { width: 100%; }
+.prop .xy { display: flex; gap: 6px; }
+.prop .xy input { width: 50%; }
+.kpi.k2 div { min-width: 92px; }
+.kpi div.hl b { color: var(--signal); }
+.anal { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.graph { position: relative; min-height: 380px; background: #fff; border-radius: 0 0 6px 6px; }
+.graph svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.eqs-cyc { display: flex; flex-direction: column; gap: 3px; font: 13px/1.5 var(--font-mono); }
+.eqs-cyc .ln { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; padding: 1px 6px; border-radius: 3px; }
+.eqs-cyc .ln b { color: var(--accent); width: 2.4em; flex: none; }
+.eqs-cyc .ln.red { background: var(--warn-bg); }
+.eqs-cyc .ln .chip { font-size: 11px; padding: 1px 7px; }
+.formula { font: 14px/1.6 var(--font-mono); background: var(--surface); border: 1px solid var(--line); border-radius: 5px; padding: 8px 10px; }
+.formula .r { color: var(--signal); font-weight: 600; }
+.sugg { display: flex; flex-direction: column; gap: 4px; }
+.sugg button { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 5px; padding: 5px 9px; cursor: pointer; font-size: 13px; color: var(--ink); }
+.sugg button:hover { border-color: var(--accent); }
+.sugg button b { color: var(--accent); }
+.symcell svg { width: 64px; height: 40px; display: block; }
+table.lt td { vertical-align: middle; white-space: normal; text-align: left; }
+table.lt td.tc { white-space: nowrap; }
+@media (max-width: 1250px) { .ed { grid-template-columns: 190px minmax(0, 1fr); } .ed .side { grid-column: 1 / -1; } }
+@media (max-width: 1000px) { .anal { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .ed { grid-template-columns: minmax(0, 1fr); } .tgrid { grid-template-columns: repeat(4, 1fr); } }
+
+/* simulation */
+.sim { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 10px; align-items: start; }
+.sim .canvas-card { min-height: min(60vh, 560px); }
+.sim-slider { position: absolute; left: 10px; right: 10px; top: 46px; display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.92); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; z-index: 2; }
+.sim-slider input { flex: 1 1 auto; accent-color: var(--signal); }
+.sim-slider span { font: 12.5px var(--font-mono); color: var(--ink); white-space: nowrap; }
+.sim .cv-tip { bottom: 6px; }
+.sim-curve { grid-column: 1 / -1; }
+.sim-curve select.in { min-width: 200px; }
+.chart { position: relative; height: 280px; }
+.chart svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+#sim-addpt[aria-pressed="true"] { background: var(--signal); color: #fff; border-color: var(--signal); }
+@media (max-width: 1000px) { .sim { grid-template-columns: minmax(0, 1fr); } .sim-slider span { white-space: normal; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <svg class="logo" width="26" height="26" viewBox="0 0 48 48" aria-hidden="true"><circle cx="14" cy="26" r="13.8" fill="none" stroke="#fff" stroke-width="5"/><path d="M14 26L19.5 13.3" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M19.5 13.3L37 26" stroke="#fff" stroke-width="7" stroke-linecap="round"/><rect x="30" y="20" width="14" height="12" rx="1.5" fill="#fff" stroke="#fff" stroke-width="4"/><path d="M3 40H46" stroke="#fff" stroke-width="5" stroke-linecap="round"/><path d="M12 40L8 45" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M20 40L16 45" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M28 40L24 45" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M36 40L32 45" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M44 40L40 45" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="14" cy="26" r="13.8" fill="none" stroke="#2BAAE2" stroke-width="2.2" stroke-dasharray="3.2 2.6"/><path d="M14 26V40" stroke="#231F20" stroke-width="2.2"/><path d="M37 32V40" stroke="#231F20" stroke-width="2.2"/><path d="M3 40H46" stroke="#231F20" stroke-width="2.4" stroke-linecap="round"/><path d="M12 40L8 45" stroke="#231F20" stroke-width="1.6" stroke-linecap="round"/><path d="M20 40L16 45" stroke="#231F20" stroke-width="1.6" stroke-linecap="round"/><path d="M28 40L24 45" stroke="#231F20" stroke-width="1.6" stroke-linecap="round"/><path d="M36 40L32 45" stroke="#231F20" stroke-width="1.6" stroke-linecap="round"/><path d="M44 40L40 45" stroke="#231F20" stroke-width="1.6" stroke-linecap="round"/><path d="M14 26L19.5 13.3" stroke="#E5007D" stroke-width="3.6" stroke-linecap="round"/><path d="M19.5 13.3L37 26" stroke="#73C832" stroke-width="3.6" stroke-linecap="round"/><rect x="30" y="20" width="14" height="12" rx="1.5" fill="#E8541A" stroke="#a83a10" stroke-width="1.2"/><circle cx="14" cy="26" r="2.9" fill="#fff" stroke="#2C7FBF" stroke-width="2"/><circle cx="19.5" cy="13.3" r="2.9" fill="#fff" stroke="#2C7FBF" stroke-width="2"/><circle cx="37" cy="26" r="2.9" fill="#fff" stroke="#2C7FBF" stroke-width="2"/></svg>
+      <span class="name">Cinematique<i>Lab</i></span><span class="tag" title="Version de l'application">v1.0</span>
+    </div>
+    <nav id="nav" role="tablist" aria-label="Onglets">
+      <button role="tab" data-tab="accueil" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg><span class="lbl">Accueil</span></button>
+      <button role="tab" data-tab="schema" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="16" r="2.5"/><circle cx="12" cy="7" r="2.5"/><path d="M7.3 13.8 10.7 9.2M14.3 8.2 19 14"/><path d="M3 21h18"/></svg><span class="lbl">Schéma</span></button>
+      <button role="tab" data-tab="analyse" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="5" cy="6" r="2.2"/><circle cx="19" cy="6" r="2.2"/><circle cx="12" cy="18" r="2.2"/><path d="M7.2 6h9.6M6.1 8 10.9 16M17.9 8 13.1 16"/></svg><span class="lbl">Graphe et analyse</span><span class="badge" id="badge-h" hidden></span></button>
+      <button role="tab" data-tab="simu" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></svg><span class="lbl">Simulation</span></button>
+      <button role="tab" data-tab="liaisons" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="8" width="10" height="8"/><path d="M2 12h20M5 9v6M19 9v6"/></svg><span class="lbl">Liaisons</span></button>
+    </nav>
+    <div class="files">
+      <button type="button" class="top-btn" id="btn-new" title="Nouveau schéma"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M12 11v6M9 14h6"/></svg><span class="lbl">Nouveau</span></button>
+      <details class="menu" id="menu-ex"><summary class="top-btn" title="Charger un exemple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h6l2 2h8v12H4z"/></svg><span class="lbl">Exemples</span></summary><div class="menu-pop" id="ex-list"></div></details>
+      <button type="button" class="top-btn" id="btn-open" title="Ouvrir un schéma (.cin ou .json)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z"/><path d="M12 17v-5M9.5 14.5 12 12l2.5 2.5"/></svg><span class="lbl">Ouvrir</span></button>
+      <button type="button" class="top-btn" id="btn-save" title="Enregistrer le schéma (.cin)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></svg><span class="lbl">Enregistrer</span></button>
+      <details class="menu" id="menu-exp"><summary class="top-btn" title="Exporter le schéma ou un rapport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2"/><path d="M7 14h10v7H7z"/></svg><span class="lbl">Exporter</span></summary><div class="menu-pop">
+        <button type="button" id="btn-svg"><b>Schéma SVG</b><span>Dessin vectoriel, net à toutes les tailles (traitement de texte, diaporama).</span></button>
+        <button type="button" id="btn-png"><b>Schéma PNG</b><span>Image du schéma sur fond blanc, haute définition.</span></button>
+        <button type="button" id="btn-rep"><b>Rapport HTML</b><span>Schéma, graphe des liaisons et calcul de h et m, à imprimer (Ctrl+P).</span></button>
+      </div></details>
+      <input type="file" id="file-open" accept=".cin,.json,application/json" hidden>
+    </div>
+    <img class="loritz" alt="Lycée Henri Loritz" src="data:image/png;base64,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rhQFQWBvIBaL1tbWep5XWVmRSCRSqRQRxePxkjL0fT8ej4lwKBRyXTeZrEgmE9ls1l4BQCwW01oTkb0Bfdttt5V1malgzpy555577rp1G1KpVKFQWLBg/le+8uXZs2e5rjtwcimltm3bds89P0wkEtlsbtq0U2+99Ssf/vDysWPr1q59yXGcYrHY1dV57rnnEtGUKVMuueTirVvfbmpqYuapU6fecsvN55133uTJkzdtesui0tnZecEF5yul5s6de/HFF23atKm1tc33/YaGhttuu3XhwjO2bNmyYcOGZDL56U9/atasWa+//obFYNmyK1asuHL79u1tbftnzWqoqqpat249gMsuu2zlyhWLFy8+99xzW1qa29r2E5HjOMuWLSt/f0ei0cjo0aO0VpbeeJ5XVVUViUTee+qLL75oJxcRVq26vrq6mlmWLl26aNGidDodi8U2b96yb98+AKFQqKqqyvNcEWHmaDQyceLEKVMmX3rpJRdccH4qlQqFQq2tbT09vXbmVldXu65rVZ/nedXV1SW74jjOeef90eLFZ1mdY4yZPXv2kiWL4/GYiCilgiDI5XLpdGbGjGlLliw+++yl48fX79u3LxQKZTKZyy+/bNy4seqkID++H5TsmwXjIBJpVcrWrdtc183n8/X19TNmTJf+Y+HCM6y4ZLPZbdu2W+kp/RcAszCz7/tBENTX11shC4LAboFnjBlIcAd8ylj9k8lkM5lMyT7lcjljTD5fKBQKxaJfWztqxowZM2ZMj0Sixhjf9++6618zmWwQBOPGjVu5coWIOCdFBfxBdOggnm2nYW9vb2dnh+M4hUKhvr7eEhtrLevq6iKRiEXOSsN7KZb9FsdxOjo67MVd17VM91A3cM4550yePDkSicRi0f37uf8cUoq01p/97GdSqfSYMaPr6+u/+93vEPX5EKtXr960aVNFRUVvb+91130sFosZY04CGIZ4ZDKZTCZrxcIa8NJYV1QkQ6FQEAQikkqlDoW04zg7d+584YXV0Wi0UChMmDDBUqlBObGI1NbW1tbWDrYACgGYNm1a6UylyMpQKpV66KGHI5FIOp2ZN2/eueeew8xa6w8CDHakCoVCPp+3sz4eTww8wfNCFh6lVC6XHxjhsLp+z5493/rWHT09vXv37i0UCkqpfL6wfPkVlp5pfahl1fqOgSeUpNQYM9Aht8P96KOPNTU1WfJ6ww2rlFJWRp0Pkv/cr6lIH7ip5IEajA8KNGmtu7u7V6/+XSgUCoVCWmvP82688Yazzz77oCEeVIYO5f8SUckPtxjs3r37ySd/k0wme3t7P/zh5dOmnVry1dUHYPTtL67rWf+ACPl84eA1DQlEYOZwOHJQmMgYk0wmZ8+eFY1GtdbZbPbaaz+6bNkVxvDwhgX/4z8eyOfzxpgxY8Z89KPX2GnTFxo46UPERFa0w+FQOBy2Qb3e3t6BIGUy6WLRJ1JEFI1GDqJY+XxhzpzZt9/+jYULT89kMuFw+Lnnnstms0QYlkiPnfLr1q3bsGFjPJ7IZjPXXHN1ZWWliGitiIiZT24YjDGdnZ32OROJRCIRN8Yopdrb9w/UPN3dXblcTilFRGPH1h2klKxRVUqtWLEyHA67rrt167b//u+nrDkZFruVzxcefPAh13VzuWxDQ8OFF15g3+/u7vZ9XynlnBRqZ6AOsZGiIAgcx9m8ecs3vnF7XV3dBRecv3z5sjFjxuzb1+h5XmNjUzqdjkajFpVdu3b7vg/AcfSkSZPee03rdk2ZMnnx4rOeffa5RCL+6KOPnXPO2VVVVdbSvvd+DuPHDDzB8oInnnhi586dyWQym81ef/31WmsRyeVyt956GyBTp049OTpnI5FwKXBv6by1pbt2vZPJZLZs2bJ9+3YADQ2zgiDwPK+tbf/69euVUq7rGmPWrFkTDoeLxeKYMXVTpky1PoFSyppHETiOtqZ4xYorI5GIUqqrq+uhhx5WSmmtVf9RMun2/ZJaU0pZr56IAAmFPHuCxaCpqfmxxx6Px+PWZ54zZ7ZVpK2trY2NjY2Nja+88qpT/hhs3769paW1UCgQked527Ztv+eeH1pFtHnzFptOmD9/HoClSxc/8sgjxWIxEgnff/9PtXbq68f9+tdP7tq1K5FIdHR0rFy5MhqNiMjevXtbW1u7u3vsYLW3t69fv6GmpvqUU05ZvHjxM888k0gk1qxZc8opU8eNG2vd71QqZZHo7u7esGFjRUVy+vTpAFpaWnbv3tPR0WFnidZ669a3AaqtrZkyZQqAxx9/vLu7O5lMuq7b2Nj47W9/1xjjOLq9vcPzvGLRnzdvbvnmG6ywK6W++tV/WLv2perqanurQRDk83l7QiQSsfP9jju+OXHiRABPPPHru+76l2QyaYPeNuAcDoe6u7tPO23G//2/t9nJft99P3nggQdrampKVKqrq/PCCy+8+ea/feed3X/3d1+0kz2bzYVCXiKR2L9/v/2g/d6urq4lS5bceutXADzyyKN33vkvNTXVFlGr37q7uy+77NK/+Zu/BvD1r39j48aXo9GoiOTz+ZL60tqJRMLZbGbVqlVOOctBPxN1LRO1gW4iisViA53nyZMn19XVWU6ybNkVvu//7GcP5/MFQKzQ5POFRYsW/sVffNZGDmw8zsbm7J/WVwiFPCKaMmXyOeec89vf/jYej3ueGw6Ho9GoPdmGqZVSnud5nlvSUaGQp7UuBbHtxT3PKzmPvu8bY5jZ8zzratifxWJRa6ehoeEkSII2NzdbhXDQnVqYmDkWi9XX1w9kJnv27Fm/fkNbW5uVmLlz5y5ceMbA8EZHR0d7e4fWfdckgjFcVVU5evRom3XYt69Ra83MoZDnul46nba7q5dOTiYTY8eOtTqqtbVVa6c0kkRkTFBVVT169CgAbW37u7o67QlE73ralhBrrSdOnPj/AR7WKw45ToTpAAAAAElFTkSuQmCC" width="130" height="120" alt="Lycée Henri Loritz">
+  </header>
+
+  <main>
+    <!-- ============ ACCUEIL ============ -->
+    <section id="sec-accueil" data-sec="accueil" class="home">
+     <div class="hero">
+      <h1>Cinematique<i>Lab</i></h1>
+      <p>Dessin de <b>schémas cinématiques</b> plans avec les <b>liaisons normalisées</b> (NF EN ISO 3952), un solide par couleur, puis <b>graphe des liaisons</b> et calcul automatique de la <b>mobilité m</b> et du <b>degré d'hyperstatisme h</b>, dans l'espace et dans le plan, à partir des équations de fermeture cinématique écrites avec la géométrie du schéma, puis <b>simulation animée</b> avec trajectoires et courbes.</p>
+      <div class="btns"><button type="button" class="btn" data-go="schema">Dessiner un schéma</button><button type="button" class="btn ghost" data-go="analyse">Voir le graphe et l'analyse</button><button type="button" class="btn ghost" data-go="simu">Animer le mécanisme</button><button type="button" class="btn ghost" data-go="liaisons">Tableau des liaisons</button></div>
+     </div>
+     <div class="box"><h2 class="box-h">Exemples</h2><div class="excards" id="home-ex"></div></div>
+     <div class="aide">
+      <div class="col">
+        <div class="card"><div class="card-top"><h2>Que fait CinematiqueLab ?</h2></div><div class="card-b">
+          <ul>
+            <li><b>Schéma</b> : on dessine le mécanisme dans le plan (x, y), l'axe z étant dirigé vers l'observateur. Chaque classe d'équivalence est un solide de couleur ; le bâti (solide 0) est noir et hachuré.</li>
+            <li><b>Liaisons</b> : 11 liaisons normalisées, chacune dessinée en deux couleurs (une par solide), avec l'axe dans le plan ou perpendiculaire au plan (vers l'observateur).</li>
+            <li><b>Graphe et analyse</b> : graphe des liaisons, nombre cyclomatique γ, équations de fermeture cinématique de chaque cycle, rang r, mobilité m et degré d'hyperstatisme h, en 3D et en modèle plan. Des remplacements de liaisons sont proposés pour rendre le mécanisme isostatique.</li>
+            <li><b>Simulation</b> : une liaison motrice (rotation ou translation) entraîne le mécanisme plan : animation, curseur de position, trajectoires de points et courbes (loi entrée-sortie et sa dérivée, le rapport des vitesses).</li>
+            <li><b>Fichiers</b> : enregistrement .cin, export SVG ou PNG du schéma, rapport HTML.</li>
+          </ul>
+        </div></div>
+        <div class="card"><div class="card-top"><h2>Pour dessiner un schéma</h2></div><div class="card-b">
+          <ol>
+            <li>Créez les solides dans la liste (bouton <b>+ Solide</b>) et choisissez le <b>solide actif</b> : c'est lui qui reçoit les barres et le 2<sup>e</sup> côté des liaisons.</li>
+            <li>Outil <b>Barre</b> : glissez d'un point à un autre pour dessiner la géométrie du solide actif. Les extrémités s'accrochent à la grille et aux liaisons.</li>
+            <li>Choisissez une liaison dans la palette puis cliquez à l'endroit voulu. Réglez ensuite dans le panneau de droite les deux solides, l'orientation de l'axe (dans le plan avec un angle, ou vers l'observateur) et, si besoin, le pas.</li>
+            <li>Outil <b>Bâti</b> : ajoute le symbole hachuré du bâti.</li>
+            <li>Outil <b>Sélection</b> : cliquez pour modifier, glissez pour déplacer (les barres attachées suivent). Molette : zoom ; glisser le fond : déplacer la vue. <code>Suppr</code> efface, <code>Ctrl+Z</code> annule.</li>
+          </ol>
+        </div></div>
+        <div class="card"><div class="card-top"><h2>Mobilité et hyperstatisme</h2></div><div class="card-b">
+          <p>Pour chacun des γ = L − N + 1 cycles indépendants du graphe (L liaisons, N solides), la fermeture cinématique s'écrit : la somme des torseurs cinématiques des liaisons du cycle est nulle. On obtient E<sub>c</sub> = 6γ équations scalaires (3γ en modèle plan) dont les inconnues sont les I<sub>c</sub> mobilités des liaisons.</p>
+          <div class="formula">r<sub>c</sub> = rang du système<br><span class="r">m = I<sub>c</sub> − r<sub>c</sub></span> &nbsp; (mobilité : utile + interne)<br><span class="r">h = E<sub>c</sub> − r<sub>c</sub> = m − I<sub>c</sub> + 6γ</span></div>
+          <p>Le rang est calculé avec la géométrie réelle du schéma (positions et orientations des axes) : deux pivots coaxiaux ou des axes parallèles sont donc bien pris en compte. Les équations « redondantes » sont celles qui imposent des conditions géométriques de montage (h en tout).</p>
+        </div></div>
+      </div>
+      <div class="col">
+        <div class="card"><div class="card-top"><h2>Liaisons disponibles</h2></div><div class="card-b">
+          <div class="scroll"><table class="t"><thead><tr><th>Liaison</th><th>Paramètre d'orientation</th><th>ddl</th></tr></thead><tbody id="home-lt"></tbody></table></div>
+          <p class="sub">Torseurs cinématiques et statiques, symboles et exemples : onglet <b>Liaisons</b>.</p>
+        </div></div>
+        <div class="card"><div class="card-top"><h2>Conventions</h2></div><div class="card-b">
+          <ul>
+            <li>Une liaison relie le solide <b>a</b> au solide <b>b</b> ; son torseur cinématique est celui de b par rapport à a, noté {V<sub>b/a</sub>}, et ses inconnues sont notées ω<sub>ba</sub>, v<sub>ba</sub> (avec l'axe en indice si besoin : ωx<sub>ba</sub>…).</li>
+            <li>Dimensions en mm, angles en degrés, mesurés depuis l'axe x dans le sens trigonométrique.</li>
+            <li>Le modèle plan ne garde que ω<sub>z</sub>, v<sub>x</sub>, v<sub>y</sub> : il n'a de sens que si le mécanisme est réellement plan.</li>
+          </ul>
+        </div></div>
+        <div class="card"><div class="card-top"><h2>Simulation</h2></div><div class="card-b">
+          <ul>
+            <li>Choisissez la <b>liaison motrice</b> (pivot d'axe z, glissière…) et la plage de l'entrée : angle en degrés ou course en mm, comptés depuis la position dessinée.</li>
+            <li>Les positions sont calculées à partir des liaisons dans le plan (Levenberg-Marquardt, de proche en proche). Si le mécanisme se bloque (point mort, position limite), la plage est réduite et un message l'indique.</li>
+            <li><b>+ Point</b> puis un clic sur une barre ajoute un point tracé : sa trajectoire s'affiche, et ses coordonnées peuvent être tracées en fonction de l'entrée.</li>
+            <li>Pour un contact (ponctuelle, linéaire rectiligne), le côté <b>a</b> porte le plan et le côté <b>b</b> la surface courbe : renseignez son <b>rayon</b> (came circulaire, galet ; 0 pour une pointe).</li>
+          </ul>
+        </div></div>
+        <div class="card"><div class="card-top"><h2>À venir</h2></div><div class="card-b">
+          <p>Vues de dessus, de gauche et 3D ; éléments de transmission (engrenages, poulies, vérins, cames à profil quelconque).</p>
+        </div></div>
+        <div class="card"><div class="card-top"><h2>À propos</h2></div><div class="card-b">
+          <p>Fonctions inspirées de l'éditeur en ligne <a href="https://schema-cinematique.com/">schema-cinematique.com</a>. Réécriture indépendante aux couleurs du lycée : aucun code ni graphisme du site d'origine n'est repris.</p>
+        </div></div>
+      </div>
+     </div>
+     <div id="credit-band">Le logiciel <b>CinematiqueLab</b> a été réalisé grâce à Claude (IA) par Florian Benardeau (Sciences de l'ingénieur, lycée Loritz, Nancy, 2026).</div>
+    </section>
+
+    <!-- ============ SCHÉMA ============ -->
+    <section id="sec-schema" data-sec="schema" class="ed" hidden>
+      <div class="tools">
+        <div class="box">
+          <h2 class="box-h">Outils</h2>
+          <div class="tools" id="tools-main"></div>
+        </div>
+        <div class="box">
+          <h2 class="box-h">Liaisons</h2>
+          <div class="tgrid" id="tools-lia"></div>
+        </div>
+      </div>
+      <div class="canvas-card" id="cv-card">
+        <div class="cv-bar">
+          <button type="button" class="btn ghost" id="cv-fit" title="Cadrer tout le schéma">Ajuster</button>
+          <button type="button" class="btn ghost" id="cv-undo" title="Annuler (Ctrl+Z)">Annuler</button>
+          <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="cv-grid" checked> Grille</label>
+          <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="cv-names" checked> Noms</label>
+        </div>
+        <svg class="cv" id="cv" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div class="cv-tip" id="cv-tip"></div>
+        <div class="cv-coord" id="cv-coord"></div>
+      </div>
+      <div class="col side">
+        <div class="box">
+          <h2 class="box-h">Solides <span class="r"><button type="button" class="btn ghost sq" id="sol-add" title="Ajouter un solide">+ Solide</button></span></h2>
+          <div class="sols" id="sols"></div>
+          <p class="sub">Cliquez sur un solide pour le rendre actif.</p>
+        </div>
+        <div class="card" id="props"><div class="card-top"><h2 id="props-h">Sélection</h2><div class="btns"><button type="button" class="btn danger sq" id="props-del" title="Supprimer (Suppr)" hidden>Supprimer</button></div></div><div class="card-b" id="props-b"></div></div>
+        <div class="box">
+          <h2 class="box-h">Titre</h2>
+          <input class="in" id="titre" style="width:100%" autocomplete="off" placeholder="Nom du mécanisme">
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ ANALYSE ============ -->
+    <section id="sec-analyse" data-sec="analyse" class="col" hidden>
+      <div class="box">
+        <h2 class="box-h">Bilan <span class="r" id="an-chip"></span></h2>
+        <div class="kpi k2" id="an-kpi"></div>
+        <div id="an-note"></div>
+      </div>
+      <div class="anal">
+        <div class="col">
+          <div class="card"><div class="card-top"><h2>Graphe des liaisons</h2></div><div class="graph" id="graph"></div></div>
+          <div class="card"><div class="card-top"><h2>Liaisons du mécanisme</h2></div><div class="card-b"><div class="scroll"><table class="t lt" id="an-lt"></table></div></div></div>
+        </div>
+        <div class="col">
+          <div class="card"><div class="card-top"><h2>Calcul</h2><div class="btns"><span class="seg" id="an-mode" role="radiogroup"><button type="button" role="radio" data-v="3d">Spatial (6 éq./cycle)</button><button type="button" role="radio" data-v="plan">Plan (3 éq./cycle)</button></span></div></div><div class="card-b" id="an-calc"></div></div>
+          <div class="card"><div class="card-top"><h2>Fermetures cinématiques</h2></div><div class="card-b" id="an-eqs"></div></div>
+          <div class="card"><div class="card-top"><h2>Remplacements suggérés</h2></div><div class="card-b" id="an-sugg"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SIMULATION ============ -->
+    <section id="sec-simu" data-sec="simu" class="sim" hidden>
+      <div class="canvas-card" id="sim-card">
+        <div class="cv-bar">
+          <button type="button" class="btn" id="sim-play">▶ Lecture</button>
+          <button type="button" class="btn ghost" id="sim-fit" title="Cadrer tout le mouvement">Ajuster</button>
+          <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="sim-traj" checked> Trajectoires</label>
+        </div>
+        <svg class="cv" id="sim-cv" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div class="cv-tip" id="sim-tip">Lecture : ▶. Le curseur choisit la position. Glisser le fond : déplacer la vue ; molette : zoom.</div>
+        <div class="sim-slider"><input type="range" id="sim-k" min="0" max="0" value="0" aria-label="Position"><span id="sim-read"></span></div>
+      </div>
+      <div class="col side">
+        <div class="box">
+          <h2 class="box-h">Moteur</h2>
+          <div class="prop">
+            <label for="sim-motor">Liaison motrice</label><select class="in" id="sim-motor"></select>
+            <span class="l">Plage (<span class="sim-u">°</span>)</span><span class="xy"><input class="in" id="sim-min" aria-label="Minimum"><input class="in" id="sim-max" aria-label="Maximum"></span>
+            <label for="sim-n">Positions</label><input class="in" id="sim-n" inputmode="numeric">
+            <span class="l">Vitesse</span><span class="seg" id="sim-speed" role="radiogroup"><button type="button" role="radio" data-v="0.5">lente</button><button type="button" role="radio" data-v="1">normale</button><button type="button" role="radio" data-v="2.5">rapide</button></span>
+          </div>
+          <div id="sim-msg"></div>
+        </div>
+        <div class="box">
+          <h2 class="box-h">Points tracés <span class="r"><button type="button" class="btn ghost sq" id="sim-addpt" aria-pressed="false" title="Ajouter un point puis cliquer sur le dessin">+ Point</button></span></h2>
+          <div class="sols" id="sim-pts"></div>
+          <p class="sub">Un point suit le solide choisi ; sa trajectoire est tracée par rapport au bâti.</p>
+        </div>
+        <details class="box"><summary class="box-h" style="cursor:pointer">Liaisons dans le plan</summary><table class="t"><tbody id="sim-kinds"></tbody></table><p class="sub">La simulation est plane : seules les mobilités dans le plan (x, y) sont animées.</p></details>
+      </div>
+      <div class="card sim-curve"><div class="card-top"><h2>Courbe</h2><div class="btns"><select class="in" id="sim-out" aria-label="Grandeur tracée"></select><label class="chk"><input type="checkbox" id="sim-der"> Dérivée par rapport à l'entrée</label></div></div><div class="chart" id="sim-chart"></div></div>
+    </section>
+
+    <!-- ============ LIAISONS ============ -->
+    <section id="sec-liaisons" data-sec="liaisons" class="col" hidden>
+      <div class="card"><div class="card-top"><h2>Liaisons normalisées (NF EN ISO 3952)</h2></div><div class="card-b">
+        <p class="sub">Liaisons supposées parfaites (sans jeu ni frottement). {V<sub>2/1</sub>} : torseur cinématique de 2 par rapport à 1 ; {T<sub>1→2</sub>} : torseur des actions transmissibles de 1 sur 2. Composantes écrites dans la base locale (x, y, z) de la liaison, x étant l'axe ou la normale.</p>
+        <div class="scroll"><table class="t lt" id="ref-lt"></table></div>
+      </div></div>
+    </section>
+  </main>
+  <footer class="status"><span id="st-s"></span><span id="st-l"></span><span id="st-h"></span><span class="m" id="st-m"></span></footer>
+</div>
+<script>
+{
+const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const D2R = Math.PI / 180;
+
+/* ================= modèle des liaisons ================= */
+// dir : rôle du paramètre d'orientation ; ddl : nombre de mobilités
+const TYPES = {
+  pivot:        { nom: 'Pivot', ddl: 1, dir: 'Axe', ex: 'arbre sur roulements, charnière' },
+  glissiere:    { nom: 'Glissière', ddl: 1, dir: 'Direction', ex: 'tiroir, coulisseau' },
+  helico:       { nom: 'Hélicoïdale', ddl: 1, dir: 'Axe', ex: 'vis et écrou, vis à billes' },
+  pivglis:      { nom: 'Pivot glissant', ddl: 2, dir: 'Axe', ex: 'arbre dans un alésage long, tige de vérin' },
+  doigt:        { nom: 'Rotule à doigt', ddl: 2, dir: 'Rotation bloquée autour de', ex: 'levier de vitesses, manette de jeu' },
+  rotule:       { nom: 'Rotule', ddl: 3, dir: 'Orientation du symbole', ex: 'rotule de direction, boule d\'attelage' },
+  appui:        { nom: 'Appui plan', ddl: 3, dir: 'Normale', ex: 'pièce posée à plat' },
+  annulaire:    { nom: 'Linéaire annulaire', ddl: 4, dir: 'Axe', ex: 'sphère dans un cylindre, roulement à billes seul' },
+  rectiligne:   { nom: 'Linéaire rectiligne', ddl: 4, dir: 'Normale', ex: 'galet sur un plan, contact entre dents' },
+  ponctuelle:   { nom: 'Ponctuelle', ddl: 5, dir: 'Normale', ex: 'bille sur un plan, poussoir à pointe sur came' },
+  encastrement: { nom: 'Encastrement', ddl: 0, dir: 'Orientation du symbole', ex: 'pièces vissées, soudées ou collées' }
+};
+const TORS = { // [cinématique, statique] dans la base locale, x = axe / normale (forme du tableau NF)
+  pivot: [['ωx', '0'], ['0', '0'], ['0', '0'], ['X', '0'], ['Y', 'M'], ['Z', 'N']],
+  glissiere: [['0', 'vx'], ['0', '0'], ['0', '0'], ['0', 'L'], ['Y', 'M'], ['Z', 'N']],
+  helico: [['ωx', 'p/2π.ωx'], ['0', '0'], ['0', '0'], ['X', '−p/2π.X'], ['Y', 'M'], ['Z', 'N']],
+  pivglis: [['ωx', 'vx'], ['0', '0'], ['0', '0'], ['0', '0'], ['Y', 'M'], ['Z', 'N']],
+  doigt: [['0', '0'], ['ωy', '0'], ['ωz', '0'], ['X', 'L'], ['Y', '0'], ['Z', '0']],
+  rotule: [['ωx', '0'], ['ωy', '0'], ['ωz', '0'], ['X', '0'], ['Y', '0'], ['Z', '0']],
+  appui: [['0', 'vx'], ['ωy', '0'], ['0', 'vz'], ['0', 'L'], ['Y', '0'], ['0', 'N']],
+  annulaire: [['ωx', 'vx'], ['ωy', '0'], ['ωz', '0'], ['0', '0'], ['Y', '0'], ['Z', '0']],
+  rectiligne: [['ωx', 'vx'], ['ωy', '0'], ['0', 'vz'], ['0', '0'], ['Y', '0'], ['0', 'N']],
+  ponctuelle: [['ωx', 'vx'], ['ωy', '0'], ['ωz', 'vz'], ['0', '0'], ['Y', '0'], ['0', '0']],
+  encastrement: [['0', '0'], ['0', '0'], ['0', '0'], ['X', 'L'], ['Y', 'M'], ['Z', 'N']]
+};
+const TORS_NOTE = {
+  appui: 'normale y', rectiligne: 'normale y, ligne de contact x', ponctuelle: 'normale y', doigt: 'rotation bloquée autour de x'
+};
+// pour le tableau de référence, l'appui plan, la rectiligne et la ponctuelle sont écrits avec la normale y (forme du tableau NF)
+const PALETTE = ['#2C7FBF', '#E5007D', '#73C832', '#E8541A', '#2BAAE2', '#8E3FB0', '#B8A600', '#7A4B2A', '#0E8C7A', '#C2185B'];
+
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+function frame(j) { // d = axe/normale ; b, c complètent la base
+  const r = (+j.ang || 0) * D2R, ca = Math.cos(r), sa = Math.sin(r);
+  if (j.perp) return { d: [0, 0, 1], b: [ca, sa, 0], c: [-sa, ca, 0] };
+  return { d: [ca, sa, 0], b: [-sa, ca, 0], c: [0, 0, 1] };
+}
+function axName(u, f) {
+  const t = 1e-9;
+  if (Math.abs(Math.abs(u[0]) - 1) < t) return u[0] > 0 ? 'x' : '-x';
+  if (Math.abs(Math.abs(u[1]) - 1) < t) return u[1] > 0 ? 'y' : '-y';
+  if (Math.abs(Math.abs(u[2]) - 1) < t) return u[2] > 0 ? 'z' : '-z';
+  if (f && Math.abs(u[0] - f.d[0]) + Math.abs(u[1] - f.d[1]) + Math.abs(u[2] - f.d[2]) < t) return 'u';
+  return 'n';
+}
+/* mobilités d'une liaison : { w, v (au centre P), k : 'ω'|'v', ax } */
+function dofs(j) {
+  const f = frame(j), R = u => ({ w: u, v: [0, 0, 0], k: 'ω', u }), T = u => ({ w: [0, 0, 0], v: u, k: 'v', u });
+  const X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1];
+  let L;
+  switch (j.t) {
+    case 'pivot': return [R(f.d)].map(x => (x.one = 1, x));
+    case 'glissiere': return [T(f.d)].map(x => (x.one = 1, x));
+    case 'helico': { const p = (+j.pas || 0) / (2 * Math.PI) * (j.sens === 'g' ? -1 : 1); return [{ w: f.d, v: mul(f.d, p), k: 'ω', u: f.d, one: 1 }]; }
+    case 'pivglis': return [R(f.d), T(f.d)].map(x => (x.one = 1, x));
+    case 'doigt': return [R(f.b), R(f.c)];
+    case 'rotule': return [R(X), R(Y), R(Z)];
+    case 'appui': return [R(f.d), T(f.b), T(f.c)];
+    case 'annulaire': return [R(X), R(Y), R(Z), T(f.d)];
+    case 'rectiligne':
+      L = j.perp ? f.b : (j.ligne === 'plan' ? f.b : f.c);
+      return [R(f.d), R(L), T(L), T(cross(f.d, L))];
+    case 'ponctuelle': return [R(X), R(Y), R(Z), T(f.b), T(f.c)];
+    default: return [];
+  }
+}
+const sub = s => String(s);
+const subH = s => esc(s).replace(/([ωv][xyzun]?)(\d+(?:,\d+)?)/g, '$1<sub>$2</sub>');
+function varNames(S) { // nom des inconnues de chaque liaison
+  const pairs = {};
+  S.liaisons.forEach(j => { const k = Math.min(j.a, j.b) + '-' + Math.max(j.a, j.b); pairs[k] = (pairs[k] || 0) + 1; });
+  return S.liaisons.map(j => {
+    const f = frame(j), k = Math.min(j.a, j.b) + '-' + Math.max(j.a, j.b);
+    const ss = (j.a > 9 || j.b > 9) ? j.b + ',' + j.a : '' + j.b + j.a;
+    const tag = pairs[k] > 1 ? '(' + j.nom + ')' : '';
+    return dofs(j).map(q => (q.one ? q.k : q.k + axName(q.u, f).replace('-', '')) + sub(ss) + tag);
+  });
+}
+
+/* ================= algèbre ================= */
+function rowSpace(rows) { // rang + lignes dépendantes (Gram-Schmidt modifié, deux passes)
+  const basis = [], dep = [];
+  rows.forEach((r, i) => {
+    const n0 = Math.hypot(...r);
+    if (n0 < 1e-12) { dep.push(i); return; }
+    let v = r.slice();
+    for (let pass = 0; pass < 2; pass++) for (const b of basis) { const d = v.reduce((s, x, k) => s + x * b[k], 0); v = v.map((x, k) => x - d * b[k]); }
+    const n = Math.hypot(...v);
+    if (n / n0 < 1e-8) dep.push(i); else basis.push(v.map(x => x / n));
+  });
+  return { rank: basis.length, dep };
+}
+function nullSpace(M, n) { // base du noyau (RREF)
+  const A = M.map(r => r.slice()), piv = [];
+  let row = 0;
+  const scale = Math.max(1e-12, ...A.flat().map(Math.abs));
+  for (let c = 0; c < n && row < A.length; c++) {
+    let best = row; for (let r = row + 1; r < A.length; r++) if (Math.abs(A[r][c]) > Math.abs(A[best][c])) best = r;
+    if (Math.abs(A[best][c]) < 1e-9 * scale) continue;
+    [A[row], A[best]] = [A[best], A[row]];
+    const p = A[row][c]; A[row] = A[row].map(x => x / p);
+    for (let r = 0; r < A.length; r++) if (r !== row && A[r][c]) { const k = A[r][c]; A[r] = A[r].map((x, i) => x - k * A[row][i]); }
+    piv.push(c); row++;
+  }
+  const free = []; for (let c = 0; c < n; c++) if (!piv.includes(c)) free.push(c);
+  return free.map(fc => { const v = new Array(n).fill(0); v[fc] = 1; piv.forEach((pc, r) => { v[pc] = -A[r][fc]; }); return v; });
+}
+
+/* ================= analyse du mécanisme ================= */
+function analyse(S) {
+  const N = S.solides.length, J = S.liaisons;
+  const warn = [];
+  const ok = J.map(j => j.a !== j.b && j.a >= 0 && j.b >= 0 && j.a < N && j.b < N);
+  J.forEach((j, i) => { if (!ok[i]) warn.push(`La liaison ${j.nom} relie un solide à lui-même : elle est ignorée.`); });
+  const names = varNames(S), D = J.map(dofs);
+  const col0 = []; let Ic = 0; J.forEach((j, i) => { col0.push(Ic); if (ok[i]) Ic += D[i].length; });
+  // arbre couvrant (BFS) pour chaque composante connexe
+  const adj = Array.from({ length: N }, () => []);
+  J.forEach((j, i) => { if (ok[i]) { adj[j.a].push([j.b, i]); adj[j.b].push([j.a, i]); } });
+  const par = new Array(N).fill(-2), parE = new Array(N).fill(-1); let comps = 0;
+  const tree = new Set();
+  for (let s = 0; s < N; s++) {
+    if (par[s] !== -2) continue; comps++; par[s] = -1; const q = [s];
+    while (q.length) { const x = q.shift(); for (const [y, e] of adj[x]) if (par[y] === -2) { par[y] = x; parE[y] = e; tree.add(e); q.push(y); } }
+  }
+  const nL = ok.filter(Boolean).length, gamma = nL - N + comps;
+  const up = x => { const p = []; while (par[x] >= 0) { p.push({ e: parE[x], from: x, to: par[x] }); x = par[x]; } return p; };
+  const cycles = [];
+  J.forEach((j, i) => {
+    if (!ok[i] || tree.has(i)) return;
+    const pb = up(j.b), pa = up(j.a);
+    while (pb.length && pa.length && pb[pb.length - 1].e === pa[pa.length - 1].e) { pb.pop(); pa.pop(); }
+    const ed = [{ e: i, s: 1 }], nodes = [j.a, j.b];
+    pb.forEach(t => { ed.push({ e: t.e, s: J[t.e].a === t.from ? 1 : -1 }); nodes.push(t.to); });
+    pa.slice().reverse().forEach(t => { ed.push({ e: t.e, s: J[t.e].a === t.to ? 1 : -1 }); nodes.push(t.from); });
+    cycles.push({ ed, nodes, P: [J[ed[0].e].x, J[ed[0].e].y, 0], pt: J[ed[0].e].nom });
+  });
+  // équations de fermeture : 6 lignes par cycle, écrites au point de la 1re liaison du cycle
+  const rows = [], rowInfo = [];
+  cycles.forEach((c, ci) => {
+    const R = Array.from({ length: 6 }, () => new Array(Ic).fill(0));
+    c.ed.forEach(({ e, s }) => {
+      const j = J[e], P = [j.x, j.y, 0], OP = [c.P[0] - P[0], c.P[1] - P[1], 0];
+      D[e].forEach((q, k) => {
+        const vO = add(q.v, cross(q.w, OP)), t = [...q.w, ...vO];
+        for (let r = 0; r < 6; r++) R[r][col0[e] + k] += s * t[r];
+      });
+    });
+    R.forEach((r, k) => { rows.push(r); rowInfo.push({ c: ci, k }); });
+  });
+  const vars = []; J.forEach((j, i) => { if (ok[i]) names[i].forEach(n => vars.push(n)); });
+  const res = { N, L: nL, comps, gamma, Ic, cycles, rows, rowInfo, vars, warn, names, col0, ok, D };
+  // spatial
+  const rs = rowSpace(rows);
+  res.s = { Ec: 6 * gamma, rc: rs.rank, m: Ic - rs.rank, h: 6 * gamma - rs.rank, dep: new Set(rs.dep), Ic };
+  res.s.modes = nullSpace(rows, Ic);
+  // plan : ωz, vx, vy
+  const PR = [2, 3, 4];
+  const prow = rows.filter((r, i) => PR.includes(rowInfo[i].k));
+  const pinfo = rowInfo.filter(x => PR.includes(x.k));
+  let Icp = 0; J.forEach((j, i) => { if (!ok[i]) return; Icp += rowSpace(D[i].map(q => [q.w[2], q.v[0], q.v[1]])).rank; });
+  const rp = rowSpace(prow);
+  const depP = new Set(rp.dep.map(i => pinfo[i].c * 6 + pinfo[i].k));
+  res.p = { Ec: 3 * gamma, rc: rp.rank, m: Icp - rp.rank, h: 3 * gamma - rp.rank, dep: depP, Ic: Icp };
+  res.horsPlan = J.filter((j, i) => ok[i] && D[i].some(q => Math.abs(q.w[0]) + Math.abs(q.w[1]) > 1e-9 || Math.abs(q.v[2]) > 1e-9)).map(j => j.nom);
+  return res;
+}
+function hm(S) { const r = analyse(S); return { m: r.s.m, h: r.s.h, mp: r.p.m, hp: r.p.h }; }
+
+/* ================= format ================= */
+function fmt(x, d = 3) {
+  if (!isFinite(x)) return '—';
+  let v = Math.round(x * 10 ** d) / 10 ** d; if (Object.is(v, -0) || Math.abs(v) < 10 ** -d / 2) v = 0;
+  return String(v).replace('-', '−').replace('.', ',');
+}
+const parseNum = s => { const v = parseFloat(String(s).replace(',', '.').replace('−', '-')); return isFinite(v) ? v : 0; };
+function linStr(coefs, names) {
+  let out = '';
+  coefs.forEach((c, i) => {
+    if (Math.abs(c) < 1e-9) return;
+    const a = Math.abs(c), sgn = c < 0 ? '−' : '+';
+    const t = Math.abs(a - 1) < 1e-9 ? names[i] : fmt(a) + '.' + names[i];
+    out += out ? ` ${sgn} ${t}` : (c < 0 ? '−' : '') + t;
+  });
+  return out || '0';
+}
+
+/* ================= état ================= */
+function blank() {
+  return { titre: '', solides: [{ nom: 'Bâti', c: '#231F20' }, { nom: 'Solide 1', c: PALETTE[0] }], liaisons: [], barres: [], batis: [], points: [], sim: {}, act: 1 };
+}
+let S = blank();
+const E = { tool: 'sel', lt: 'pivot', sel: null, grid: true, names: true, mode: '3d' };
+const V = { k: 3, cx: 0, cy: 0, W: 800, H: 600 };
+let hist = [];
+function snap() { hist.push(JSON.stringify(S)); if (hist.length > 80) hist.shift(); }
+function undo() { if (!hist.length) return toast('Rien à annuler.'); S = JSON.parse(hist.pop()); E.sel = null; update(); }
+function normalize(st) {
+  const s = Object.assign(blank(), st || {});
+  s.solides = (s.solides && s.solides.length ? s.solides : blank().solides).map((x, i) => ({ nom: String(x.nom ?? (i ? 'Solide ' + i : 'Bâti')), c: x.c || (i ? PALETTE[(i - 1) % PALETTE.length] : '#231F20') }));
+  s.liaisons = (s.liaisons || []).map((j, i) => ({ t: TYPES[j.t] ? j.t : 'pivot', a: +j.a || 0, b: +j.b || 0, x: +j.x || 0, y: +j.y || 0, perp: !!j.perp, ang: +j.ang || 0, pas: j.pas == null ? 5 : +j.pas, sens: j.sens === 'g' ? 'g' : 'd', ligne: j.ligne === 'plan' ? 'plan' : 'perp', r: +j.r || 0, nom: String(j.nom || 'L' + (i + 1)) }));
+  s.points = (s.points || []).map((p, i) => ({ nom: String(p.nom || 'P' + (i + 1)), s: Math.min(Math.max(0, +p.s || 0), s.solides.length - 1), x: +p.x || 0, y: +p.y || 0 }));
+  s.sim = (s.sim && typeof s.sim === 'object') ? s.sim : {};
+  s.barres = (s.barres || []).map(b => ({ s: +b.s || 0, x1: +b.x1 || 0, y1: +b.y1 || 0, x2: +b.x2 || 0, y2: +b.y2 || 0 }));
+  s.batis = (s.batis || []).map(b => ({ x: +b.x || 0, y: +b.y || 0, ang: +b.ang || 0 }));
+  s.act = Math.min(Math.max(0, +s.act || 0), s.solides.length - 1);
+  return s;
+}
+function load(st) { S = normalize(st); hist = []; E.sel = null; fit(); update(); }
+
+/* ================= symboles ================= */
+// coordonnées locales en px écran : u = axe (vers la droite), n = vers le haut (y écran inversé)
+function symbol(j, ca, cb, opt = {}) {
+  const W = 'stroke-width="2.2"', F = 'fill="#fff"';
+  const L = (x1, y1, x2, y2, c, w = 2.2) => c === 'none' ? '' : `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const Rc = (x, y, w, h, c, fill = '#fff') => c === 'none' ? '' : `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="${c}" ${W}/>`;
+  const C = (x, y, r, c, fill = '#fff') => c === 'none' ? '' : `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="${c}" ${W}/>`;
+  const Pt = (d, c, a) => c === 'none' ? '' : `<path d="${d}" ${a}/>`;
+  let g = '';
+  const t = j.t, p = j.perp;
+  switch (t) {
+    case 'pivot':
+      g = p ? C(0, 0, 8, ca) + C(0, 0, 3, cb, cb)
+            : Rc(-10, -7, 20, 14, ca) + L(-21, 0, 21, 0, cb) + L(-14, -5, -14, 5, cb) + L(14, -5, 14, 5, cb); break;
+    case 'pivglis':
+      g = p ? C(0, 0, 8, ca) + C(0, 0, 4, cb)
+            : Rc(-10, -7, 20, 14, ca) + L(-22, 0, 22, 0, cb); break;
+    case 'glissiere':
+      g = p ? Rc(-9, -9, 18, 18, ca) + Rc(-4, -4, 8, 8, cb, cb)
+            : Rc(-9, -6.5, 18, 13, ca) + L(-22, 0, 22, 0, cb); break;
+    case 'helico':
+      g = p ? C(0, 0, 9, ca) + Pt('M0 -4.5A4.5 4.5 0 1 1 -4.5 0', cb, `fill="none" stroke="${cb}" ${W}`) + C(0, 0, 1.6, cb, cb)
+            : Rc(-11, -8, 22, 16, ca) + L(-22, 0, 22, 0, cb) + L(-7, 6, -3, -6, cb, 1.6) + L(-1, 6, 3, -6, cb, 1.6) + L(5, 6, 9, -6, cb, 1.6); break;
+    case 'rotule':
+      g = Pt('M-6.5 -8.5A10.5 10.5 0 1 0 6.5 -8.5', ca, `fill="none" stroke="${ca}" ${W}`) + C(0, 0, 6, cb) + L(0, -6, 0, -16, cb); break;
+    case 'doigt':
+      g = Pt('M-6.5 -8.5A10.5 10.5 0 1 0 6.5 -8.5', ca, `fill="none" stroke="${ca}" ${W}`) + C(0, 0, 6, cb) + L(0, -6, 0, -16, cb) + L(-11, 0, -16, 0, ca) + L(-10, -3, -15, -3, ca, 1.4) + L(-6, 0, -17, 0, cb, 1.8); break;
+    case 'appui':
+      g = p ? Rc(-11, -11, 15, 15, ca) + Rc(-4, -4, 15, 15, cb, 'none')
+            : L(-2.5, -13, -2.5, 13, ca) + L(-2.5, 0, -12, 0, ca) + L(2.5, -13, 2.5, 13, cb) + L(2.5, 0, 12, 0, cb); break;
+    case 'annulaire':
+      g = p ? C(0, 0, 9.5, ca) + C(0, 0, 5, cb) + L(-2.5, 0, 2.5, 0, cb, 1.6) + L(0, -2.5, 0, 2.5, cb, 1.6)
+            : L(-16, -7, 16, -7, ca) + L(-16, 7, 16, 7, ca) + C(0, 0, 6, cb) + L(0, 7, 0, 15, ca); break;
+    case 'rectiligne':
+      if (p) g = Rc(-11, -11, 22, 22, ca) + L(-8, 0, 8, 0, cb, 3) + L(0, 0, 0, -14, cb);
+      else if (j.ligne === 'plan') g = L(-1.5, -14, -1.5, 14, ca) + L(-1.5, 0, -10, 0, ca) + Rc(1, -10, 7, 20, cb) + L(8, 0, 17, 0, cb);
+      else g = L(-1.5, -14, -1.5, 14, ca) + L(-1.5, 0, -10, 0, ca) + Pt('M0.5 0L11 -7L11 7Z', cb, `fill="#fff" stroke="${cb}" ${W} stroke-linejoin="round"`) + L(11, 0, 19, 0, cb); break;
+    case 'ponctuelle':
+      g = p ? Rc(-11, -11, 22, 22, ca) + C(0, 0, 5, cb) + C(0, 0, 1.4, cb, cb)
+            : L(-1.5, -14, -1.5, 14, ca) + L(-1.5, 0, -10, 0, ca) + C(5.5, 0, 5, cb) + L(10.5, 0, 18, 0, cb); break;
+    case 'encastrement':
+      g = Pt('M0 -8L-8 0L0 8Z', ca, `fill="${ca}"`) + Pt('M0 -8L8 0L0 8Z', cb, `fill="${cb}"`) + L(-14, 0, -8, 0, ca) + L(8, 0, 14, 0, cb); break;
+  }
+  const ang = -(+j.ang || 0) - (opt.rot || 0);
+  return `<g transform="translate(${opt.x || 0} ${opt.y || 0}) rotate(${fmtn(ang)}) scale(${opt.s || 1})">${g}</g>`;
+}
+const fmtn = v => Math.round(v * 100) / 100;
+function batiSym(x, y, ang, c = '#231F20', s = 1) {
+  let h = `<line x1="-15" y1="0" x2="15" y2="0" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/>`;
+  for (let i = -12; i <= 12; i += 6) h += `<line x1="${i}" y1="0" x2="${i - 5}" y2="7" stroke="${c}" stroke-width="1.5" stroke-linecap="round"/>`;
+  return `<g transform="translate(${fmtn(x)} ${fmtn(y)}) rotate(${fmtn(-ang)}) scale(${s})">${h}</g>`;
+}
+
+/* ================= rendu du schéma ================= */
+const toS = (x, y, v = V) => [v.W / 2 + (x - v.cx) * v.k, v.H / 2 - (y - v.cy) * v.k];
+const toW = (px, py) => [V.cx + (px - V.W / 2) / V.k, V.cy - (py - V.H / 2) / V.k];
+const col = i => (S.solides[i] || {}).c || '#999';
+function gridStep() { const st = [1, 2, 5, 10, 20, 50, 100]; return st.find(s => s * V.k >= 14) || 100; }
+function renderScene(v, o) {
+  let g = '';
+  if (o.grid) {
+    const st = gridStep(), [x0, y1] = [v.cx - v.W / 2 / v.k, v.cy + v.H / 2 / v.k], [x1, y0] = [v.cx + v.W / 2 / v.k, v.cy - v.H / 2 / v.k];
+    let lines = '';
+    for (let x = Math.ceil(x0 / st) * st; x <= x1; x += st) { const [px] = toS(x, 0, v); lines += `<line x1="${fmtn(px)}" y1="0" x2="${fmtn(px)}" y2="${v.H}" stroke="${Math.abs(x % (st * 5)) < 1e-9 ? '#dde4ee' : '#eef2f7'}"/>`; }
+    for (let y = Math.ceil(y0 / st) * st; y <= y1; y += st) { const [, py] = toS(0, y, v); lines += `<line x1="0" y1="${fmtn(py)}" x2="${v.W}" y2="${fmtn(py)}" stroke="${Math.abs(y % (st * 5)) < 1e-9 ? '#dde4ee' : '#eef2f7'}"/>`; }
+    const [ox, oy] = toS(0, 0, v);
+    g += `<g>${lines}</g><g stroke="#9fb3c8" stroke-width="1"><line x1="${fmtn(ox - 6)}" y1="${fmtn(oy)}" x2="${fmtn(ox + 6)}" y2="${fmtn(oy)}"/><line x1="${fmtn(ox)}" y1="${fmtn(oy - 6)}" x2="${fmtn(ox)}" y2="${fmtn(oy + 6)}"/></g>`;
+  }
+  // barres
+  const PZ = o.pose, tf = (si, x, y) => PZ ? WP(PZ[si], [x, y]) : [x, y];
+  if (o.under) g += o.under(v);
+  S.barres.forEach((b, i) => {
+    const [p1, q1] = toS(...tf(b.s, b.x1, b.y1), v), [p2, q2] = toS(...tf(b.s, b.x2, b.y2), v), sel = o.sel && o.sel.k === 'b' && o.sel.i === i;
+    if (sel) g += `<line x1="${fmtn(p1)}" y1="${fmtn(q1)}" x2="${fmtn(p2)}" y2="${fmtn(q2)}" stroke="#E5007D" stroke-opacity=".28" stroke-width="10" stroke-linecap="round"/>`;
+    g += `<line x1="${fmtn(p1)}" y1="${fmtn(q1)}" x2="${fmtn(p2)}" y2="${fmtn(q2)}" stroke="${col(b.s)}" stroke-width="${b.s === 0 ? 2.6 : 3}" stroke-linecap="round"/>`;
+  });
+  S.batis.forEach((b, i) => {
+    const [px, py] = toS(b.x, b.y, v);
+    if (o.sel && o.sel.k === 't' && o.sel.i === i) g += `<circle cx="${fmtn(px)}" cy="${fmtn(py)}" r="17" fill="#E5007D" fill-opacity=".14"/>`;
+    g += batiSym(px, py, b.ang, col(0), Math.max(1, Math.min(2.2, v.k * 0.35)));
+  });
+  const ss = Math.max(1, Math.min(2.2, v.k * 0.35));
+  S.liaisons.forEach((j, i) => {
+    const [px, py] = toS(j.x, j.y, v);
+    if (o.sel && o.sel.k === 'j' && o.sel.i === i) g += `<circle cx="${fmtn(px)}" cy="${fmtn(py)}" r="${fmtn(22 * ss)}" fill="#E5007D" fill-opacity=".14" stroke="#E5007D" stroke-dasharray="3 3"/>`;
+    if (PZ) {
+      const pa = PZ[j.a] || [0, 0, 0], pb = PZ[j.b] || [0, 0, 0], [ax, ay] = toS(...WP(pa, [j.x, j.y]), v), [bx, by] = toS(...WP(pb, [j.x, j.y]), v);
+      g += symbol(j, col(j.a), 'none', { x: fmtn(ax), y: fmtn(ay), s: fmtn(ss), rot: pa[0] / D2R }) + symbol(j, 'none', col(j.b), { x: fmtn(bx), y: fmtn(by), s: fmtn(ss), rot: pb[0] / D2R });
+      if (o.names) g += `<text x="${fmtn(bx + 15 * ss)}" y="${fmtn(by - 15 * ss)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="#5d6470" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(j.nom)}</text>`;
+      return;
+    }
+    g += symbol(j, col(j.a), col(j.b), { x: fmtn(px), y: fmtn(py), s: fmtn(ss) });
+    if (o.names) g += `<text x="${fmtn(px + 15 * ss)}" y="${fmtn(py - 15 * ss)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="#5d6470" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(j.nom)}</text>`;
+  });
+  if (o.preview) g += o.preview;
+  if (o.over) g += o.over(v);
+  // trièdre
+  if (o.triad !== false) {
+    const x0 = 26, y0 = v.H - 34;
+    g += `<g font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600"><line x1="${x0}" y1="${y0}" x2="${x0 + 30}" y2="${y0}" stroke="#231F20" stroke-width="1.6"/><path d="M${x0 + 34} ${y0}l-6 -3v6z" fill="#231F20"/><text x="${x0 + 37}" y="${y0 + 4}" fill="#231F20">x</text>`
+      + `<line x1="${x0}" y1="${y0}" x2="${x0}" y2="${y0 - 30}" stroke="#231F20" stroke-width="1.6"/><path d="M${x0} ${y0 - 34}l-3 6h6z" fill="#231F20"/><text x="${x0 - 4}" y="${y0 - 38}" fill="#231F20">y</text>`
+      + `<circle cx="${x0}" cy="${y0}" r="4.5" fill="#fff" stroke="#231F20" stroke-width="1.4"/><circle cx="${x0}" cy="${y0}" r="1.4" fill="#231F20"/><text x="${x0 - 16}" y="${y0 + 15}" fill="#231F20">z</text></g>`;
+  }
+  return g;
+}
+let preview = '';
+function draw() {
+  const svg = $('#cv'); if (!svg || $('#sec-schema').hidden) return;
+  V.W = svg.clientWidth || 800; V.H = svg.clientHeight || 600;
+  svg.setAttribute('viewBox', `0 0 ${V.W} ${V.H}`);
+  svg.innerHTML = renderScene(V, { grid: E.grid, names: E.names, sel: E.sel, preview });
+}
+function bbox() {
+  const P = [];
+  S.barres.forEach(b => P.push([b.x1, b.y1], [b.x2, b.y2])); S.liaisons.forEach(j => P.push([j.x, j.y])); S.batis.forEach(b => P.push([b.x, b.y]));
+  if (!P.length) return null;
+  const xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+  return { x0: Math.min(...xs), x1: Math.max(...xs), y0: Math.min(...ys), y1: Math.max(...ys) };
+}
+function fit() {
+  const svg = $('#cv'); V.W = svg.clientWidth || V.W; V.H = svg.clientHeight || V.H;
+  const b = bbox(); if (!b) { V.k = 3; V.cx = 40; V.cy = 20; return; }
+  V.cx = (b.x0 + b.x1) / 2; V.cy = (b.y0 + b.y1) / 2;
+  V.k = Math.max(0.3, Math.min(12, Math.min((V.W - 140) / Math.max(20, b.x1 - b.x0), (V.H - 140) / Math.max(20, b.y1 - b.y0))));
+}
+function exportSVG(scale = 1) {
+  const b = bbox() || { x0: 0, x1: 100, y0: 0, y1: 60 };
+  const k = 4, pad = 40, v = { k, cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, W: Math.round((b.x1 - b.x0) * k + 2 * pad + 40), H: Math.round((b.y1 - b.y0) * k + 2 * pad + 40) };
+  const t = S.titre ? `<text x="12" y="20" font-family="Poppins, sans-serif" font-size="14" font-weight="600" fill="#2C7FBF">${esc(S.titre)}</text>` : '';
+  v.H += S.titre ? 20 : 0; v.cy += S.titre ? 10 / k : 0;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${v.W * scale}" height="${v.H * scale}" viewBox="0 0 ${v.W} ${v.H}"><rect width="100%" height="100%" fill="#fff"/>${t}${renderScene(v, { grid: false, names: E.names, triad: true })}</svg>`;
+}
+
+/* ================= interactions ================= */
+const TOOLS = [
+  ['sel', 'Sélection', '<path d="M5 3l12 8-5.5 1.2L15 19l-2.4 1.1-3.3-6.8L5 17z" fill="currentColor"/>', 'Cliquez pour sélectionner, glissez pour déplacer. Glisser le fond déplace la vue, la molette zoome.'],
+  ['barre', 'Barre', '<circle cx="5" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="19" cy="6" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7 16.3 17 7.7" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>', 'Glissez d\'un point à un autre pour dessiner une barre du solide actif.'],
+  ['bati', 'Bâti', '<path d="M3 12h18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6 12l-3 5M11 12l-3 5M16 12l-3 5M21 12l-3 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>', 'Cliquez pour poser un symbole de bâti (orientation réglable ensuite).'],
+  ['gomme', 'Gomme', '<path d="M4 16l8-9 8 7-6 6H8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 11l7 6" stroke="currentColor" stroke-width="2"/>', 'Cliquez sur un élément pour l\'effacer.']
+];
+function renderTools() {
+  $('#tools-main').innerHTML = TOOLS.map(([k, n, ic]) => `<button type="button" class="tbtn" data-tool="${k}" aria-pressed="${E.tool === k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>${n}</button>`).join('');
+  $('#tools-lia').innerHTML = Object.keys(TYPES).map(t => {
+    const j = { t, perp: ['pivot', 'pivglis', 'helico'].includes(t) ? false : false, ang: 0, ligne: 'perp' };
+    const vb = t === 'rotule' || t === 'doigt' ? '-26 -19 52 38' : '-26 -17 52 34';
+    return `<button type="button" class="tbtn" data-lt="${t}" aria-pressed="${E.tool === 'lia' && E.lt === t}" title="${esc(TYPES[t].nom)} : ${esc(TYPES[t].ex)}"><svg viewBox="${vb}" aria-hidden="true">${symbol(j, '#2C7FBF', '#E5007D')}</svg>${esc(TYPES[t].nom)}</button>`;
+  }).join('');
+  const tip = E.tool === 'lia' ? `Cliquez pour poser une liaison ${TYPES[E.lt].nom.toLowerCase()} entre « ${S.solides[defA()]?.nom} » et le solide actif « ${S.solides[defB()]?.nom} ».` : (TOOLS.find(x => x[0] === E.tool) || [])[3];
+  $('#cv-tip').textContent = tip || '';
+}
+function defB() { return S.act > 0 ? S.act : Math.min(1, S.solides.length - 1); }
+function defA() { return S.act > 0 ? (E.lastA != null && E.lastA !== S.act && E.lastA < S.solides.length ? E.lastA : 0) : 0; }
+$('#tools-main').addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (!b) return; E.tool = b.dataset.tool; renderTools(); });
+$('#tools-lia').addEventListener('click', e => { const b = e.target.closest('[data-lt]'); if (!b) return; E.tool = 'lia'; E.lt = b.dataset.lt; renderTools(); });
+
+function evPt(e) { const r = $('#cv').getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+function snapPt(px, py, excl) {
+  // accroche aux liaisons, extrémités de barres, bâtis (8 px), sinon grille
+  let best = null, bd = 9;
+  const tryP = (x, y) => { const [sx, sy] = toS(x, y); const d = Math.hypot(sx - px, sy - py); if (d < bd) { bd = d; best = [x, y]; } };
+  S.liaisons.forEach((j, i) => { if (!(excl && excl.k === 'j' && excl.i === i)) tryP(j.x, j.y); });
+  S.barres.forEach((b, i) => { if (excl && excl.k === 'b' && excl.i === i) return; tryP(b.x1, b.y1); tryP(b.x2, b.y2); });
+  if (best) return best;
+  const [x, y] = toW(px, py);
+  if (!E.grid) return [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
+  const st = Math.max(1, gridStep() / 2);
+  return [Math.round(x / st) * st, Math.round(y / st) * st];
+}
+function hit(px, py) {
+  let best = null, bd = 14 * Math.max(1, Math.min(2.2, V.k * 0.3));
+  S.liaisons.forEach((j, i) => { const [x, y] = toS(j.x, j.y); const d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = { k: 'j', i }; } });
+  if (best) return best;
+  S.batis.forEach((b, i) => { const [x, y] = toS(b.x, b.y); const d = Math.hypot(x - px, y - py); if (d < 14 && d < bd) { bd = d; best = { k: 't', i }; } });
+  if (best) return best;
+  bd = 7;
+  S.barres.forEach((b, i) => {
+    const [x1, y1] = toS(b.x1, b.y1), [x2, y2] = toS(b.x2, b.y2), dx = x2 - x1, dy = y2 - y1, L2 = dx * dx + dy * dy || 1;
+    const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / L2)), d = Math.hypot(px - x1 - t * dx, py - y1 - t * dy);
+    if (d < bd) { bd = d; best = { k: 'b', i, t }; }
+  });
+  return best;
+}
+let drag = null;
+const cv = $('#cv');
+cv.addEventListener('pointerdown', e => {
+  if (e.button === 1 || e.button === 2) { drag = { pan: true, p: evPt(e), c: [V.cx, V.cy] }; cv.setPointerCapture(e.pointerId); e.preventDefault(); return; }
+  const [px, py] = evPt(e);
+  if (E.tool === 'sel') {
+    const h = hit(px, py);
+    if (!h) { E.sel = null; drag = { pan: true, p: [px, py], c: [V.cx, V.cy] }; update({ quiet: true }); }
+    else {
+      E.sel = { k: h.k, i: h.i };
+      drag = { item: h, p0: [px, py], start: JSON.stringify(S), moved: false };
+      if (h.k === 'b') { const b = S.barres[h.i]; drag.end = h.t < 0.2 ? 1 : h.t > 0.8 ? 2 : 0; drag.orig = { ...b }; }
+      if (h.k === 'j') { const j = S.liaisons[h.i]; drag.orig = { x: j.x, y: j.y }; drag.att = []; S.barres.forEach((b, bi) => { if (Math.hypot(b.x1 - j.x, b.y1 - j.y) < 1e-6) drag.att.push([bi, 1]); if (Math.hypot(b.x2 - j.x, b.y2 - j.y) < 1e-6) drag.att.push([bi, 2]); }); }
+      if (h.k === 't') { const t = S.batis[h.i]; drag.orig = { x: t.x, y: t.y }; }
+      update({ quiet: true, props: true });
+    }
+  } else if (E.tool === 'barre') {
+    const p = snapPt(px, py); drag = { barre: true, a: p, b: p };
+  } else if (E.tool === 'bati') {
+    const p = snapPt(px, py); snap(); S.batis.push({ x: p[0], y: p[1] - 0, ang: 0 }); E.sel = { k: 't', i: S.batis.length - 1 }; update({ props: true });
+  } else if (E.tool === 'lia') {
+    const p = snapPt(px, py); snap();
+    const n = nextName();
+    const perpDef = ['pivot', 'pivglis', 'helico'].includes(E.lt);
+    S.liaisons.push({ t: E.lt, a: defA(), b: defB(), x: p[0], y: p[1], perp: perpDef, ang: ['appui', 'rectiligne', 'ponctuelle'].includes(E.lt) ? 90 : 0, pas: 5, sens: 'd', ligne: 'perp', nom: n });
+    E.sel = { k: 'j', i: S.liaisons.length - 1 }; update({ props: true });
+  } else if (E.tool === 'gomme') {
+    const h = hit(px, py); if (h) { snap(); removeItem(h); update({ props: true }); }
+  }
+  cv.setPointerCapture(e.pointerId);
+});
+cv.addEventListener('pointermove', e => {
+  const [px, py] = evPt(e), [wx, wy] = toW(px, py);
+  $('#cv-coord').textContent = `x ${fmt(wx, 1)}  y ${fmt(wy, 1)} mm`;
+  if (!drag) return;
+  if (drag.pan) { V.cx = drag.c[0] - (px - drag.p[0]) / V.k; V.cy = drag.c[1] + (py - drag.p[1]) / V.k; draw(); return; }
+  if (drag.barre) {
+    drag.b = snapPt(px, py);
+    const [x1, y1] = toS(...drag.a), [x2, y2] = toS(...drag.b);
+    preview = `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col(S.act)}" stroke-width="3" stroke-linecap="round" stroke-dasharray="6 4"/>`;
+    draw(); return;
+  }
+  if (drag.item) {
+    if (!drag.moved && Math.hypot(px - drag.p0[0], py - drag.p0[1]) < 4) return;
+    if (!drag.moved) { hist.push(drag.start); drag.moved = true; }
+    const h = drag.item;
+    if (h.k === 'j') {
+      const p = snapPt(px, py, h), j = S.liaisons[h.i]; j.x = p[0]; j.y = p[1];
+      drag.att.forEach(([bi, e2]) => { const b = S.barres[bi]; b['x' + e2] = p[0]; b['y' + e2] = p[1]; });
+    } else if (h.k === 't') { const p = snapPt(px, py, h); Object.assign(S.batis[h.i], { x: p[0], y: p[1] }); }
+    else if (h.k === 'b') {
+      const b = S.barres[h.i], o = drag.orig;
+      if (drag.end) { const p = snapPt(px, py, h); b['x' + drag.end] = p[0]; b['y' + drag.end] = p[1]; }
+      else { const st = E.grid ? Math.max(1, gridStep() / 2) : 0.1; const dx = Math.round((px - drag.p0[0]) / V.k / st) * st, dy = -Math.round((py - drag.p0[1]) / V.k / st) * st; Object.assign(b, { x1: o.x1 + dx, y1: o.y1 + dy, x2: o.x2 + dx, y2: o.y2 + dy }); }
+    }
+    draw();
+  }
+});
+function endDrag() {
+  if (!drag) return;
+  if (drag.barre) {
+    preview = '';
+    if (Math.hypot(drag.a[0] - drag.b[0], drag.a[1] - drag.b[1]) > 1e-6) { snap(); S.barres.push({ s: S.act, x1: drag.a[0], y1: drag.a[1], x2: drag.b[0], y2: drag.b[1] }); E.sel = { k: 'b', i: S.barres.length - 1 }; }
+    drag = null; update({ props: true }); return;
+  }
+  const m = drag.item && drag.moved; drag = null;
+  if (m) update({ props: true }); else draw();
+}
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('wheel', e => {
+  e.preventDefault();
+  const [px, py] = evPt(e), [wx, wy] = toW(px, py);
+  V.k = Math.max(0.2, Math.min(40, V.k * Math.exp(-e.deltaY * 0.0015)));
+  V.cx = wx - (px - V.W / 2) / V.k; V.cy = wy + (py - V.H / 2) / V.k; draw();
+}, { passive: false });
+function nextName() { let i = 1; const s = new Set(S.liaisons.map(j => j.nom)); while (s.has('L' + i)) i++; return 'L' + i; }
+function removeItem(h) {
+  if (h.k === 'j') S.liaisons.splice(h.i, 1); else if (h.k === 'b') S.barres.splice(h.i, 1); else if (h.k === 't') S.batis.splice(h.i, 1);
+  E.sel = null;
+}
+document.addEventListener('keydown', e => {
+  if (e.target.closest('input, select, textarea')) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
+  if ($('#sec-schema').hidden) return;
+  if ((e.key === 'Delete' || e.key === 'Backspace') && E.sel) { e.preventDefault(); snap(); removeItem(E.sel); update({ props: true }); }
+  if (e.key === 'Escape') { E.sel = null; E.tool = 'sel'; renderTools(); update({ props: true }); }
+});
+$('#cv-fit').addEventListener('click', () => { fit(); draw(); });
+$('#cv-undo').addEventListener('click', undo);
+$('#cv-grid').addEventListener('change', e => { E.grid = e.target.checked; draw(); });
+$('#cv-names').addEventListener('change', e => { E.names = e.target.checked; draw(); });
+
+/* ================= panneaux ================= */
+function renderSolids() {
+  $('#sols').innerHTML = S.solides.map((s, i) => `<div class="sol" data-i="${i}" aria-current="${S.act === i}"><span class="num">${i}</span><input type="color" value="${esc(s.c)}" data-c="${i}" title="Couleur"><input class="in" value="${esc(s.nom)}" data-n="${i}" autocomplete="off">${i ? `<button type="button" class="x" data-del="${i}" title="Supprimer ce solide, ses barres et ses liaisons">×</button>` : ''}</div>`).join('');
+}
+$('#sols').addEventListener('click', e => {
+  const d = e.target.closest('[data-del]');
+  if (d) {
+    const i = +d.dataset.del;
+    if (!d.classList.contains('armed')) { d.classList.add('armed'); d.title = 'Cliquez à nouveau pour confirmer'; setTimeout(() => d.classList.remove('armed'), 3000); return; }
+    snap();
+    S.solides.splice(i, 1);
+    S.barres = S.barres.filter(b => b.s !== i).map(b => ({ ...b, s: b.s > i ? b.s - 1 : b.s }));
+    S.liaisons = S.liaisons.filter(j => j.a !== i && j.b !== i).map(j => ({ ...j, a: j.a > i ? j.a - 1 : j.a, b: j.b > i ? j.b - 1 : j.b }));
+    if (S.act >= S.solides.length) S.act = S.solides.length - 1;
+    E.sel = null; update({ props: true }); return;
+  }
+  const r = e.target.closest('.sol'); if (!r || e.target.matches('input')) { if (r && e.target.matches('input.in')) { if (S.act !== +r.dataset.i) { E.lastA = S.act; S.act = +r.dataset.i; markAct(); } } return; }
+  const i = +r.dataset.i; if (S.act !== i) { E.lastA = S.act; S.act = i; } markAct();
+});
+function markAct() { $$('#sols .sol').forEach(x => x.setAttribute('aria-current', String(+x.dataset.i === S.act))); renderTools(); }
+$('#sols').addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.c != null) { S.solides[+t.dataset.c].c = t.value; draw(); save(); renderGraphIfVisible(); }
+  if (t.dataset.n != null) { S.solides[+t.dataset.n].nom = t.value; save(); renderProps(); }
+});
+$('#sols').addEventListener('change', e => { if (e.target.dataset.c != null || e.target.dataset.n != null) update({ quiet: true, props: true }); });
+$('#sol-add').addEventListener('click', () => {
+  snap(); const i = S.solides.length;
+  const used = new Set(S.solides.map(s => s.c.toLowerCase()));
+  const c = PALETTE.find(p => !used.has(p.toLowerCase())) || PALETTE[(i - 1) % PALETTE.length];
+  S.solides.push({ nom: 'Solide ' + i, c }); E.lastA = S.act; S.act = i; update({ props: true });
+});
+$('#titre').addEventListener('input', e => { S.titre = e.target.value; save(); });
+
+const solOpts = v => S.solides.map((s, i) => `<option value="${i}" ${i === v ? 'selected' : ''}>${i} · ${esc(s.nom)}</option>`).join('');
+function renderProps() {
+  const b = $('#props-b'), h = $('#props-h'), del = $('#props-del'), sel = E.sel;
+  del.hidden = !sel;
+  if (!sel) {
+    h.textContent = 'Sélection';
+    b.innerHTML = `<p class="sub">Aucun élément sélectionné. Choisissez une liaison dans la palette et cliquez sur le dessin, ou utilisez l'outil Barre pour dessiner le solide actif.</p>`;
+    return;
+  }
+  if (sel.k === 'j') {
+    const j = S.liaisons[sel.i]; if (!j) return; const T = TYPES[j.t];
+    h.textContent = 'Liaison ' + j.nom;
+    const planAx = j.t !== 'rotule' && j.t !== 'encastrement';
+    b.innerHTML = `<div class="prop">
+      <label for="p-nom">Nom</label><input class="in" id="p-nom" data-p="nom" value="${esc(j.nom)}">
+      <label for="p-t">Type</label><select class="in" id="p-t" data-p="t">${Object.keys(TYPES).map(t => `<option value="${t}" ${t === j.t ? 'selected' : ''}>${esc(TYPES[t].nom)}</option>`).join('')}</select>
+      <label for="p-a">Solide a</label><select class="in" id="p-a" data-p="a">${solOpts(j.a)}</select>
+      <label for="p-b">Solide b</label><select class="in" id="p-b" data-p="b">${solOpts(j.b)}</select>
+      <span class="l">Centre (mm)</span><span class="xy"><input class="in" data-p="x" value="${fmt(j.x, 2)}" aria-label="x"><input class="in" data-p="y" value="${fmt(j.y, 2)}" aria-label="y"></span>
+      ${planAx ? `<span class="l">${esc(T.dir)}</span><span class="seg" role="radiogroup" data-seg="perp"><button type="button" role="radio" data-v="0" aria-checked="${!j.perp}">dans le plan</button><button type="button" role="radio" data-v="1" aria-checked="${j.perp}">selon z</button></span>` : ''}
+      <label for="p-ang">${!planAx ? esc(T.dir) + ' (°)' : j.perp ? (j.t === 'rectiligne' ? 'Ligne de contact (°)' : 'Orientation du symbole (°)') : 'Angle avec x (°)'}</label><input class="in" id="p-ang" data-p="ang" value="${fmt(j.ang, 2)}">
+      ${j.t === 'rectiligne' && !j.perp ? `<span class="l">Ligne de contact</span><span class="seg" role="radiogroup" data-seg="ligne"><button type="button" role="radio" data-v="perp" aria-checked="${j.ligne !== 'plan'}">selon z</button><button type="button" role="radio" data-v="plan" aria-checked="${j.ligne === 'plan'}">dans le plan</button></span>` : ''}
+      ${(j.t === 'ponctuelle' || (j.t === 'rectiligne' && j.ligne !== 'plan')) && !j.perp ? `<label for="p-r">Rayon côté b (mm)</label><input class="in" id="p-r" data-p="r" value="${fmt(j.r || 0, 3)}" title="Rayon de courbure de la surface du solide b au contact (galet, came circulaire) ; 0 pour une pointe. Sert à la simulation.">` : ''}
+      ${j.t === 'helico' ? `<label for="p-pas">Pas (mm/tour)</label><input class="in" id="p-pas" data-p="pas" value="${fmt(j.pas, 3)}"><span class="l">Hélice</span><span class="seg" role="radiogroup" data-seg="sens"><button type="button" role="radio" data-v="d" aria-checked="${j.sens !== 'g'}">à droite</button><button type="button" role="radio" data-v="g" aria-checked="${j.sens === 'g'}">à gauche</button></span>` : ''}
+    </div>
+    <div><div class="sub" style="margin-bottom:4px">Torseur cinématique {V<sub>${j.b}/${j.a}</sub>} en ${esc(j.nom)}, base (x, y, z) :</div>${torsHTML(j, sel.i)}</div>
+    <p class="sub">${T.ddl} degré${T.ddl > 1 ? 's' : ''} de liberté · ex. : ${esc(T.ex)}.</p>
+    ${j.a === j.b ? '<p class="note ko">Les solides a et b doivent être différents.</p>' : ''}`;
+  } else if (sel.k === 'b') {
+    const br = S.barres[sel.i]; if (!br) return;
+    h.textContent = 'Barre';
+    b.innerHTML = `<div class="prop">
+      <label for="p-s">Solide</label><select class="in" id="p-s" data-p="s">${solOpts(br.s)}</select>
+      <span class="l">Origine (mm)</span><span class="xy"><input class="in" data-p="x1" value="${fmt(br.x1, 2)}" aria-label="x1"><input class="in" data-p="y1" value="${fmt(br.y1, 2)}" aria-label="y1"></span>
+      <span class="l">Extrémité (mm)</span><span class="xy"><input class="in" data-p="x2" value="${fmt(br.x2, 2)}" aria-label="x2"><input class="in" data-p="y2" value="${fmt(br.y2, 2)}" aria-label="y2"></span>
+      <span class="l">Longueur</span><span>${fmt(Math.hypot(br.x2 - br.x1, br.y2 - br.y1), 2)} mm</span></div>`;
+  } else if (sel.k === 't') {
+    const t = S.batis[sel.i]; if (!t) return;
+    h.textContent = 'Symbole de bâti';
+    b.innerHTML = `<div class="prop">
+      <span class="l">Position (mm)</span><span class="xy"><input class="in" data-p="x" value="${fmt(t.x, 2)}" aria-label="x"><input class="in" data-p="y" value="${fmt(t.y, 2)}" aria-label="y"></span>
+      <label for="p-ang">Angle (°)</label><input class="in" id="p-ang" data-p="ang" value="${fmt(t.ang, 2)}"></div>
+      <div class="btns"><button type="button" class="btn ghost sq" data-rot="90">↻ 90°</button><button type="button" class="btn ghost sq" data-rot="180">180°</button></div>`;
+  }
+}
+function torsHTML(j, i) {
+  const names = varNames(S)[i], D = dofs(j), comp = [0, 1, 2, 3, 4, 5].map(r => linStr(D.map(q => [...q.w, ...q.v][r]), names));
+  const cell = s => `<span class="${s === '0' ? 'z' : 'u'}">${subH(s)}</span>`;
+  return `<span class="tors"><span class="br"></span><span class="g">${[0, 1, 2].map(r => cell(comp[r]) + cell(comp[r + 3])).join('')}</span><span class="br r"></span><span class="pt">${esc(j.nom)}</span></span>`;
+}
+function curItem() { const s = E.sel; if (!s) return null; return s.k === 'j' ? S.liaisons[s.i] : s.k === 'b' ? S.barres[s.i] : S.batis[s.i]; }
+$('#props-b').addEventListener('change', e => {
+  const t = e.target, p = t.dataset.p, it = curItem(); if (!p || !it) return;
+  snap();
+  if (p === 'nom') it.nom = t.value.trim() || it.nom;
+  else if (p === 't') { it.t = t.value; if (['pivot', 'pivglis', 'helico', 'glissiere'].includes(it.t) === false && it.t !== 'encastrement' && it.t !== 'rotule') { /* garde l'orientation */ } }
+  else if (['a', 'b', 's'].includes(p)) it[p] = +t.value;
+  else it[p] = parseNum(t.value);
+  update({ props: true });
+});
+$('#props-b').addEventListener('click', e => {
+  const sb = e.target.closest('[data-seg] button'), it = curItem();
+  if (sb && it) { snap(); const k = sb.parentElement.dataset.seg; it[k] = k === 'perp' ? sb.dataset.v === '1' : sb.dataset.v; update({ props: true }); return; }
+  const r = e.target.closest('[data-rot]'); if (r && it) { snap(); it.ang = ((+it.ang || 0) + +r.dataset.rot) % 360; update({ props: true }); }
+});
+$('#props-del').addEventListener('click', () => { if (!E.sel) return; snap(); removeItem(E.sel); update({ props: true }); });
+
+/* ================= graphe et analyse ================= */
+function graphSVG(W, H, r) {
+  const N = S.solides.length, R = Math.max(40, Math.min(W, H) / 2 - 48), cx = W / 2, cy = H / 2;
+  const P = S.solides.map((s, i) => N === 1 ? [cx, cy] : [cx + R * Math.cos(-Math.PI / 2 + 2 * Math.PI * i / N), cy + R * Math.sin(-Math.PI / 2 + 2 * Math.PI * i / N)]);
+  const groups = {}; S.liaisons.forEach((j, i) => { const k = Math.min(j.a, j.b) + '-' + Math.max(j.a, j.b); (groups[k] = groups[k] || []).push(i); });
+  let edges = '', labels = '';
+  Object.values(groups).forEach(list => list.forEach((ji, n) => {
+    const j = S.liaisons[ji]; if (j.a === j.b || !P[j.a] || !P[j.b]) return;
+    const lo = Math.min(j.a, j.b), hi = Math.max(j.a, j.b), [x1, y1] = P[lo], [x2, y2] = P[hi];
+    const off = (n - (list.length - 1) / 2) * 34, mx = (x1 + x2) / 2, my = (y1 + y2) / 2, dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1;
+    const qx = mx - dy / L * off * 2, qy = my + dx / L * off * 2, lx = mx - dy / L * off, ly = my + dx / L * off;
+    const inTree = r && r.cycles.length && !r.cycles.some(c => c.ed[0].e === ji);
+    edges += `<path d="M${fmtn(x1)} ${fmtn(y1)}Q${fmtn(qx)} ${fmtn(qy)} ${fmtn(x2)} ${fmtn(y2)}" fill="none" stroke="${inTree || !r ? '#5d6470' : '#E5007D'}" stroke-width="2" ${inTree || !r || !r.cycles.length ? '' : 'stroke-dasharray="6 4"'}/>`;
+    const txt = j.nom + ' · ' + TYPES[j.t].nom + (TYPES[j.t].dir === 'Axe' || TYPES[j.t].dir === 'Direction' || TYPES[j.t].dir === 'Normale' ? ' ' + axLabel(j) : '');
+    labels += `<g font-family="IBM Plex Sans, sans-serif" font-size="12"><rect x="${fmtn(lx - txt.length * 3.3 - 5)}" y="${fmtn(ly - 9)}" width="${fmtn(txt.length * 6.6 + 10)}" height="18" rx="9" fill="#fff" stroke="#cfd8e3"/><text x="${fmtn(lx)}" y="${fmtn(ly + 4)}" text-anchor="middle" fill="#231F20">${esc(txt)}</text></g>`;
+  }));
+  const nodes = S.solides.map((s, i) => `<g font-family="Poppins, sans-serif"><circle cx="${fmtn(P[i][0])}" cy="${fmtn(P[i][1])}" r="22" fill="#fff" stroke="${esc(s.c)}" stroke-width="4"/><text x="${fmtn(P[i][0])}" y="${fmtn(P[i][1] + 6)}" text-anchor="middle" font-size="17" font-weight="700" fill="${esc(s.c)}">${i}</text><text x="${fmtn(P[i][0])}" y="${fmtn(P[i][1] + (P[i][1] < cy - 1 ? -30 : 40))}" text-anchor="middle" font-size="12.5" font-weight="500" fill="#231F20">${esc(s.nom)}</text></g>`).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${edges}${labels}${nodes}</svg>`;
+}
+function axLabel(j) {
+  if (j.perp) return '(z)';
+  const a = ((+j.ang % 180) + 180) % 180;
+  if (Math.abs(a) < 1e-9) return '(x)'; if (Math.abs(a - 90) < 1e-9) return '(y)';
+  return '(' + fmt(j.ang, 1) + '°)';
+}
+let lastR = null;
+function renderAnalyse() {
+  const r = lastR = analyse(S), M = E.mode === 'plan' ? r.p : r.s;
+  $$('#an-mode button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === E.mode)));
+  $('#an-kpi').innerHTML = [
+    ['N', r.N, 'solides (bâti compris)'], ['L', r.L, 'liaisons'], ['γ', r.gamma, 'cycles indépendants'],
+    ['I<sub>c</sub>', M.Ic, 'mobilités des liaisons'], ['E<sub>c</sub>', M.Ec, 'équations'], ['r<sub>c</sub>', M.rc, 'rang'],
+    ['m', M.m, 'mobilité', 1], ['h', M.h, 'hyperstatisme', 1]
+  ].map(([k, v, l, hl]) => `<div class="${hl ? 'hl' : ''}"><b>${k} = ${v}</b><span>${l}</span></div>`).join('');
+  const ch = M.h === 0 ? '<span class="chip ok">Isostatique</span>' : `<span class="chip warn">Hyperstatique d'ordre ${M.h}</span>`;
+  $('#an-chip').innerHTML = (r.L ? ch + ' ' : '') + `<span class="chip">${E.mode === 'plan' ? 'Modèle plan' : 'Modèle spatial'}</span>`;
+  let note = r.warn.map(w => `<p class="note ko">${esc(w)}</p>`).join('');
+  if (!r.L) note += '<p class="note warn">Aucune liaison : dessinez le mécanisme dans l\'onglet Schéma.</p>';
+  if (r.comps > 1) note += `<p class="note warn">Le graphe a ${r.comps} parties non reliées : un solide n'est relié à rien, ou le mécanisme est en plusieurs morceaux.</p>`;
+  if (E.mode === 'plan' && r.horsPlan.length) note += `<p class="note warn">Modèle plan : les mobilités hors du plan (x, y) des liaisons ${esc(r.horsPlan.join(', '))} ne sont pas prises en compte.</p>`;
+  if (M.m === 0 && r.L) note += '<p class="note warn">m = 0 : le mécanisme est immobile (structure).</p>';
+  $('#an-note').innerHTML = note;
+  // graphe
+  const gEl = $('#graph'), W = gEl.clientWidth || 520, H = Math.max(380, Math.min(560, W * 0.75)); gEl.style.minHeight = H + 'px';
+  gEl.innerHTML = graphSVG(W, H, r);
+  // tableau des liaisons
+  $('#an-lt').innerHTML = `<thead><tr><th>Liaison</th><th>Symbole</th><th>Solides</th><th>Orientation</th><th>Inconnues cinématiques</th></tr></thead><tbody>${S.liaisons.map((j, i) => `<tr><td><b>${esc(j.nom)}</b> ${esc(TYPES[j.t].nom)}</td><td class="symcell"><svg viewBox="-26 -19 52 38">${symbol(j, col(j.a), col(j.b))}</svg></td><td class="tc">${j.b}/${j.a}</td><td class="tc">${['rotule', 'encastrement'].includes(j.t) ? '—' : axLabel(j)}</td><td style="font-family:var(--font-mono);font-size:12.5px">${subH(r.names[i].join(', ') || '—')}</td></tr>`).join('') || '<tr><td colspan="5">Aucune liaison.</td></tr>'}</tbody>`;
+  // calcul
+  const md = E.mode === 'plan';
+  $('#an-calc').innerHTML = `<div class="formula">γ = L − N + ${r.comps > 1 ? r.comps : 1} = ${r.L} − ${r.N} + ${r.comps} = ${r.gamma}<br>I<sub>c</sub> = ${M.Ic} ${md ? '(mobilités dans le plan)' : ''} ; E<sub>c</sub> = ${md ? 3 : 6}γ = ${M.Ec} ; r<sub>c</sub> = ${M.rc}<br><span class="r">m = I<sub>c</sub> − r<sub>c</sub> = ${M.Ic} − ${M.rc} = ${M.m}</span><br><span class="r">h = E<sub>c</sub> − r<sub>c</sub> = ${M.Ec} − ${M.rc} = ${M.h}</span></div>
+    <p class="sub">Autre modèle : ${md ? `spatial, m = ${r.s.m}, h = ${r.s.h}` : `plan, m = ${r.p.m}, h = ${r.p.h}`}. Approche statique équivalente : h = N<sub>s</sub> − r<sub>s</sub> avec N<sub>s</sub> = ${md ? 3 : 6}L − I<sub>c</sub> = ${(md ? 3 : 6) * r.L - M.Ic} inconnues statiques et r<sub>s</sub> = ${md ? 3 : 6}(N − 1) − m = ${(md ? 3 : 6) * (r.N - 1) - M.m}.</p>
+    ${modesHTML(r, md)}`;
+  // équations
+  const keys = md ? [2, 3, 4] : [0, 1, 2, 3, 4, 5], KN = ['ω<sub>x</sub>', 'ω<sub>y</sub>', 'ω<sub>z</sub>', 'v<sub>x</sub>', 'v<sub>y</sub>', 'v<sub>z</sub>'];
+  $('#an-eqs').innerHTML = r.cycles.length ? r.cycles.map((c, ci) => {
+    const path = c.nodes.join(' → ');
+    const ls = keys.map(k => {
+      const ri = ci * 6 + k, red = M.dep.has(ri);
+      return `<div class="ln ${red ? 'red' : ''}"><b>${KN[k]}</b><span>${subH(linStr(r.rows[ri], r.vars))} = 0</span>${red ? '<span class="chip warn">redondante</span>' : ''}</div>`;
+    }).join('');
+    return `<div><p class="sub" style="margin-bottom:4px"><b>Cycle ${ci + 1}</b> : ${esc(path)} — {V<sub>${c.nodes[1]}/${c.nodes[0]}</sub>} + … = {0}, écrit au centre de ${esc(c.pt)} (${fmt(c.P[0], 1)} ; ${fmt(c.P[1], 1)}).</p><div class="eqs-cyc">${ls}</div></div>`;
+  }).join('') + `<p class="sub">Une équation « redondante » est combinaison des précédentes : elle ne fait intervenir aucune mobilité nouvelle et traduit une condition géométrique de montage. Il y en a h = ${M.h}.</p>` : '<p class="sub">Aucun cycle : chaîne ouverte, chaque liaison est indépendante (h = 0, m = I<sub>c</sub>).</p>';
+  // suggestions
+  $('#an-sugg').innerHTML = suggHTML(r, md);
+  renderStatus(r);
+}
+function modesHTML(r, md) {
+  if (md || !r.s.modes.length) return '';
+  const lines = r.s.modes.map((v, i) => { const mx = Math.max(...v.map(Math.abs)) || 1; return `<li><code>${subH(linMode(v.map(x => x / mx), r.vars))}</code></li>`; });
+  return `<details><summary class="sub" style="cursor:pointer">Détail des ${r.s.m} mobilité${r.s.m > 1 ? 's' : ''} (base du noyau)</summary><ol class="sub" style="margin:6px 0 0;padding-left:20px">${lines.join('')}</ol><p class="sub">Chaque ligne donne un mouvement possible : valeurs relatives des inconnues cinématiques. Une mobilité qui ne fait tourner qu'une pièce sur elle-même (bielle entre deux rotules…) est une mobilité interne.</p></details>`;
+}
+function linMode(v, names) { return v.map((x, i) => Math.abs(x) < 1e-9 ? null : names[i] + ' = ' + fmt(x)).filter(Boolean).join(' ; ') || '—'; }
+function suggHTML(r, md) {
+  const M = md ? r.p : r.s; if (!r.L) return '<p class="sub">—</p>';
+  if (M.h === 0) return '<p class="note ok">Le mécanisme est isostatique dans ce modèle : aucun remplacement nécessaire.</p>';
+  const out = [];
+  S.liaisons.forEach((j, i) => {
+    Object.keys(TYPES).forEach(t => {
+      if (t === j.t || TYPES[t].ddl <= TYPES[j.t].ddl) return;
+      const s2 = JSON.parse(JSON.stringify(S)); s2.liaisons[i].t = t;
+      const variants = t === 'rectiligne' ? [{}, { ligne: 'plan' }] : [{}];
+      variants.forEach(vv => {
+        Object.assign(s2.liaisons[i], vv);
+        const a = analyse(s2), A = md ? a.p : a.s;
+        if (A.h < M.h && A.m === M.m) out.push({ i, t, vv, h: A.h, d: TYPES[t].ddl - TYPES[j.t].ddl });
+      });
+    });
+  });
+  out.sort((a, b) => a.h - b.h || a.d - b.d);
+  if (!out.length) return `<p class="sub">Aucun remplacement d'une seule liaison ne diminue h sans ajouter de mobilité. Il faut en modifier plusieurs (h = ${M.h}).</p>`;
+  return `<div class="sugg">${out.slice(0, 8).map(o => `<button type="button" data-sg="${o.i}|${o.t}|${o.vv.ligne || ''}">Remplacer <b>${esc(S.liaisons[o.i].nom)}</b> (${esc(TYPES[S.liaisons[o.i].t].nom.toLowerCase())}) par une <b>${esc(TYPES[o.t].nom.toLowerCase())}</b>${o.vv.ligne === 'plan' ? ' (ligne dans le plan)' : ''} → h = ${o.h}, m inchangé</button>`).join('')}</div><p class="sub">Cliquez pour appliquer (Ctrl+Z pour revenir).</p>`;
+}
+$('#an-sugg').addEventListener('click', e => {
+  const b = e.target.closest('[data-sg]'); if (!b) return;
+  const [i, t, l] = b.dataset.sg.split('|'); snap(); S.liaisons[+i].t = t; if (l) S.liaisons[+i].ligne = l; update(); toast('Liaison ' + S.liaisons[+i].nom + ' remplacée.');
+});
+$('#an-mode').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; E.mode = b.dataset.v; renderAnalyse(); });
+function renderGraphIfVisible() { if (!$('#sec-analyse').hidden) renderAnalyse(); }
+function renderStatus(r) {
+  r = r || analyse(S);
+  $('#st-s').textContent = `${S.solides.length} solide${S.solides.length > 1 ? 's' : ''}`;
+  $('#st-l').textContent = `${S.liaisons.length} liaison${S.liaisons.length > 1 ? 's' : ''} · γ = ${r.gamma}`;
+  $('#st-h').textContent = `spatial : m = ${r.s.m}, h = ${r.s.h} · plan : m = ${r.p.m}, h = ${r.p.h}`;
+  $('#st-m').textContent = S.titre || '';
+  const bh = $('#badge-h'), M = E.mode === 'plan' ? r.p : r.s; bh.hidden = !(r.L && M.h > 0); bh.textContent = 'h=' + M.h;
+}
+
+/* ================= tableau de référence ================= */
+function refTable() {
+  const tors = (rows, cols) => `<span class="tors"><span class="br"></span><span class="g">${rows.map(r => `<span class="${r[cols[0]] === '0' ? 'z' : 'u'}">${r[cols[0]]}</span><span class="${r[cols[1]] === '0' ? 'z' : 'u'}">${r[cols[1]]}</span>`).join('')}</span><span class="br r"></span></span>`;
+  $('#ref-lt').innerHTML = `<thead><tr><th>Liaison</th><th>ddl</th><th>Axe dans le plan</th><th>Axe vers l'observateur</th><th>{V<sub>2/1</sub>}</th><th>{T<sub>1→2</sub>}</th><th>Exemples</th></tr></thead><tbody>${Object.keys(TYPES).map(t => {
+    const T = TYPES[t], R = TORS[t];
+    const s1 = symbol({ t, perp: false, ang: 0, ligne: 'perp' }, '#2C7FBF', '#E5007D'), s2 = symbol({ t, perp: true, ang: 0, ligne: 'perp' }, '#2C7FBF', '#E5007D');
+    const rot = R.slice(0, 3).filter(r => r[0] !== '0').length, tr = R.slice(0, 3).filter(r => r[1] !== '0').length;
+    return `<tr><td><b>${esc(T.nom)}</b>${TORS_NOTE[t] ? `<div class="sub">${esc(TORS_NOTE[t])}</div>` : ''}</td><td class="tc">${T.ddl}<div class="sub">${rot} R, ${tr} T</div></td><td class="symcell"><svg viewBox="-26 -19 52 38">${s1}</svg></td><td class="symcell">${['rotule', 'doigt', 'encastrement'].includes(t) ? '<span class="sub">idem</span>' : `<svg viewBox="-26 -19 52 38">${s2}</svg>`}</td><td>${tors(R.slice(0, 3), [0, 1])}</td><td>${tors(R.slice(3), [0, 1])}</td><td class="sub">${esc(T.ex)}</td></tr>`;
+  }).join('')}</tbody>`;
+  $('#home-lt').innerHTML = Object.keys(TYPES).map(t => `<tr><td>${esc(TYPES[t].nom)}</td><td>${esc(TYPES[t].dir)}</td><td>${TYPES[t].ddl}</td></tr>`).join('');
+}
+
+/* ================= simulation (mécanisme plan) ================= */
+// pose d'un solide : [θ, tx, ty] par rapport à la position dessinée ; bâti fixe
+const WP = (ps, p) => { const c = Math.cos(ps[0]), s = Math.sin(ps[0]); return [c * p[0] - s * p[1] + ps[1], s * p[0] + c * p[1] + ps[2]]; };
+const RP = (ps, u) => { const c = Math.cos(ps[0]), s = Math.sin(ps[0]); return [c * u[0] - s * u[1], s * u[0] + c * u[1]]; };
+function planarKind(j) { // comportement de la liaison dans le plan (x, y)
+  const p = j.perp, r = (+j.ang || 0) * D2R, d = [Math.cos(r), Math.sin(r)], n = [-d[1], d[0]];
+  switch (j.t) {
+    case 'pivot': return p ? { k: 'pin' } : { k: 'fix' };
+    case 'pivglis': return p ? { k: 'pin' } : { k: 'slide', u: d };
+    case 'glissiere': return p ? { k: 'fix' } : { k: 'slide', u: d };
+    case 'helico': return p ? { k: 'pin' } : { k: 'slide', u: d };
+    case 'rotule': case 'doigt': return { k: 'pin' };
+    case 'appui': return p ? { k: 'free' } : { k: 'slide', u: n };
+    case 'annulaire': return p ? { k: 'pin' } : { k: 'pinslide', u: d };
+    case 'rectiligne': return p ? { k: 'free' } : j.ligne === 'plan' ? { k: 'slide', u: n } : { k: 'contact', d, r: +j.r || 0 };
+    case 'ponctuelle': return p ? { k: 'free' } : { k: 'contact', d, r: +j.r || 0 };
+    default: return { k: 'fix' };
+  }
+}
+const KIND_TXT = { pin: 'rotation autour de z', slide: 'translation dans le plan', pinslide: 'rotation + translation', contact: 'contact (2 mobilités planes)', fix: 'aucune mobilité plane', free: 'libre dans le plan' };
+const motorType = j => { const k = planarKind(j).k; return k === 'pin' ? 'rot' : (k === 'slide' || k === 'pinslide') ? 'tr' : (k === 'contact' ? null : null); };
+function jointCoord(j, P) { // coordonnée relative d'une liaison (° ou mm) pour les poses P
+  const K = planarKind(j), pa = P[j.a], pb = P[j.b];
+  if (K.k === 'pin') return (pb[0] - pa[0]) / D2R;
+  if (K.k === 'slide' || K.k === 'pinslide') { const u = RP(pa, K.u), A = WP(pa, [j.x, j.y]), B = WP(pb, [j.x, j.y]); return u[0] * (B[0] - A[0]) + u[1] * (B[1] - A[1]); }
+  return null;
+}
+function residual(S, X, mot, q) {
+  const N = S.solides.length, P = [[0, 0, 0]];
+  for (let i = 1; i < N; i++) P.push([X[3 * i - 3], X[3 * i - 2], X[3 * i - 1]]);
+  const f = [];
+  S.liaisons.forEach((j, ji) => {
+    if (j.a === j.b || !P[j.a] || !P[j.b]) return;
+    const K = planarKind(j), pa = P[j.a], pb = P[j.b], P0 = [j.x, j.y];
+    const A = WP(pa, P0), B = WP(pb, P0), dx = B[0] - A[0], dy = B[1] - A[1];
+    if (K.k === 'pin' || K.k === 'fix') { f.push(dx, dy); if (K.k === 'fix') f.push((pb[0] - pa[0]) * 50); }
+    else if (K.k === 'slide' || K.k === 'pinslide') { const u = RP(pa, K.u); f.push(u[0] * dy - u[1] * dx); if (K.k === 'slide') f.push((pb[0] - pa[0]) * 50); }
+    else if (K.k === 'contact') { const dd = RP(pa, K.d), Q = WP(pb, [P0[0] + K.r * K.d[0], P0[1] + K.r * K.d[1]]); f.push(dd[0] * (Q[0] - A[0]) + dd[1] * (Q[1] - A[1]) - K.r); }
+    if (ji === mot) { const c = jointCoord(j, P); f.push(((c - q) * (motorType(j) === 'rot' ? D2R * 50 : 1))); }
+  });
+  return { f, P };
+}
+function solveLin(A, b) { // Gauss, pivot partiel
+  const n = b.length, M = A.map((r, i) => [...r, b[i]]);
+  for (let c = 0; c < n; c++) {
+    let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+    if (Math.abs(M[p][c]) < 1e-14) return null; [M[c], M[p]] = [M[p], M[c]];
+    for (let r = c + 1; r < n; r++) { const k = M[r][c] / M[c][c]; if (k) for (let i = c; i <= n; i++) M[r][i] -= k * M[c][i]; }
+  }
+  const x = new Array(n).fill(0);
+  for (let r = n - 1; r >= 0; r--) { let s = M[r][n]; for (let i = r + 1; i < n; i++) s -= M[r][i] * x[i]; x[r] = s / M[r][r]; }
+  return x;
+}
+function lmSolve(S, X0, mot, q) { // Levenberg-Marquardt : les mobilités non pilotées bougent le moins possible
+  let X = X0.slice(), n = X.length, lam = 1e-4, R = residual(S, X, mot, q), err = Math.hypot(...R.f);
+  for (let it = 0; it < 60 && err > 1e-9; it++) {
+    const m = R.f.length, J = Array.from({ length: m }, () => new Array(n).fill(0));
+    for (let k = 0; k < n; k++) { const h = 1e-7, X2 = X.slice(); X2[k] += h; const f2 = residual(S, X2, mot, q).f; for (let r = 0; r < m; r++) J[r][k] = (f2[r] - R.f[r]) / h; }
+    const JtJ = Array.from({ length: n }, (_, a) => Array.from({ length: n }, (_, b) => { let s = 0; for (let r = 0; r < m; r++) s += J[r][a] * J[r][b]; return s; }));
+    const g = Array.from({ length: n }, (_, a) => { let s = 0; for (let r = 0; r < m; r++) s -= J[r][a] * R.f[r]; return s; });
+    let improved = false;
+    for (let t = 0; t < 8; t++) {
+      const A = JtJ.map((r, a) => r.map((x, b) => a === b ? x + lam * (1 + x) : x)), dx = solveLin(A, g);
+      if (dx) { const X2 = X.map((x, k) => x + dx[k]), R2 = residual(S, X2, mot, q), e2 = Math.hypot(...R2.f); if (e2 < err) { X = X2; R = R2; err = e2; lam = Math.max(1e-9, lam / 4); improved = true; break; } }
+      lam *= 8;
+    }
+    if (!improved) break;
+  }
+  return { X, err, P: R.P };
+}
+const SIM = { frames: [], qs: [], k: 0, play: false, dir: 1, fail: null, addPt: false, msg: '' };
+function simDefaults() {
+  const s = S.sim || (S.sim = {});
+  let mi = S.liaisons.findIndex(j => j.nom === s.motor && motorType(j));
+  if (mi < 0) mi = S.liaisons.findIndex(j => (j.a === 0 || j.b === 0) && motorType(j) === 'rot');
+  if (mi < 0) mi = S.liaisons.findIndex(j => motorType(j));
+  s.motor = mi >= 0 ? S.liaisons[mi].nom : '';
+  const rot = mi >= 0 && motorType(S.liaisons[mi]) === 'rot';
+  if (s.min == null || s.forRot !== rot) { s.min = rot ? 0 : -20; s.max = rot ? 360 : 20; s.forRot = rot; }
+  if (!s.n) s.n = 121;
+  if (!s.speed) s.speed = 1;
+  if (!Array.isArray(S.points)) S.points = [];
+  return mi;
+}
+function simCompute() {
+  SIM.frames = []; SIM.qs = []; SIM.fail = null; SIM.msg = '';
+  const mi = simDefaults();
+  if (mi < 0) { SIM.msg = S.liaisons.length ? 'Aucune liaison ne peut servir de moteur dans le plan : il faut une liaison qui tourne autour de z (pivot d\'axe z…) ou qui translate dans le plan (glissière…).' : 'Dessinez d\'abord un mécanisme dans l\'onglet Schéma.'; return; }
+  const s = S.sim, N = S.solides.length, n = Math.max(2, Math.min(721, Math.round(s.n))), lo = Math.min(s.min, s.max), hi = Math.max(s.min, s.max);
+  const qs = []; for (let i = 0; i < n; i++) qs.push(lo + (hi - lo) * i / (n - 1));
+  const X0 = new Array(3 * (N - 1)).fill(0), out = new Array(n).fill(null);
+  const r0 = lmSolve(S, X0, mi, 0);
+  if (r0.err > 1e-4) { SIM.msg = 'Le schéma dessiné ne vérifie pas toutes les liaisons dans le plan (pièces mal assemblées) : vérifiez la position des liaisons et des barres.'; return; }
+  // continuation à partir de la position dessinée (q = 0), vers le haut puis vers le bas
+  const march = (qList, idx) => {
+    let X = r0.X, qPrev = 0;
+    for (let t = 0; t < qList.length; t++) {
+      const q = qList[t]; let ok = false, Xs = X;
+      for (const sub of [1, 2, 4, 8, 16]) {
+        let Xt = X, good = true;
+        for (let k = 1; k <= sub; k++) { const r = lmSolve(S, Xt, mi, qPrev + (q - qPrev) * k / sub); if (r.err > 1e-5) { good = false; break; } Xt = r.X; }
+        if (good) { ok = true; Xs = Xt; break; }
+      }
+      if (!ok) return { stop: q };
+      X = Xs; qPrev = q; out[idx[t]] = residual(S, X, -1, 0).P;
+    }
+    return null;
+  };
+  const up = [], upI = [], dn = [], dnI = [];
+  qs.forEach((q, i) => { if (q >= 0) { up.push(q); upI.push(i); } else { dn.unshift(q); dnI.unshift(i); } });
+  const f1 = march(up, upI), f2 = march(dn, dnI);
+  // garder la plage continue autour de q = 0
+  let i0 = qs.findIndex(q => q >= 0); if (i0 < 0) i0 = n - 1;
+  let a = i0, b = i0; while (a - 1 >= 0 && out[a - 1]) a--; while (b + 1 < n && out[b + 1]) b++;
+  if (!out[i0]) { SIM.msg = 'Le mécanisme ne peut pas bouger avec ce moteur (blocage ou position de départ hors de la plage).'; return; }
+  SIM.frames = out.slice(a, b + 1); SIM.qs = qs.slice(a, b + 1);
+  if (f1 || f2) SIM.fail = 'Blocage (position limite ou point mort) pour ' + [f2 && f2.stop, f1 && f1.stop].filter(x => x != null).map(x => fmt(x, 1)).join(' et ') + (s.forRot ? ' °' : ' mm') + ' : la plage est limitée à ' + fmt(SIM.qs[0], 1) + ' … ' + fmt(SIM.qs[SIM.qs.length - 1], 1) + '.';
+  SIM.k = Math.max(0, Math.min(SIM.frames.length - 1, SIM.qs.findIndex(q => q >= 0)));
+  if (SIM.frames.length < 2) { SIM.fail = null; SIM.msg = 'Le mécanisme ne peut pas bouger dans le plan avec ce moteur : choisissez une autre liaison motrice ou vérifiez les liaisons (onglet Graphe et analyse, modèle plan).'; }
+}
+const PTCOL = ['#E5007D', '#2BAAE2', '#E8541A', '#73C832', '#8E3FB0', '#B8A600'];
+function simOutputs() { // grandeurs disponibles pour les courbes
+  const o = [];
+  S.liaisons.forEach(j => { const t = motorType(j); if (t) o.push({ id: 'j:' + j.nom, lab: (t === 'rot' ? 'θ ' : 'λ ') + j.nom + ' (' + j.b + '/' + j.a + ')', u: t === 'rot' ? '°' : 'mm', f: P => jointCoord(j, P) }); });
+  S.points.forEach(p => { o.push({ id: 'px:' + p.nom, lab: 'x de ' + p.nom, u: 'mm', f: P => WP(P[p.s] || [0, 0, 0], [p.x, p.y])[0] }); o.push({ id: 'py:' + p.nom, lab: 'y de ' + p.nom, u: 'mm', f: P => WP(P[p.s] || [0, 0, 0], [p.x, p.y])[1] }); });
+  return o;
+}
+function simDraw() {
+  const svg = $('#sim-cv'); if (!svg || $('#sec-simu').hidden) return;
+  const v = SV; v.W = svg.clientWidth || 800; v.H = svg.clientHeight || 500;
+  svg.setAttribute('viewBox', `0 0 ${v.W} ${v.H}`);
+  const P = SIM.frames[SIM.k] || null;
+  const over = vv => {
+    let g = '';
+    if (P) S.points.forEach((p, i) => {
+      const c = PTCOL[i % PTCOL.length];
+      if (S.sim.traj !== false) { const pts = SIM.frames.map(F => toS(...WP(F[p.s] || [0, 0, 0], [p.x, p.y]), vv)); g += `<polyline points="${pts.map(q => fmtn(q[0]) + ',' + fmtn(q[1])).join(' ')}" fill="none" stroke="${c}" stroke-width="1.6" stroke-dasharray="5 3" opacity=".9"/>`; }
+      const [x, y] = toS(...WP(P[p.s] || [0, 0, 0], [p.x, p.y]), vv);
+      g += `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="4.5" fill="${c}" stroke="#fff" stroke-width="1.5"/><text x="${fmtn(x + 7)}" y="${fmtn(y + 14)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(p.nom)}</text>`;
+    });
+    return g;
+  };
+  svg.innerHTML = renderScene(v, { grid: true, names: E.names, pose: P || undefined, over });
+  const s = S.sim, mi = S.liaisons.findIndex(j => j.nom === s.motor);
+  $('#sim-read').textContent = SIM.frames.length ? `${s.forRot ? 'θ' : 'λ'} ${s.motor} = ${fmt(SIM.qs[SIM.k], 1)} ${s.forRot ? '°' : 'mm'}  ·  position ${SIM.k + 1} / ${SIM.frames.length}` : '';
+  const sl = $('#sim-k'); sl.max = Math.max(0, SIM.frames.length - 1); if (+sl.value !== SIM.k) sl.value = SIM.k;
+  simChart();
+}
+const SV = { k: 3, cx: 0, cy: 0, W: 800, H: 500 };
+function simFit() {
+  const svg = $('#sim-cv'); SV.W = svg.clientWidth || SV.W; SV.H = svg.clientHeight || SV.H;
+  const xs = [], ys = [];
+  const push = (s, x, y) => SIM.frames.forEach(F => { const q = WP(F[s] || [0, 0, 0], [x, y]); xs.push(q[0]); ys.push(q[1]); });
+  if (SIM.frames.length) { S.barres.forEach(b => { push(b.s, b.x1, b.y1); push(b.s, b.x2, b.y2); }); S.liaisons.forEach(j => push(j.b, j.x, j.y)); }
+  else { S.barres.forEach(b => { xs.push(b.x1, b.x2); ys.push(b.y1, b.y2); }); S.liaisons.forEach(j => { xs.push(j.x); ys.push(j.y); }); }
+  S.batis.forEach(b => { xs.push(b.x); ys.push(b.y); });
+  if (!xs.length) { SV.k = 3; SV.cx = 40; SV.cy = 20; return; }
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  SV.k = Math.max(0.3, Math.min(12, Math.min((SV.W - 120) / Math.max(20, x1 - x0), (SV.H - 190) / Math.max(20, y1 - y0)))); SV.cx = (x0 + x1) / 2; SV.cy = (y0 + y1) / 2 + 30 / SV.k;
+}
+function simChart() {
+  const el = $('#sim-chart'); if (!el) return;
+  const outs = simOutputs(), s = S.sim;
+  const sel = $('#sim-out');
+  const byN = n => S.liaisons.find(j => j.nom === n), other = outs.filter(o => o.id !== 'j:' + s.motor);
+  const pref = other.find(o => o.id.startsWith('j:') && motorType(byN(o.id.slice(2))) === 'tr' && (byN(o.id.slice(2)).a === 0 || byN(o.id.slice(2)).b === 0))
+    || other.find(o => o.id.startsWith('j:') && (byN(o.id.slice(2)).a === 0 || byN(o.id.slice(2)).b === 0)) || other.find(o => o.id.startsWith('py:')) || other[0] || outs[0] || {};
+  const want = s.out && outs.find(o => o.id === s.out) ? s.out : pref.id;
+  s.out = want;
+  const opts = outs.map(o => `<option value="${esc(o.id)}" ${o.id === want ? 'selected' : ''}>${esc(o.lab)}</option>`).join('');
+  if (sel.dataset.sig !== opts) { sel.innerHTML = opts; sel.dataset.sig = opts; }
+  const W = el.clientWidth || 600, H = el.clientHeight || 260, O = outs.find(o => o.id === want);
+  if (!O || SIM.frames.length < 2) { el.innerHTML = `<svg viewBox="0 0 ${W} ${H}"><text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="13" fill="#5d6470" font-family="IBM Plex Sans, sans-serif">${SIM.frames.length < 2 ? 'Pas de mouvement à tracer.' : 'Ajoutez un point tracé ou une 2e liaison mobile.'}</text></svg>`; return; }
+  let ys = SIM.frames.map(O.f); const xs = SIM.qs;
+  const der = $('#sim-der').checked;
+  if (der) ys = ys.map((y, i) => { const a = Math.max(0, i - 1), b = Math.min(ys.length - 1, i + 1); return (ys[b] - ys[a]) / (xs[b] - xs[a]); });
+  const L = 58, R = 16, T = 14, B = 34, x0 = xs[0], x1 = xs[xs.length - 1];
+  let y0 = Math.min(...ys), y1 = Math.max(...ys); if (y1 - y0 < 1e-9) { y0 -= 1; y1 += 1; } const pad = (y1 - y0) * 0.08; y0 -= pad; y1 += pad;
+  const X = x => L + (x - x0) / (x1 - x0 || 1) * (W - L - R), Y = y => T + (y1 - y) / (y1 - y0) * (H - T - B);
+  const ticks = (a, b, n) => { const st = 10 ** Math.floor(Math.log10((b - a) / n)), m = [1, 2, 5, 10].find(k => (b - a) / (k * st) <= n) * st; const t = []; for (let v = Math.ceil(a / m) * m; v <= b + 1e-9; v += m) t.push(+v.toFixed(10)); return t; };
+  let g = '';
+  ticks(y0, y1, 6).forEach(t => { g += `<line x1="${L}" x2="${W - R}" y1="${fmtn(Y(t))}" y2="${fmtn(Y(t))}" stroke="#e3e9f1"/><text x="${L - 6}" y="${fmtn(Y(t) + 4)}" text-anchor="end">${fmt(t, 3)}</text>`; });
+  ticks(x0, x1, W < 520 ? 5 : 9).forEach(t => { g += `<line y1="${T}" y2="${H - B}" x1="${fmtn(X(t))}" x2="${fmtn(X(t))}" stroke="#eef2f7"/><text x="${fmtn(X(t))}" y="${H - B + 16}" text-anchor="middle">${fmt(t, 3)}</text>`; });
+  if (y0 < 0 && y1 > 0) g += `<line x1="${L}" x2="${W - R}" y1="${fmtn(Y(0))}" y2="${fmtn(Y(0))}" stroke="#9fb3c8"/>`;
+  g += `<polyline points="${xs.map((x, i) => fmtn(X(x)) + ',' + fmtn(Y(ys[i]))).join(' ')}" fill="none" stroke="#2C7FBF" stroke-width="2.2"/>`;
+  const cx = X(xs[SIM.k]), cy = Y(ys[SIM.k]);
+  g += `<line x1="${fmtn(cx)}" x2="${fmtn(cx)}" y1="${T}" y2="${H - B}" stroke="#E5007D" stroke-dasharray="4 3"/><circle cx="${fmtn(cx)}" cy="${fmtn(cy)}" r="4.5" fill="#E5007D"/>`;
+  const mU = s.forRot ? '°' : 'mm', yl = der ? `d(${O.lab})/d(${s.forRot ? 'θ' : 'λ'} ${s.motor}) en ${O.u}/${mU}` : `${O.lab} (${O.u})`;
+  g += `<text x="${W - R}" y="${H - 4}" text-anchor="end" fill="#5d6470">${esc((s.forRot ? 'θ ' : 'λ ') + s.motor + ' (' + mU + ')')}</text><text x="${L + 4}" y="${T + 12}" font-weight="600" fill="#2C7FBF">${esc(yl)} = ${fmt(ys[SIM.k], 3)}</text>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" font-family="IBM Plex Sans, sans-serif" font-size="11.5" fill="#231F20">${g}</svg>`;
+}
+function simPanel() {
+  simDefaults();
+  const s = S.sim, mot = S.liaisons.map((j, i) => motorType(j) ? `<option value="${esc(j.nom)}" ${j.nom === s.motor ? 'selected' : ''}>${esc(j.nom)} · ${esc(TYPES[j.t].nom)} ${j.b}/${j.a} (${motorType(j) === 'rot' ? 'rotation' : 'translation'})</option>` : '').join('');
+  $('#sim-motor').innerHTML = mot || '<option value="">aucune</option>';
+  $('#sim-min').value = fmt(s.min, 2); $('#sim-max').value = fmt(s.max, 2); $('#sim-n').value = s.n;
+  $$('.sim-u').forEach(x => x.textContent = s.forRot ? '°' : 'mm');
+  $('#sim-traj').checked = s.traj !== false;
+  $$('#sim-speed button').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.v === s.speed)));
+  $('#sim-pts').innerHTML = S.points.map((p, i) => `<div class="sol"><span class="num" style="color:${PTCOL[i % PTCOL.length]}">●</span><input class="in" value="${esc(p.nom)}" data-pn="${i}" autocomplete="off"><select class="in" data-ps="${i}" style="flex:0 1 auto;width:auto;min-height:26px;padding:1px 4px;font-size:12.5px">${solOpts(p.s)}</select><button type="button" class="x" data-pdel="${i}" title="Supprimer ce point">×</button></div>`).join('') || '<p class="sub">Aucun point tracé.</p>';
+  $('#sim-addpt').setAttribute('aria-pressed', String(SIM.addPt));
+  const mi = S.liaisons.findIndex(j => j.nom === s.motor);
+  $('#sim-msg').innerHTML = (SIM.msg ? `<p class="note warn">${esc(SIM.msg)}</p>` : '') + (SIM.fail ? `<p class="note warn">${esc(SIM.fail)}</p>` : '');
+  $('#sim-kinds').innerHTML = S.liaisons.map(j => `<tr><td><b>${esc(j.nom)}</b> ${esc(TYPES[j.t].nom)}</td><td>${esc(KIND_TXT[planarKind(j).k])}</td></tr>`).join('');
+}
+function simRefresh(refit) { simCompute(); simPanel(); if (refit) simFit(); simDraw(); }
+let simT = 0, simLast = 0;
+function simTick(ts) {
+  if (!SIM.play) return;
+  if (!simLast) simLast = ts;
+  const dt = ts - simLast, per = 45 / S.sim.speed;
+  if (dt >= per && SIM.frames.length > 1) {
+    simLast = ts; const n = SIM.frames.length, loop = S.sim.forRot && Math.abs(SIM.qs[n - 1] - SIM.qs[0] - 360) < 1e-6;
+    if (loop) SIM.k = (SIM.k + 1) % (n - 1);
+    else { SIM.k += SIM.dir; if (SIM.k >= n - 1) { SIM.k = n - 1; SIM.dir = -1; } if (SIM.k <= 0) { SIM.k = 0; SIM.dir = 1; } }
+    simDraw();
+  }
+  simT = requestAnimationFrame(simTick);
+}
+function simPlay(on) { SIM.play = on; $('#sim-play').textContent = on ? '❚❚ Pause' : '▶ Lecture'; if (on) { simLast = 0; simT = requestAnimationFrame(simTick); } else cancelAnimationFrame(simT); }
+$('#sim-play').addEventListener('click', () => simPlay(!SIM.play));
+$('#sim-k').addEventListener('input', e => { simPlay(false); SIM.k = +e.target.value; simDraw(); });
+$('#sim-motor').addEventListener('change', e => { S.sim.motor = e.target.value; S.sim.min = null; save(); simRefresh(true); });
+['min', 'max', 'n'].forEach(k => $('#sim-' + k).addEventListener('change', e => { S.sim[k] = parseNum(e.target.value); save(); simRefresh(true); }));
+$('#sim-speed').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; S.sim.speed = +b.dataset.v; simPanel(); save(); });
+$('#sim-traj').addEventListener('change', e => { S.sim.traj = e.target.checked; save(); simDraw(); });
+$('#sim-out').addEventListener('change', e => { S.sim.out = e.target.value; save(); simChart(); });
+$('#sim-der').addEventListener('change', simChart);
+$('#sim-fit').addEventListener('click', () => { simFit(); simDraw(); });
+$('#sim-addpt').addEventListener('click', () => { SIM.addPt = !SIM.addPt; simPanel(); $('#sim-tip').textContent = SIM.addPt ? 'Cliquez sur une barre ou une liaison : le point suivra le solide correspondant.' : TIP_SIM; });
+$('#sim-pts').addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.pn != null) { S.points[+t.dataset.pn].nom = t.value.trim() || S.points[+t.dataset.pn].nom; }
+  if (t.dataset.ps != null) { const p = S.points[+t.dataset.ps], P = SIM.frames[SIM.k], w = P ? WP(P[p.s], [p.x, p.y]) : [p.x, p.y], ns = +t.value, ps = P ? P[ns] : [0, 0, 0], c = Math.cos(-ps[0]), sn = Math.sin(-ps[0]), dx = w[0] - ps[1], dy = w[1] - ps[2]; p.s = ns; p.x = c * dx - sn * dy; p.y = sn * dx + c * dy; }
+  save(); simPanel(); simDraw();
+});
+$('#sim-pts').addEventListener('click', e => { const d = e.target.closest('[data-pdel]'); if (!d) return; S.points.splice(+d.dataset.pdel, 1); save(); simPanel(); simDraw(); });
+const TIP_SIM = 'Lecture : ▶. Le curseur choisit la position. Glisser le fond : déplacer la vue ; molette : zoom.';
+(() => {
+  const sv = $('#sim-cv'); let pan = null;
+  const ept = e => { const r = sv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const toWs = (px, py) => [SV.cx + (px - SV.W / 2) / SV.k, SV.cy - (py - SV.H / 2) / SV.k];
+  sv.addEventListener('pointerdown', e => {
+    const [px, py] = ept(e);
+    if (SIM.addPt && SIM.frames.length) {
+      const P = SIM.frames[SIM.k]; let best = null, bd = 14;
+      S.liaisons.forEach(j => { const w = WP(P[j.b], [j.x, j.y]), q = toS(...w, SV), d = Math.hypot(q[0] - px, q[1] - py); if (d < bd) { bd = d; best = { s: j.b, x: j.x, y: j.y }; } });
+      S.barres.forEach(b => {
+        [[b.x1, b.y1], [b.x2, b.y2]].forEach(pt => { const q = toS(...WP(P[b.s], pt), SV), d = Math.hypot(q[0] - px, q[1] - py); if (d < bd) { bd = d; best = { s: b.s, x: pt[0], y: pt[1] }; } });
+        if (best) return;
+        const A = toS(...WP(P[b.s], [b.x1, b.y1]), SV), B = toS(...WP(P[b.s], [b.x2, b.y2]), SV), dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((px - A[0]) * dx + (py - A[1]) * dy) / L2));
+        if (Math.hypot(px - A[0] - t * dx, py - A[1] - t * dy) < 8 && bd >= 8) { bd = 8; best = { s: b.s, x: b.x1 + t * (b.x2 - b.x1), y: b.y1 + t * (b.y2 - b.y1) }; }
+      });
+      if (!best || best.s === 0) { toast(best ? 'Ce point est sur le bâti : il ne bouge pas.' : 'Cliquez sur une barre ou une liaison d\'un solide mobile.'); return; }
+      let i = 1; const used = new Set(S.points.map(p => p.nom)); while (used.has('P' + i)) i++;
+      S.points.push({ nom: 'P' + i, s: best.s, x: +best.x.toFixed(3), y: +best.y.toFixed(3) });
+      SIM.addPt = false; $('#sim-tip').textContent = TIP_SIM; S.sim.out = 'py:P' + i; save(); simPanel(); simDraw(); return;
+    }
+    pan = { p: [px, py], c: [SV.cx, SV.cy] }; sv.setPointerCapture(e.pointerId);
+  });
+  sv.addEventListener('pointermove', e => { if (!pan) return; const [px, py] = ept(e); SV.cx = pan.c[0] - (px - pan.p[0]) / SV.k; SV.cy = pan.c[1] + (py - pan.p[1]) / SV.k; simDraw(); });
+  sv.addEventListener('pointerup', () => { pan = null; });
+  sv.addEventListener('wheel', e => { e.preventDefault(); const [px, py] = ept(e), [wx, wy] = toWs(px, py); SV.k = Math.max(0.2, Math.min(40, SV.k * Math.exp(-e.deltaY * 0.0015))); SV.cx = wx - (px - SV.W / 2) / SV.k; SV.cy = wy + (py - SV.H / 2) / SV.k; simDraw(); }, { passive: false });
+})();
+
+/* ================= exemples ================= */
+function circ(s, cx, cy, r, n = 16) { const b = []; for (let i = 0; i < n; i++) { const a1 = 2 * Math.PI * i / n, a2 = 2 * Math.PI * (i + 1) / n; b.push({ s, x1: +(cx + r * Math.cos(a1)).toFixed(2), y1: +(cy + r * Math.sin(a1)).toFixed(2), x2: +(cx + r * Math.cos(a2)).toFixed(2), y2: +(cy + r * Math.sin(a2)).toFixed(2) }); } return b; }
+const sol = (...n) => [{ nom: 'Bâti', c: '#231F20' }, ...n.map((x, i) => ({ nom: x, c: PALETTE[i % PALETTE.length] }))];
+const Lj = (nom, t, a, b, x, y, o = {}) => Object.assign({ nom, t, a, b, x, y, perp: false, ang: 0, pas: 5, sens: 'd', ligne: 'perp' }, o);
+const Bb = (s, x1, y1, x2, y2) => ({ s, x1, y1, x2, y2 });
+const EXAMPLES = [
+  { nom: 'Bielle-manivelle', d: 'Manivelle, bielle, piston : 3 pivots et une glissière. h = 3 en spatial, 0 en plan.', tag: 'plan', s: {
+    titre: 'Système bielle-manivelle', solides: sol('Manivelle', 'Bielle', 'Piston'),
+    liaisons: [Lj('A', 'pivot', 0, 1, 0, 0, { perp: true }), Lj('B', 'pivot', 1, 2, 15, 26, { perp: true }), Lj('C', 'pivot', 2, 3, 90, 0, { perp: true }), Lj('D', 'glissiere', 0, 3, 112, 0)],
+    barres: [Bb(1, 0, 0, 15, 26), Bb(2, 15, 26, 90, 0), Bb(3, 90, 0, 112, 0), Bb(0, 0, 0, 0, -14), Bb(0, 112, 0, 112, -18)],
+    batis: [{ x: 0, y: -14, ang: 0 }, { x: 112, y: -18, ang: 0 }], points: [{ nom: 'G', s: 2, x: 52.5, y: 13 }], act: 1 } },
+  { nom: 'Quadrilatère articulé', d: 'Quatre pivots d\'axes parallèles (manivelle-balancier) : h = 3 en spatial, 0 en plan.', tag: 'plan', s: {
+    titre: 'Quadrilatère articulé', solides: sol('Manivelle', 'Bielle', 'Balancier'),
+    liaisons: [Lj('O', 'pivot', 0, 1, 0, 0, { perp: true }), Lj('A', 'pivot', 1, 2, -8, 18, { perp: true }), Lj('B', 'pivot', 2, 3, 60, 50, { perp: true }), Lj('C', 'pivot', 3, 0, 80, 0, { perp: true })],
+    barres: [Bb(1, 0, 0, -8, 18), Bb(2, -8, 18, 60, 50), Bb(3, 60, 50, 80, 0), Bb(0, 0, 0, 0, -14), Bb(0, 80, 0, 80, -14)],
+    batis: [{ x: 0, y: -14, ang: 0 }, { x: 80, y: -14, ang: 0 }], points: [{ nom: 'M', s: 2, x: 26, y: 34 }], act: 1 } },
+  { nom: 'Arbre sur deux pivots', d: 'Deux pivots coaxiaux en parallèle : cas classique d\'hyperstatisme, h = 5.', tag: 'spatial', s: {
+    titre: 'Arbre guidé par deux pivots', solides: sol('Arbre'),
+    liaisons: [Lj('A', 'pivot', 0, 1, 0, 0), Lj('B', 'pivot', 0, 1, 100, 0)],
+    barres: [Bb(1, -25, 0, 125, 0), Bb(0, 0, 0, 0, -20), Bb(0, 100, 0, 100, -20)],
+    batis: [{ x: 0, y: -20, ang: 0 }, { x: 100, y: -20, ang: 0 }], act: 1 } },
+  { nom: 'Arbre : rotule + linéaire annulaire', d: 'Le montage isostatique qui remplace les deux pivots : h = 0, m = 1.', tag: 'spatial', s: {
+    titre: 'Arbre guidé par une rotule et une linéaire annulaire', solides: sol('Arbre'),
+    liaisons: [Lj('A', 'rotule', 0, 1, 0, 0, { ang: 0 }), Lj('B', 'annulaire', 0, 1, 100, 0)],
+    barres: [Bb(1, -25, 0, 125, 0), Bb(0, 0, 0, 0, -22), Bb(0, 100, 0, 100, -22)],
+    batis: [{ x: 0, y: -22, ang: 0 }, { x: 100, y: -22, ang: 0 }], act: 1 } },
+  { nom: 'Benne basculante à vérin', d: 'Benne, corps et tige de vérin : 3 pivots et un pivot glissant. h = 2 en spatial, 0 en plan. Animation pilotée par la sortie de tige.', tag: 'plan', s: {
+    titre: 'Benne basculante actionnée par un vérin', solides: sol('Benne', 'Corps du vérin', 'Tige du vérin'),
+    liaisons: [Lj('O', 'pivot', 0, 1, 0, 0, { perp: true }), Lj('C', 'pivot', 0, 2, 80, -10, { perp: true }), Lj('G', 'pivglis', 2, 3, 55, 15, { ang: 135 }), Lj('D', 'pivot', 3, 1, 30, 40, { perp: true })],
+    barres: [Bb(1, 0, 0, 30, 40), Bb(1, -60, 40, 30, 40), Bb(1, -60, 40, -70, 70), Bb(2, 80, -10, 55, 15), Bb(3, 55, 15, 30, 40), Bb(0, 0, 0, 0, -14), Bb(0, 80, -10, 80, -22)],
+    batis: [{ x: 0, y: -14, ang: 0 }, { x: 80, y: -22, ang: 0 }], points: [{ nom: 'E', s: 1, x: -70, y: 70 }], sim: { motor: 'G', min: -12, max: 25, forRot: false }, act: 1 } },
+  { nom: 'Came excentrique et poussoir plat', d: 'Came (pivot), poussoir (glissière), contact linéaire rectiligne : h = 1 en spatial, 0 en plan. Animation : levée du poussoir.', tag: 'plan', s: {
+    titre: 'Came excentrique (e = 8 mm) et poussoir plat', solides: sol('Came', 'Poussoir'),
+    liaisons: [Lj('O', 'pivot', 0, 1, 0, 0, { perp: true }), Lj('I', 'rectiligne', 2, 1, 8, 25, { ang: 270, r: 25 }), Lj('G', 'glissiere', 0, 2, 8, 60, { ang: 90 })],
+    barres: [...circ(1, 8, 0, 25, 36), Bb(1, 0, 0, 8, 0), Bb(2, -18, 25, 34, 25), Bb(2, 8, 25, 8, 85), Bb(0, 0, 0, 0, -32), Bb(0, 8, 60, 32, 60)],
+    batis: [{ x: 0, y: -32, ang: 0 }, { x: 32, y: 60, ang: 90 }], points: [{ nom: 'T', s: 2, x: 8, y: 85 }], sim: { motor: 'O' }, act: 1 } },
+  { nom: 'Vis-écrou (vérin électrique)', d: 'Vis en pivot, écrou guidé en glissière, liaison hélicoïdale : m = 1, h = 4 en spatial.', tag: 'spatial', s: {
+    titre: 'Transformation de mouvement par vis-écrou', solides: sol('Vis', 'Écrou'),
+    liaisons: [Lj('A', 'pivot', 0, 1, 0, 0), Lj('H', 'helico', 1, 2, 70, 0, { pas: 4 }), Lj('G', 'glissiere', 0, 2, 70, 30)],
+    barres: [Bb(1, -20, 0, 130, 0), Bb(2, 70, 0, 70, 30), Bb(0, 0, 0, 0, -20), Bb(0, 70, 30, 70, 50)],
+    batis: [{ x: 0, y: -20, ang: 0 }, { x: 70, y: 50, ang: 180 }], act: 1 } }
+];
+$('#ex-list').innerHTML = EXAMPLES.map((x, i) => `<button type="button" data-ex="${i}"><b>${esc(x.nom)}</b><span>${esc(x.d)}</span></button>`).join('');
+$('#home-ex').innerHTML = EXAMPLES.map((x, i) => `<button type="button" class="excard" data-ex2="${i}"><span class="tag2 ${x.tag === 'plan' ? 'pl' : ''}">${x.tag}</span><b>${esc(x.nom)}</b><span>${esc(x.d)}</span></button>`).join('');
+function loadEx(i) { load(JSON.parse(JSON.stringify(EXAMPLES[i].s))); if (!$('#sec-simu').hidden) simRefresh(true); }
+$('#ex-list').addEventListener('click', e => { const b = e.target.closest('[data-ex]'); if (!b) return; $('#menu-ex').open = false; loadEx(+b.dataset.ex); if (!$('#sec-accueil').hidden) tab('schema'); else { fit(); update(); if (!$('#sec-simu').hidden) simRefresh(true); } });
+
+/* ================= fichiers ================= */
+/* Enregistrement (même méthode que SlciLab, PivotLab, StatiqueLab) :
+   - dans claude.ai : capacité « downloads », demandée dès l'ouverture ;
+   - hors de claude.ai (fichier HTML ouvert depuis le disque) : lien <a download>. */
+const inClaude = () => !!(window.claude && typeof window.claude.use === 'function');
+let DLP = null;
+function getDL() {
+  if (!DLP) DLP = inClaude() ? Promise.resolve().then(() => window.claude.use('downloads')).catch(() => null) : Promise.resolve(null);
+  return DLP.then(d => { if (!d) DLP = null; return d; });
+}
+getDL();
+const MIME = { cin: 'application/json', json: 'application/json', html: 'text/html', svg: 'image/svg+xml', png: 'image/png' };
+function linkDownload(filename, data) {
+  const ext = filename.split('.').pop().toLowerCase();
+  const blob = data instanceof Blob ? data : new Blob([data], { type: (MIME[ext] || 'application/octet-stream') + (typeof data === 'string' ? ';charset=utf-8' : '') });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = filename; a.rel = 'noopener'; a.style.display = 'none';
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 4000);
+}
+async function dlSave(filename, data) {
+  if (!inClaude()) { try { linkDownload(filename, data); return 'saved'; } catch (e) { return 'nodl'; } }
+  const dl = await getDL();
+  if (!dl) return 'nodl';
+  for (let i = 0; i < 2; i++) {
+    try { await dl.save({ filename, data: data instanceof ArrayBuffer ? data.slice(0) : data }); return 'saved'; }
+    catch (e) {
+      const c = e && e.code;
+      if (c === 'declined') return 'declined';
+      if (c === 'host_unavailable') return 'host';
+      if (c === 'rejected_extension' || c === 'extension_not_enabled') return 'ext';
+      if (c === 'rate_limited') { if (i === 0) { await new Promise(r => setTimeout(r, 1200)); continue; } return 'busy'; }
+      console.warn('CinematiqueLab : enregistrement refusé', c, e && e.message);
+      return 'error';
+    }
+  }
+  return 'busy';
+}
+function dlReport(r, filename, okMsg) {
+  if (r === 'saved') toast(okMsg + ' : ' + filename);
+  else if (r === 'declined') toast('Enregistrement annulé.');
+  else if (r === 'busy') toast('Un enregistrement est déjà en cours : validez ou fermez la fenêtre ouverte, puis réessayez.');
+  else if (r === 'host') toast('Cette application ne peut pas enregistrer de fichiers : ouvrez CinematiqueLab dans un navigateur ou sur un ordinateur.');
+  else if (r === 'error') toast("L'enregistrement a échoué : réessayez dans quelques secondes.");
+  else if (r === 'ext') toast("Ce format de fichier n'est pas accepté ici.");
+  return r;
+}
+function toast(msg) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 3200); }
+async function copyText(txt, okMsg) { try { await navigator.clipboard.writeText(txt); toast(okMsg); } catch (e) { toast('Copie impossible dans cette vue.'); } }
+const slug = s => (s || 'schema').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'schema';
+async function saveFile(filename, data, fallbackMsg, okMsg = 'Fichier enregistré') {
+  const r = dlReport(await dlSave(filename, data), filename, okMsg);
+  if (r === 'nodl') copyText(typeof data === 'string' ? data : '', fallbackMsg);
+}
+$('#btn-save').addEventListener('click', () => {
+  const data = JSON.stringify({ app: 'CinematiqueLab', version: 1, schema: S }, null, 1);
+  (async () => {
+    const base = 'cinematique-' + slug(S.titre), fb = 'Enregistrement indisponible ici : le schéma a été copié dans le presse-papiers.';
+    let name = base + '.cin', r = await dlSave(name, data);
+    if (r === 'ext') { name = base + '.cin.json'; r = await dlSave(name, data); }
+    dlReport(r, name, 'Schéma enregistré');
+    if (r === 'nodl') copyText(data, fb);
+  })();
+});
+$('#btn-open').addEventListener('click', () => $('#file-open').click());
+$('#file-open').addEventListener('change', async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  try { const j = JSON.parse(await f.text()); const st = j.schema || j; if (!Array.isArray(st.liaisons)) throw Error('format'); load(st); toast('Schéma « ' + (S.titre || f.name) + ' » ouvert.'); if (!$('#sec-accueil').hidden) tab('schema'); }
+  catch (er) { toast('Fichier non reconnu : un fichier .cin (ou .json) enregistré par CinematiqueLab est attendu.'); }
+});
+let newArmed = 0;
+$('#btn-new').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if ((S.liaisons.length || S.barres.length) && Date.now() - newArmed > 3000) { newArmed = Date.now(); b.classList.add('armed'); b.querySelector('.lbl').textContent = 'Confirmer ?'; setTimeout(() => { b.classList.remove('armed'); b.querySelector('.lbl').textContent = 'Nouveau'; }, 3000); return; }
+  newArmed = 0; b.classList.remove('armed'); b.querySelector('.lbl').textContent = 'Nouveau';
+  load(blank()); tab('schema');
+});
+const closeMenu = () => { $('#menu-exp').open = false; };
+$('#btn-svg').addEventListener('click', () => { closeMenu(); saveFile('cinematique-' + slug(S.titre) + '.svg', exportSVG(), 'Le code SVG a été copié dans le presse-papiers.', 'Schéma exporté'); });
+function svgToPng(svg, scale = 2) {
+  return new Promise((ok, ko) => {
+    const img = new Image(), url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+    img.onload = () => { const c = document.createElement('canvas'); c.width = img.width * scale; c.height = img.height * scale; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); c.toBlob(b => b ? b.arrayBuffer().then(ok) : ko(Error('png')), 'image/png'); };
+    img.onerror = () => { URL.revokeObjectURL(url); ko(Error('svg')); };
+    img.src = url;
+  });
+}
+$('#btn-png').addEventListener('click', async () => {
+  closeMenu();
+  try { const buf = await svgToPng(exportSVG(), 2); saveFile('cinematique-' + slug(S.titre) + '.png', buf, 'Export PNG indisponible ici.', 'Schéma exporté'); }
+  catch (e) { toast("L'image n'a pas pu être créée."); }
+});
+$('#btn-rep').addEventListener('click', () => {
+  closeMenu();
+  const r = analyse(S), d = new Date();
+  const eq = (M, keys, md) => r.cycles.map((c, ci) => `<h3>Cycle ${ci + 1} : ${esc(c.nodes.join(' → '))} (écrit en ${esc(c.pt)})</h3><table>${keys.map(k => `<tr${M.dep.has(ci * 6 + k) ? ' class="red"' : ''}><th>${['ωx', 'ωy', 'ωz', 'vx', 'vy', 'vz'][k]}</th><td>${subH(linStr(r.rows[ci * 6 + k], r.vars))} = 0</td><td>${M.dep.has(ci * 6 + k) ? 'redondante' : ''}</td></tr>`).join('')}</table>`).join('');
+  const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${esc(S.titre || 'Schéma cinématique')} — CinematiqueLab</title><link rel="icon" href="${APP_ICON_SVG}">
+<style>body{font:14px/1.5 "IBM Plex Sans",system-ui,sans-serif;color:#231F20;max-width:900px;margin:24px auto;padding:0 20px}h1{font:700 24px Poppins,sans-serif;color:#2C7FBF;margin:0 0 4px;display:flex;align-items:center;gap:10px}h1 img{width:36px}h2{font:600 17px Poppins,sans-serif;color:#2C7FBF;border-bottom:3px solid;border-image:linear-gradient(90deg,#2C7FBF,#E8541A,#E5007D,#73C832,#FBE90F,#2BAAE2) 1;padding-bottom:3px;margin-top:22px}h3{font-size:14px;margin:12px 0 4px}table{border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid #cfd8e3;padding:3px 8px;text-align:left}td{font-family:"IBM Plex Mono",monospace}tr.red td,tr.red th{background:#fff6c8}.k{display:flex;gap:14px;flex-wrap:wrap}.k div{border:1px solid #cfd8e3;border-radius:6px;padding:6px 12px}.k b{display:block;font:600 20px Poppins,sans-serif;color:#2C7FBF}.fig svg{max-width:100%;height:auto}.sub{color:#5d6470;font-size:12.5px}@media print{h2{break-after:avoid}}</style></head><body>
+<h1><img src="${APP_ICON_SVG}" alt="">${esc(S.titre || 'Schéma cinématique')}</h1><p class="sub">CinematiqueLab v1.0 — ${d.toLocaleDateString('fr-FR')}</p>
+<h2>Schéma cinématique</h2><div class="fig">${exportSVG()}</div>
+<h2>Graphe des liaisons</h2><div class="fig">${graphSVG(640, 420, r)}</div>
+<h2>Liaisons</h2><table><tr><th>Liaison</th><th>Type</th><th>Solides b/a</th><th>Orientation</th><th>Inconnues</th></tr>${S.liaisons.map((j, i) => `<tr><th>${esc(j.nom)}</th><td>${esc(TYPES[j.t].nom)}</td><td>${j.b}/${j.a}</td><td>${['rotule', 'encastrement'].includes(j.t) ? '—' : axLabel(j)}</td><td>${subH(r.names[i].join(', '))}</td></tr>`).join('')}</table>
+<h2>Mobilité et hyperstatisme</h2><div class="k"><div><b>γ = ${r.gamma}</b>cycles</div><div><b>m = ${r.s.m}</b>spatial</div><div><b>h = ${r.s.h}</b>spatial</div><div><b>m = ${r.p.m}</b>plan</div><div><b>h = ${r.p.h}</b>plan</div></div>
+<p>Spatial : I<sub>c</sub> = ${r.s.Ic}, E<sub>c</sub> = 6γ = ${r.s.Ec}, r<sub>c</sub> = ${r.s.rc}, m = I<sub>c</sub> − r<sub>c</sub> = ${r.s.m}, h = E<sub>c</sub> − r<sub>c</sub> = ${r.s.h}.<br>Plan : I<sub>c</sub> = ${r.p.Ic}, E<sub>c</sub> = 3γ = ${r.p.Ec}, r<sub>c</sub> = ${r.p.rc}, m = ${r.p.m}, h = ${r.p.h}.</p>
+<h2>Fermetures cinématiques (spatial)</h2>${eq(r.s, [0, 1, 2, 3, 4, 5]) || '<p>Aucun cycle.</p>'}
+<p class="sub">Document produit par CinematiqueLab — lycée Henri Loritz, Nancy.</p></body></html>`;
+  saveFile('rapport-cinematique-' + slug(S.titre) + '.html', html, 'Le rapport HTML a été copié dans le presse-papiers.', 'Rapport exporté');
+});
+
+/* ================= onglets et mise à jour ================= */
+function tab(n) {
+  $$('#nav button').forEach(x => x.setAttribute('aria-selected', String(x.dataset.tab === n)));
+  $$('main > section').forEach(s => { s.hidden = s.dataset.sec !== n; });
+  if (n === 'schema') { requestAnimationFrame(() => { if (!E.fitted) { fit(); E.fitted = true; } draw(); }); }
+  if (n === 'analyse') renderAnalyse();
+  if (n === 'simu') requestAnimationFrame(() => simRefresh(true)); else simPlay(false);
+  try { localStorage.setItem('cinematiquelab-tab', n); } catch (e) {}
+}
+$('#nav').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) tab(b.dataset.tab); });
+$('#sec-accueil').addEventListener('click', e => {
+  const g = e.target.closest('[data-go]'); if (g) { tab(g.dataset.go); return; }
+  const x = e.target.closest('[data-ex2]'); if (x) { loadEx(+x.dataset.ex2); E.fitted = false; tab('schema'); }
+});
+let saveT = 0;
+function save() { clearTimeout(saveT); saveT = setTimeout(() => { try { localStorage.setItem('cinematiquelab', JSON.stringify(S)); } catch (e) {} }, 300); }
+function update(o = {}) {
+  if (!o.quiet) { renderSolids(); }
+  else if (o.props) renderSolids();
+  renderTools(); renderProps(); draw();
+  if ($('#titre') !== document.activeElement) $('#titre').value = S.titre || '';
+  if (!$('#sec-analyse').hidden) renderAnalyse(); else renderStatus();
+  save();
+}
+const roSim = new ResizeObserver(() => { if (!$('#sec-simu').hidden) simDraw(); });
+const ro = new ResizeObserver(() => { draw(); if (!$('#sec-analyse').hidden) { const g = $('#graph'); if (g.clientWidth && lastR) g.innerHTML = graphSVG(g.clientWidth, Math.max(380, Math.min(560, g.clientWidth * 0.75)), lastR); } });
+ro.observe($('#cv-card')); ro.observe($('#graph')); roSim.observe($('#sim-card')); roSim.observe($('#sim-chart'));
+
+/* ================= icône de l'application ================= */
+const APP_ICON_SVG = 'data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4Ij48Y2lyY2xlIGN4PSIxNCIgY3k9IjI2IiByPSIxMy44IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iNSIvPjxwYXRoIGQ9Ik0xNCAyNkwxOS41IDEzLjMiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI3IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNMTkuNSAxMy4zTDM3IDI2IiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHJlY3QgeD0iMzAiIHk9IjIwIiB3aWR0aD0iMTQiIGhlaWdodD0iMTIiIHJ4PSIxLjUiIGZpbGw9IiNmZmYiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI0Ii8+PHBhdGggZD0iTTMgNDBINDYiIHN0cm9rZT0iI2ZmZiIgc3Ryb2tlLXdpZHRoPSI1IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNMTIgNDBMOCA0NSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0yMCA0MEwxNiA0NSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0yOCA0MEwyNCA0NSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0zNiA0MEwzMiA0NSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik00NCA0MEw0MCA0NSIgc3Ryb2tlPSIjZmZmIiBzdHJva2Utd2lkdGg9IjQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxjaXJjbGUgY3g9IjE0IiBjeT0iMjYiIHI9IjEzLjgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzJCQUFFMiIgc3Ryb2tlLXdpZHRoPSIyLjIiIHN0cm9rZS1kYXNoYXJyYXk9IjMuMiAyLjYiLz48cGF0aCBkPSJNMTQgMjZWNDAiIHN0cm9rZT0iIzIzMUYyMCIgc3Ryb2tlLXdpZHRoPSIyLjIiLz48cGF0aCBkPSJNMzcgMzJWNDAiIHN0cm9rZT0iIzIzMUYyMCIgc3Ryb2tlLXdpZHRoPSIyLjIiLz48cGF0aCBkPSJNMyA0MEg0NiIgc3Ryb2tlPSIjMjMxRjIwIiBzdHJva2Utd2lkdGg9IjIuNCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTEyIDQwTDggNDUiIHN0cm9rZT0iIzIzMUYyMCIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik0yMCA0MEwxNiA0NSIgc3Ryb2tlPSIjMjMxRjIwIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTI4IDQwTDI0IDQ1IiBzdHJva2U9IiMyMzFGMjAiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48cGF0aCBkPSJNMzYgNDBMMzIgNDUiIHN0cm9rZT0iIzIzMUYyMCIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjxwYXRoIGQ9Ik00NCA0MEw0MCA0NSIgc3Ryb2tlPSIjMjMxRjIwIiBzdHJva2Utd2lkdGg9IjEuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTE0IDI2TDE5LjUgMTMuMyIgc3Ryb2tlPSIjRTUwMDdEIiBzdHJva2Utd2lkdGg9IjMuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHBhdGggZD0iTTE5LjUgMTMuM0wzNyAyNiIgc3Ryb2tlPSIjNzNDODMyIiBzdHJva2Utd2lkdGg9IjMuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PHJlY3QgeD0iMzAiIHk9IjIwIiB3aWR0aD0iMTQiIGhlaWdodD0iMTIiIHJ4PSIxLjUiIGZpbGw9IiNFODU0MUEiIHN0cm9rZT0iI2E4M2ExMCIgc3Ryb2tlLXdpZHRoPSIxLjIiLz48Y2lyY2xlIGN4PSIxNCIgY3k9IjI2IiByPSIyLjkiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzJDN0ZCRiIgc3Ryb2tlLXdpZHRoPSIyIi8+PGNpcmNsZSBjeD0iMTkuNSIgY3k9IjEzLjMiIHI9IjIuOSIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjMkM3RkJGIiBzdHJva2Utd2lkdGg9IjIiLz48Y2lyY2xlIGN4PSIzNyIgY3k9IjI2IiByPSIyLjkiIGZpbGw9IiNmZmYiIHN0cm9rZT0iIzJDN0ZCRiIgc3Ryb2tlLXdpZHRoPSIyIi8+PC9zdmc+';
+function drawAppIcon(size = 256, src = APP_ICON_SVG) {
+  return new Promise(ok => {
+    const img = new Image();
+    img.onload = () => { const c = document.createElement('canvas'); c.width = c.height = size; c.getContext('2d').drawImage(img, 0, 0, size, size); ok(c.toDataURL('image/png')); };
+    img.onerror = () => ok(null);
+    img.src = src;
+  });
+}
+function setupAppIcon() {
+  try {
+    if (!(window.claude && typeof window.claude.use === 'function')) return;
+    window.claude.use('desktop').then(async desktop => {
+      if (!desktop || !desktop.app || !desktop.app.dock) return;
+      const png = await drawAppIcon(256); if (png) desktop.app.dock.setIcon(png).catch(() => {});
+    }, () => {});
+  } catch (e) { /* hors claude.ai */ }
+}
+setupAppIcon();
+
+/* ================= démarrage ================= */
+refTable();
+let start = null;
+try { const j = JSON.parse(localStorage.getItem('cinematiquelab') || 'null'); if (j && Array.isArray(j.liaisons)) start = j; } catch (e) {}
+S = normalize(start || JSON.parse(JSON.stringify(EXAMPLES[0].s)));
+update();
+window.__CL = { SIM, simCompute, simOutputs, jointCoord, analyse, get S() { return S; }, load, EXAMPLES, hm, exportSVG };
+}
+
+</script>
+</body>
+</html>

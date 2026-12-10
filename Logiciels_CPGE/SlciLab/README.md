@@ -1,0 +1,14 @@
+# SlciLab — v2.5
+
+**Rôle** : étude des systèmes linéaires continus invariants (SLCI) pour les CPGE PT, PSI, MP et TSI : réponses temporelles, diagrammes de Bode, performances (stabilité, précision, rapidité), correction, construction de schémas-blocs, calculatrice de fonctions de transfert.
+
+**Auteur** : Florian Benardeau (Sciences de l'ingénieur, lycée Henri Loritz, Nancy), réalisé avec l'aide de Claude (IA), 2026.
+**Origine** : version web d'après SyLiConLab, application MATLAB de Philippe Hautcoeur (Sciences de l'ingénieur, PSI, lycée Clemenceau, Nantes, 2021).
+**Licence** : non précisée.
+
+## Mode d'emploi
+1. Ouvrir `index.html` dans un navigateur récent (Chrome, Edge, Firefox). Aucune installation, fonctionne hors ligne.
+2. L'onglet **Accueil** résume les fonctions ; choisir ensuite un onglet d'étude.
+3. Enregistrer / ouvrir une étude : fichiers `.slci` (contenu JSON ; `.slci.json` ou `.json` acceptés).
+
+`SlciLab.ico` : icône pour un raccourci Windows.
