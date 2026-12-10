@@ -130,3 +130,6 @@ moteur part toujours de 0. Après le balancement d'étalonnage, le plateau s'arr
 au repos (−2,6° mesuré sur la machine, réglable dans Réglages › Potentiomètre) sert de référence, l'étalonnage attend
 que le plateau soit immobile puis en déduit la tension du plateau horizontal ; la case
 « Angle plateau à 0 au début de la mesure » permet de partir de 0.
+
+**Graphes (10/12)** : clic gauche + glisser = déplacer la courbe ; clic droit + glisser vers la droite = zoom +, vers la
+gauche = zoom − (autour du point cliqué) ; double-clic = vue complète.

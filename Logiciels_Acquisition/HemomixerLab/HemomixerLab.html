@@ -340,7 +340,7 @@ svg.sc .arr { fill: var(--muted); }
               <div class="box"><h4>Graphes d'état</h4><p>Les cinq graphes d'état du constructeur, animés en direct : état actif en orange, condition vraie en vert. À côté : entrées et sorties logiques de la carte, variables (Clamper, Agiter, Défaut, S3) et journal des changements d'état. Les boutons de pilotage y sont repris.</p></div>
               <div class="box"><h4>Animation</h4><p>Vue de côté animée de l'agitateur : plateau qui s'incline, poche qui se remplit, disque du clamp qui tourne et pince la tubulure, gouttes pendant le prélèvement, voyants et état de l'automate. Mêmes boutons de pilotage.</p></div>
               <div class="box"><h4>Acquisition</h4><p>Durée de la mesure, puis <b>Lancer mesure</b> : le moteur démarre, et les courbes (angles du moteur et du plateau, masse, courant) se tracent en direct. Le moteur s'arrête et se freine à la fin. <b>Remise à l'horizontale</b> est aussi disponible ici.</p></div>
-              <div class="box"><h4>Courbes</h4><p>Courbe personnalisée : n'importe quelle grandeur en fonction d'une autre (angle du plateau en fonction de celui du moteur, vitesses, courant, tension, masses). Glisser pour zoomer, double-clic pour revenir.</p></div>
+              <div class="box"><h4>Courbes</h4><p>Courbe personnalisée : n'importe quelle grandeur en fonction d'une autre (angle du plateau en fonction de celui du moteur, vitesses, courant, tension, masses). Clic gauche + glisser pour déplacer, clic droit + glisser vers la droite (zoom +) ou la gauche (zoom −), double-clic pour revenir.</p></div>
               <div class="box"><h4>Export</h4><p>Enregistre les mesures en .txt (même format que Matlab, 9 colonnes) ou les grandeurs brutes (tensions, compteur, capteur IR). <b>Rejouer un fichier</b> retrace un ancien essai, même sans la carte.</p></div>
               <div class="box"><h4>Réglages</h4><p>Période d'échantillonnage, codeur, potentiomètre et pignons, gains de la balance et du capteur de courant, moyenne glissante, filtres. Un bouton remet les valeurs du programme Matlab.</p></div>
             </div>
@@ -523,7 +523,7 @@ svg.sc .arr { fill: var(--muted); }
           <div class="box">
             <h2 class="box-h">Affichage</h2>
             <label class="chk"><input type="checkbox" id="perso-pts"> Points au lieu d'une ligne</label>
-            <p class="hint">Glisser sur le graphe pour zoomer, double-clic pour revenir à la vue complète.</p>
+            <p class="hint">Sur les graphes : clic gauche + glisser pour déplacer la courbe, clic droit + glisser vers la droite pour zoomer (vers la gauche pour dézoomer), double-clic pour revenir à la vue complète.</p>
           </div>
         </aside>
         <div class="stage"><div class="card fill" id="p-perso"></div></div>
@@ -1086,11 +1086,30 @@ Plot.prototype.souris = function () {
   const cv = this.cv;
   const pos = (ev) => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
   const inv = (px, py) => { const e = this._e, F = this._F, pw = this._W - F.l - F.r, ph = this._H - F.t - F.b; return [e.x0 + (px - F.l) / pw * (e.x1 - e.x0), e.y0 + (1 - (py - F.t) / ph) * (e.y1 - e.y0)]; };
-  let debut = null;
-  cv.addEventListener('pointerdown', (ev) => { if (!this.x.length) return; debut = pos(ev)[0]; cv.setPointerCapture(ev.pointerId); });
+  // souris (consigne du projet) : clic gauche + glisser = déplacer la courbe ;
+  // clic droit + glisser vers la droite = zoom +, vers la gauche = zoom − (autour du point cliqué) ; double-clic = vue complète
+  let glisse = null;
+  cv.addEventListener('contextmenu', (ev) => ev.preventDefault());
+  cv.addEventListener('pointerdown', (ev) => {
+    if (!this.x.length || !this._e || (ev.button !== 0 && ev.button !== 2)) return;
+    const [px, py] = pos(ev), e = this._e;
+    glisse = { mode: ev.button === 2 ? 'zoom' : 'pan', px, py, e: { ...e }, ancre: inv(px, py) };
+    cv.setPointerCapture(ev.pointerId); cv.style.cursor = glisse.mode === 'zoom' ? 'ew-resize' : 'grabbing';
+    this.tip.style.display = 'none'; ev.preventDefault();
+  });
   cv.addEventListener('pointermove', (ev) => {
     const [px, py] = pos(ev);
-    if (debut !== null) { this._sel = { a: Math.min(debut, px), b: Math.max(debut, px) }; this.draw(); this.tip.style.display = 'none'; return; }
+    if (glisse) {
+      const g = glisse, e0 = g.e, F = this._F, pw = this._W - F.l - F.r, ph = this._H - F.t - F.b;
+      if (g.mode === 'pan') {
+        const dx = (px - g.px) / pw * (e0.x1 - e0.x0), dy = (py - g.py) / ph * (e0.y1 - e0.y0);
+        this.vue = { x0: e0.x0 - dx, x1: e0.x1 - dx, y0: e0.y0 + dy, y1: e0.y1 + dy };
+      } else {
+        const k = Math.exp(-(px - g.px) / 150), [ax, ay] = g.ancre;   // vers la droite : k < 1, on zoome
+        this.vue = { x0: ax + (e0.x0 - ax) * k, x1: ax + (e0.x1 - ax) * k, y0: ay + (e0.y0 - ay) * k, y1: ay + (e0.y1 - ay) * k };
+      }
+      this.draw(); return;
+    }
     if (!this.x.length || !this._e) return;
     const [vx, vy] = inv(px, py), e = this._e;
     let best = -1, bd = Infinity;
@@ -1102,13 +1121,8 @@ Plot.prototype.souris = function () {
     this.tip.style.display = 'block';
     const W = this._W; this.tip.style.left = Math.min(px + 14, W - this.tip.offsetWidth - 4) + 'px'; this.tip.style.top = Math.max(4, py - 46) + 'px';
   });
-  const fin = (ev) => {
-    if (debut === null) return;
-    const px = pos(ev)[0];
-    if (Math.abs(px - debut) > 6) { const a = inv(Math.min(px, debut), 0)[0], b = inv(Math.max(px, debut), 0)[0]; this.zoomX(a, b); }
-    debut = null; this._sel = null; this.draw();
-  };
-  cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', () => { debut = null; this._sel = null; this.draw(); });
+  const fin = () => { if (!glisse) return; glisse = null; cv.style.cursor = ''; };
+  cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin);
   cv.addEventListener('pointerleave', () => { this.tip.style.display = 'none'; });
   cv.addEventListener('dblclick', () => { this.vue = null; this.draw(); });
 };
