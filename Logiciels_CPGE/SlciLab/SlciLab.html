@@ -1817,7 +1817,9 @@ const Plot = (function () {
     setData(d, keep = false) {
       this.data = Object.assign({ series: [], marks: [] }, d);
       this.home = this.computeHome();
-      if ((!keep && !this.frozen) || !this.view) this.view = { ...this.home };
+      // courbes recalculées après un zoom arrière ou un déplacement : on garde la vue de l'utilisateur
+      const keepV = this.regenView; this.regenView = false;
+      if ((!keep && !this.frozen && !keepV) || !this.view) this.view = { ...this.home };
       this.renderLegend();
       this.draw();
     }
@@ -1880,7 +1882,26 @@ const Plot = (function () {
       const v = this.view;
       cx = cx ?? (v.x0 + v.x1) / 2; cy = cy ?? (v.y0 + v.y1) / 2;
       this.view = { x0: cx + (v.x0 - cx) * f, x1: cx + (v.x1 - cx) * f, y0: cy + (v.y0 - cy) * f, y1: cy + (v.y1 - cy) * f };
-      this.draw(); this.syncX();
+      this.draw(); this.syncX(); this.viewMoved();
+    }
+    /** après un zoom ou un déplacement : si la vue dépasse le domaine calculé, on recalcule les courbes sur toute la vue */
+    viewMoved() {
+      clearTimeout(this._mvT);
+      this._mvT = setTimeout(() => {
+        const owner = [this, ...this.links].find((q) => typeof q.regen === 'function');
+        if (!owner || !this.view) return;
+        let a = Infinity, b = -Infinity;
+        for (const sr of this.data.series) {
+          if (sr.fit === false || !sr.x || !sr.x.length) continue;
+          const u0 = this.X(sr.x[0]), u1 = this.X(sr.x[sr.x.length - 1]);
+          if (isFinite(u0)) { a = Math.min(a, u0, u1); b = Math.max(b, u0, u1); }
+        }
+        if (!isFinite(a) || !isFinite(b)) return;
+        const tol = (b - a) * 0.01, v = this.view;
+        if (!(v.x1 > b + tol || (this.opt.xlog && v.x0 < a - tol))) return;
+        for (const q of [this, ...this.links]) q.regenView = true;
+        owner.regen();
+      }, 180);
     }
     syncX() { for (const p of this.links) { if (!p.view) continue; p.view.x0 = this.view.x0; p.view.x1 = this.view.x1; p.draw(); } }
     renderLegend() {
@@ -2264,13 +2285,14 @@ const Plot = (function () {
       const end = (e) => {
         picking = false;
         if (e.pointerType === 'mouse') {
+          if (drag) this.viewMoved();
           drag = null; cv.classList.remove('grabbing', 'zooming');
           try { cv.releasePointerCapture(e.pointerId); } catch (_) { /* déjà relâché */ }
           return;
         }
         const wasSingle = ptrs.size === 1 && !pinch;
         ptrs.delete(e.pointerId);
-        if (ptrs.size < 2) pinch = null;
+        if (ptrs.size < 2 && pinch) { pinch = null; this.viewMoved(); }
         if (e.type === 'pointerup' && wasSingle && !moved) {
           const now = Date.now(), p = pos(e);
           if (lastTap && now - lastTap.t < 320 && Math.hypot(p.x - lastTap.x, p.y - lastTap.y) < 30) { resetAll(); lastTap = null; }
@@ -2995,6 +3017,7 @@ const Kit = (function () {
     pg.exportWith = [pp];
     pg.bodePhase = pp;
     const B = { pg, pp, asym: !!opt.asym, last: null };
+    pg.regen = () => { if (B.last) drawBode(B, B.last[0], Object.assign({}, B.last[1], { keep: true })); };
     // bouton Asymptotes dans la barre d'outils du diagramme de gain
     const ab = h('button', { type: 'button', class: 'asym-btn', 'aria-pressed': String(B.asym), title: 'Tracer les asymptotes (gain et phase)' }, 'Asymptotes');
     ab.addEventListener('click', () => B.setAsym(!B.asym, true));
@@ -3010,7 +3033,7 @@ const Kit = (function () {
   function drawBode(B, list, opt = {}) {
     let [lo, hi] = opt.range || SL.freqRange(list.map((l) => l.T));
     // axes figés : les courbes couvrent au moins toute la plage visible
-    if (B.pg.frozen && B.pg.view) { lo = Math.min(lo, B.pg.Xinv(B.pg.view.x0)); hi = Math.max(hi, B.pg.Xinv(B.pg.view.x1)); }
+    if ((B.pg.frozen || B.pg.regenView) && B.pg.view) { lo = Math.min(lo, B.pg.Xinv(B.pg.view.x0)); hi = Math.max(hi, B.pg.Xinv(B.pg.view.x1)); }
     const w = SL.logspace(Math.log10(lo), Math.log10(hi), 700);
     B.last = [list, opt];
     const gs = [], ps = [], gm = [{ type: 'hline', y: 0, color: 'var(--plot-axis)', width: 1 }], pm = [];
@@ -3185,7 +3208,7 @@ const Kit = (function () {
   'use strict';
   const { h, F, frac, tfHTML, canonHTML, param, tfInput, segmented, tabStrip, plotTabs, checkbox, chip, box, debounce } = Kit;
   const ONE = { num: [1], den: [1], tau: 0 };
-  const fz = (Tf, ...plots) => { for (const pl of plots) if (pl && pl.frozen && pl.view && pl.view.x1 > Tf) Tf = pl.view.x1; return Tf; };
+  const fz = (Tf, ...plots) => { for (const pl of plots) if (pl && (pl.frozen || pl.regenView) && pl.view && pl.view.x1 > Tf) Tf = pl.view.x1; return Tf; };
   const kv = (rows) => '<dl class="kv">' + rows.filter(Boolean).map(([k, v, cls]) => `<dt>${k}</dt><dd class="${cls || ''}">${v}</dd>`).join('') + '</dl>';
   const sec = (v) => (v === null || v === undefined ? '—' : F(v, 3) + ' s');
   const pct = (v) => (v === null || v === undefined ? '—' : v === 0 ? 'aucun' : F(v, 3) + ' %');
@@ -3359,7 +3382,7 @@ const Kit = (function () {
     const dur = durField(upd);
     const chars = h('div', { class: 'chars' });
     const pt = plotTabs([{ id: 'time', label: 'Réponse temporelle' }, { id: 'bode', label: 'Bode' }, { id: 'bs', label: 'Bode et sinus' }, { id: 'pz', label: 'Pôles et zéros' }]);
-    const plT = Kit.makeTime(pt.panels.time, 400);
+    const plT = Kit.makeTime(pt.panels.time, 400); plT.regen = upd;
     const bode = Kit.makeBode(pt.panels.bode, { asym: true, onAsym: (v) => { cAsym.input.checked = v; } });
     const plP = Kit.makePZ(pt.panels.pz, 420);
     // onglet Bode + sinus : un curseur de pulsation sur le Bode pilote la réponse sinusoïdale
@@ -3368,7 +3391,7 @@ const Kit = (function () {
     pt.panels.bs.append(bsL, bsR);
     const pickW = (wv) => { const w = Math.max(0.01, Math.min(1000, +wv.toPrecision(3))); if (w !== pW.get()) pW.set(w); };
     const bodeS = Kit.makeBode(bsL, { hg: 200, hp: 200, pick: (x) => pickW(x) });
-    const plBS = Kit.makeTime(bsR, 400);
+    const plBS = Kit.makeTime(bsR, 400); plBS.regen = upd;
     const bsHint = h('span', { class: 'sub' }, 'Cliquez ou glissez sur le Bode pour choisir ω');
     const note = h('p', { class: 'pnote' });
     const cMarks = checkbox('Grandeurs caractéristiques', true, upd);
@@ -3782,7 +3805,7 @@ const Kit = (function () {
     const routhBox = h('div', { class: 'routh-panel' });
     const pt = plotTabs([{ id: 'bode', label: 'Étude fréquentielle FTBO' }, { id: 'time', label: 'Étude temporelle FTBF' }, { id: 'pz', label: 'Étude complexe FTBF' }, { id: 'routh', label: 'Critère de Routh' }]);
     const bode = Kit.makeBode(pt.panels.bode);
-    const plP = Kit.makePZ(pt.panels.pz, 420), plT = Kit.makeTime(pt.panels.time, 400);
+    const plP = Kit.makePZ(pt.panels.pz, 420), plT = Kit.makeTime(pt.panels.time, 400); plT.regen = upd;
     const cRob = checkbox('Robustesse (marges)', false, upd, { noReg: true });
     pt.tools.append(cRob.el);
     pt.onShow((v) => { cRob.el.hidden = v !== 'bode'; upd(); }); cRob.el.hidden = pt.get() !== 'bode';
@@ -3879,7 +3902,7 @@ const Kit = (function () {
     const res = h('div', { class: 'summary' });
     const tbl = h('div', {});
     const pt = plotTabs([{ id: 'y', label: 'Consigne et sortie' }, { id: 'e', label: 'Erreur ε(t)' }]);
-    const plY = Kit.makeTime(pt.panels.y, 380), plE = Kit.makeTime(pt.panels.e, 380, 'ε(t)');
+    const plY = Kit.makeTime(pt.panels.y, 380), plE = Kit.makeTime(pt.panels.e, 380, 'ε(t)'); plY.regen = plE.regen = upd;
     const cEc = checkbox('Afficher l\'erreur (valeur et %)', false, upd, { late: true });
     pt.tools.append(cEc.el);
     pt.onShow((v) => { cEc.el.hidden = v !== 'y'; }); cEc.el.hidden = pt.get() !== 'y';
@@ -3965,7 +3988,7 @@ const Kit = (function () {
     const cCmp = checkbox('Comparer avec K/2 et 2K', false, upd);
     const res = h('div', { class: 'summary' });
     const pt = plotTabs([{ id: 'time', label: 'Étude temporelle FTBF' }, { id: 'bobo', label: 'Étude fréquentielle FTBO' }, { id: 'bode', label: 'Étude fréquentielle FTBF' }]);
-    const plT = Kit.makeTime(pt.panels.time, 400);
+    const plT = Kit.makeTime(pt.panels.time, 400); plT.regen = upd;
     const bodeO = Kit.makeBode(pt.panels.bobo);
     const bode = Kit.makeBode(pt.panels.bode);
     pt.tools.append(cCmp.el);
@@ -4122,8 +4145,9 @@ const Kit = (function () {
     pt.panels.both.classList.add('split');
     const splitL = h('div', { class: 'split-l' }), splitR = h('div', { class: 'split-r' });
     pt.panels.both.append(splitL, splitR);
-    const plT2 = Kit.makeTime(splitL, 400), bode2 = Kit.makeBode(splitR, { hg: 200, hp: 200 });
-    const plT = Kit.makeTime(pt.panels.time, 400), bode = Kit.makeBode(pt.panels.bode), bodeC = Kit.makeBode(pt.panels.corr, { hg: 200, hp: 200, asym: true });
+    const plT2 = Kit.makeTime(splitL, 400), bode2 = Kit.makeBode(splitR, { hg: 200, hp: 200 }); plT2.regen = upd;
+    const plT = Kit.makeTime(pt.panels.time, 400); plT.regen = upd;
+    const bode = Kit.makeBode(pt.panels.bode), bodeC = Kit.makeBode(pt.panels.corr, { hg: 200, hp: 200, asym: true });
     checkbox('Abaque (iso-gain FTBF)', true, () => {}); // ancien réglage du Black (retiré), conservé pour les fichiers enregistrés
     const cCor = checkbox('Bode du correcteur <i>C</i>(<i>jω</i>)', false, upd);
     const cT5 = checkbox('Bande à 5 %, t<sub>5%</sub> et erreur', false, upd, { noReg: true });
@@ -4398,7 +4422,8 @@ const Kit = (function () {
     const copyMsg = h('span', { class: 'sub', 'aria-live': 'polite' });
     const signBox = h('div', {}, sgn.el);
     const pt = plotTabs([{ id: 'time', label: 'Réponse indicielle' }, { id: 'bode', label: 'Bode' }, { id: 'pz', label: 'Pôles et zéros' }]);
-    const plT = Kit.makeTime(pt.panels.time, 340), bode = Kit.makeBode(pt.panels.bode, { hg: 200, hp: 200, asym: true }), plP = Kit.makePZ(pt.panels.pz, 360);
+    const plT = Kit.makeTime(pt.panels.time, 340); plT.regen = upd;
+    const bode = Kit.makeBode(pt.panels.bode, { hg: 200, hp: 200, asym: true }), plP = Kit.makePZ(pt.panels.pz, 360);
     let cur = null;
     root.append(strip.el, h('div', { class: 'work no-pin' },
       h('div', { class: 'side' },
@@ -5314,7 +5339,7 @@ ${t}\\end{tikzpicture}
         const btnK = optChk('Caractéristiques', 'Valeur finale, bande à ±5 %, temps de réponse à 5 %, dépassement et erreur (entrées en échelon)', () => { const bb = byId(b.id); if (!bb) return; push(); bb.p.car = !bb.p.car; updRes(); });
         const opts = h('span', { class: 'cons-optg', hidden: true }, btnK.el, btnC.el, btn.el);
         optsBox.insertBefore(opts, durLab);
-        const plot = Kit.makeTime(panel, 340);
+        const plot = Kit.makeTime(panel, 340); plot.regen = () => updRes();
         const note = h('p', { class: 'cons-tnote' });
         panel.append(note);
         ptBody.insertBefore(panel, bodePanel);
@@ -5473,6 +5498,7 @@ ${t}\\end{tikzpicture}
       const t0max = Math.max(0, ...st.blocks.filter((b) => (b.type === 'step' || b.type === 'ramp' || b.type === 'impulse') && usedB.has(b.id)).map((b) => +b.p.t0 || 0));
       Tf = SL.niceCeil((Tf + t0max) * (hasNL ? 1.5 : 1));
       if (+simDur.value > 0) Tf = +simDur.value;
+      else for (const sb of sc) { const o = outPanels.get(sb.id); if (o && (o.plot.frozen || o.plot.regenView) && o.plot.view && o.plot.view.x1 > Tf) Tf = o.plot.view.x1; }
       const N = 4001, g = SL.timeGrid(Tf, N);
       const sims = {};
       const run = (lin, nc) => (sims[lin + '|' + !!nc] = sims[lin + '|' + !!nc] || simulate(Tf, N, lin, nc));
