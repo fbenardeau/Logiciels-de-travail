@@ -1140,14 +1140,21 @@ function viewV(W, H) { // cadrage : centre 3D projeté, échelle d'après la tai
   const rad = Math.max(20, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2), k = Math.min(W, H) / (2.3 * rad) * (E.vk || 1);
   return { k, cx: dot3(R[0], C) - (E.vpan ? E.vpan[0] : 0) / k, cy: dot3(R[1], C) + (E.vpan ? E.vpan[1] : 0) / k, W, H };
 }
-function viewScene() { // copie du schéma projetée dans le plan de la vue : réutilise le dessin de la vue de face
+function viewScene(v) { // copie du schéma projetée dans le plan de la vue : barres, bâtis ; les liaisons sont dessinées en perspective (sym3D)
   const R = camR(), pr = p => [dot3(R[0], p), dot3(R[1], p)], ax = a => { const x = dot3(R[0], a), y = dot3(R[1], a); return Math.hypot(x, y) < 0.4 ? null : Math.atan2(y, x) / D2R; };
   const T = JSON.parse(JSON.stringify(S)), jmap = {};
-  T.liaisons = []; S.liaisons.forEach((j, i) => { if (isTrans(j)) return; const q = JSON.parse(JSON.stringify(j)), P = pr([j.x, j.y, +j.z || 0]), r = (+j.ang || 0) * D2R; q.x = P[0]; q.y = P[1];
+  T.liaisons = []; S.liaisons.forEach((j, i) => { if (isTrans(j) || j.t !== 'encastrement') return; const q = JSON.parse(JSON.stringify(j)), P = pr([j.x, j.y, +j.z || 0]), r = (+j.ang || 0) * D2R; q.x = P[0]; q.y = P[1];
     if (j.t === 'encastrement' || j.t === 'rotule') { const g = ax([Math.cos(r), Math.sin(r), 0]); q.ang = g == null ? 0 : g; }
     else { const g = ax(j.perp ? [0, 0, 1] : [Math.cos(r), Math.sin(r), 0]); if (g == null) { q.perp = true; q.ang = 0; } else { q.perp = false; q.ang = g; } }
     jmap[i] = T.liaisons.length; T.liaisons.push(q); });
-  T.barres = S.barres.map(b => ({ ...JSON.parse(JSON.stringify(b)), pts: b.pts.map((q, k) => pr([q[0], q[1], bz(b, k)])) }));
+  const k0 = v ? v.k : 3, ss = (v ? symScale(v) : 1) * 1.35;
+  T.barres = S.barres.map(b => { const P3 = b.pts.map((q, k) => [q[0], q[1], bz(b, k)]), n = P3.length;
+    [0, n - 1].forEach(k => { const C = P3[k], N = P3[k === 0 ? 1 : n - 2]; // extrémité sur une liaison : la barre s'accroche à la pièce de son solide
+      const j = S.liaisons.find(q => !isTrans(q) && q.t !== 'encastrement' && (q.a === b.s || q.b === b.s) && Math.hypot(q.x - C[0], q.y - C[1], (+q.z || 0) - C[2]) < 1e-6); if (!j) return;
+      const sp = sym3Spec(j, ss), side = j.a === b.s ? sp.a : sp.b, w0 = norm3([N[0] - C[0], N[1] - C[1], N[2] - C[2]]); if (!side || !w0) return;
+      const o = side.o(w0), A = add(C, mul(o, 1 / k0)), w = norm3([N[0] - A[0], N[1] - A[1], N[2] - A[2]]) || w0, t = side.t(w);
+      P3[k] = add(A, mul(w, t / k0)); });
+    return { ...JSON.parse(JSON.stringify(b)), pts: P3.map(q => pr(q)) }; });
   T.batis = S.batis.map(b => { const P = pr([b.x, b.y, +b.z || 0]), u = (+b.ang + 90) * D2R, g = ax([Math.cos(u), Math.sin(u), 0]); return g == null ? null : { x: P[0], y: P[1], ang: g - 90 }; }).filter(Boolean); // bâti vu par-dessus : non dessiné
   T.marks = (S.marks || []).map(m => { const P = pr([m.x, m.y, +m.z || 0]); return { ...m, x: P[0], y: P[1] }; });
   T.cotes = []; T.points = []; T.solides = S.solides.map(so => ({ nom: so.nom, c: so.c }));
@@ -1165,6 +1172,70 @@ function viewTransSVG(v, pr) { // engrenages, poulies, roues et cames : cercles 
   });
   return g;
 }
+/* ---------- liaisons en perspective (projection parallèle de la vue) ---------- */
+const norm3 = u => { const l = Math.hypot(u[0], u[1], u[2]); return l < 1e-12 ? null : [u[0] / l, u[1] / l, u[2] / l]; };
+const dotv = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+function cylT(d, r, L) { return w => { const a = Math.abs(dotv(w, d)), p = Math.sqrt(Math.max(0, 1 - a * a)); return Math.min(p > 1e-9 ? r / p : 1e9, a > 1e-9 ? L / 2 / a : 1e9); }; }
+function boxT(d, e1, e2, hd, hw) { return w => Math.min(...[[d, hd], [e1, hw], [e2, hw]].map(([u, h]) => { const a = Math.abs(dotv(w, u)); return a > 1e-9 ? h / a : 1e9; })); }
+function sym3Spec(j, ss) { // dimensions en px (× ss) ; o : centre d'accroche de la pièce, t : distance jusqu'à sa surface
+  const f = frame(j), d = f.d, Z = [0, 0, 0], k = ss, shaftO = Ls => w => Math.abs(dotv(w, d)) < 0.5 ? [0, 0, 0] : mul(d, (dotv(w, d) >= 0 ? 1 : -1) * Ls / 2 * k) /* barre dans le prolongement de l'arbre : au bout ; sinon au centre (cachée par le moyeu) */, at = (u, l) => () => mul(u, l * k), zero = () => 0;
+  const Lc = j.perp ? null : null;
+  switch (j.t) {
+    case 'pivot': case 'pivglis': case 'helico': return { a: { o: () => Z, t: cylT(d, 6.5 * k, 16 * k) }, b: { o: shaftO(j.t === 'pivot' ? 34 : 40), t: zero } };
+    case 'glissiere': return { a: { o: () => Z, t: boxT(d, f.b, f.c, 8 * k, 6.5 * k) }, b: { o: shaftO(38), t: zero } };
+    case 'rotule': case 'doigt': return { a: { o: () => Z, t: () => 9.5 * k }, b: { o: () => Z, t: () => 5.5 * k } };
+    case 'appui': return { a: { o: at(d, -2.5), t: zero }, b: { o: at(d, 2.5), t: zero } };
+    case 'annulaire': return { a: { o: () => Z, t: cylT(d, 8 * k, 26 * k) }, b: { o: () => Z, t: () => 6.5 * k } };
+    case 'rectiligne': { const L = j.perp ? f.b : (j.ligne === 'plan' ? f.b : f.c); return { a: { o: () => Z, t: zero }, b: { o: at(d, 5), t: cylT(L, 5 * k, 20 * k) } }; }
+    case 'ponctuelle': return { a: { o: () => Z, t: zero }, b: { o: at(d, 6), t: () => 6 * k } };
+    default: return { a: null, b: null };
+  }
+}
+function joints3D(v, R, sel) {
+  const ss = symScale(v) * 1.35, sp = (C, u) => [C[0] + dot3(R[0], u), C[1] - dot3(R[1], u)], P2 = q => fmtn(q[0]) + ',' + fmtn(q[1]);
+  const st = (c, w = SW) => `stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"`;
+  const poly = (pts, c, fill = 'none', close = true) => `<${close ? 'polygon' : 'polyline'} points="${pts.map(P2).join(' ')}" fill="${fill}" ${st(c)}/>`;
+  const ring = (C, ctr, e1, e2, r, n = 40) => Array.from({ length: n }, (_, i) => { const t = 2 * Math.PI * i / n; return sp(C, add(ctr, add(mul(e1, r * Math.cos(t)), mul(e2, r * Math.sin(t))))); });
+  const hull = P => { const p = P.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = []; p.forEach(q => { while (lo.length > 1 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }); p.slice().reverse().forEach(q => { while (up.length > 1 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }); return lo.slice(0, -1).concat(up.slice(0, -1)); };
+  const basis = d => { const t = Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], e1 = norm3(cross(d, t)); return [e1, cross(d, e1)]; };
+  const cyl = (C, ctr, d, r, L, c, open = false) => { const [e1, e2] = basis(d), A = ring(C, add(ctr, mul(d, -L / 2)), e1, e2, r), B = ring(C, add(ctr, mul(d, L / 2)), e1, e2, r), front = dot3(R[2], d) >= 0 ? B : A, back = front === B ? A : B;
+    return poly(hull(A.concat(B)), c, open ? 'none' : '#fff') + poly(front, c, open ? 'none' : '#fff') + (open ? poly(back, c) : ''); };
+  const line = (C, u1, u2, c, w) => `<line x1="${fmtn(sp(C, u1)[0])}" y1="${fmtn(sp(C, u1)[1])}" x2="${fmtn(sp(C, u2)[0])}" y2="${fmtn(sp(C, u2)[1])}" ${st(c, w)}/>`;
+  const ball = (C, ctr, r, c) => { const q = sp(C, ctr); return `<circle cx="${fmtn(q[0])}" cy="${fmtn(q[1])}" r="${fmtn(r)}" fill="#fff" ${st(c)}/>`; };
+  const plate = (C, ctr, e1, e2, h, c) => poly([[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([a, b]) => sp(C, add(ctr, add(mul(e1, a * h), mul(e2, b * h))))), c, '#fff');
+  const box = (C, d, e1, e2, hd, hw, c) => { const V8 = []; [-1, 1].forEach(a => [-1, 1].forEach(b => [-1, 1].forEach(g => V8.push(add(mul(d, a * hd), add(mul(e1, b * hw), mul(e2, g * hw))))))); const P = V8.map(u => sp(C, u)); let h = poly(hull(P), c, '#fff');
+    [[d, hd, e1, e2, hw], [e1, hw, d, e2, null], [e2, hw, d, e1, null]].forEach(([n, hn, u1, u2]) => { const sg = dot3(R[2], n) >= 0 ? 1 : -1, ctr = mul(n, sg * (n === d ? hd : hw)), a1 = u1 === d ? hd : hw, a2 = u2 === d ? hd : hw; h += poly([[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([a, b]) => sp(C, add(ctr, add(mul(u1, a * a1), mul(u2, b * a2))))), c); }); return h; };
+  const items = S.liaisons.map((j, i) => ({ j, i })).filter(({ j }) => !isTrans(j) && j.t !== 'encastrement').map(o => ({ ...o, dep: dot3(R[2], [o.j.x, o.j.y, +o.j.z || 0]) })).sort((a, b) => a.dep - b.dep);
+  let g = '';
+  items.forEach(({ j, i }) => {
+    const f = frame(j), d = f.d, k = ss, ca = col(j.a), cb = col(j.b), Cw = [j.x, j.y, +j.z || 0], C = toS(dot3(R[0], Cw), dot3(R[1], Cw), v), Z = [0, 0, 0];
+    let h = '';
+    if (sel && sel.k === 'j' && sel.i === i) h += `<circle cx="${fmtn(C[0])}" cy="${fmtn(C[1])}" r="${fmtn(24 * k)}" fill="#E5007D" fill-opacity=".14" stroke="#E5007D" stroke-dasharray="3 3"/>`;
+    switch (j.t) {
+      case 'pivot': case 'pivglis': case 'helico': {
+        const Ls = (j.t === 'pivot' ? 34 : 40) * k; h += line(C, mul(d, -Ls / 2), mul(d, Ls / 2), cb);
+        if (j.t === 'pivot') { const [e1, e2] = basis(d); [-1, 1].forEach(sg => { h += poly(ring(C, mul(d, sg * 10.5 * k), e1, e2, 3.2 * k, 24), cb); }); }
+        h += cyl(C, Z, d, 6.5 * k, 16 * k, ca);
+        if (j.t === 'helico') { const [e1, e2] = basis(d), pts = []; for (let n = 0; n <= 60; n++) { const t = -8 * k + 16 * k * n / 60, a = 2 * Math.PI * 2.5 * n / 60; pts.push(sp(C, add(mul(d, t), add(mul(e1, 3.4 * k * Math.cos(a)), mul(e2, 3.4 * k * Math.sin(a)))))); } h += poly(pts, cb, 'none', false); }
+        if (j.t === 'pivglis') { /* arbre lisse */ }
+        break; }
+      case 'glissiere': h += line(C, mul(d, -19 * k), mul(d, 19 * k), cb, SW * 1.6) + box(C, d, f.b, f.c, 8 * k, 6.5 * k, ca); break;
+      case 'rotule': case 'doigt': {
+        const r = 9.5 * k, a0 = j.t === 'doigt' ? 20 : -10, a1 = j.t === 'doigt' ? 250 : 280, P = []; for (let n = 0; n <= 40; n++) { const a = (a0 + (a1 - a0) * n / 40) * D2R; P.push([C[0] + r * Math.cos(a), C[1] - r * Math.sin(a)]); }
+        h += poly(P, ca, 'none', false) + ball(C, Z, 5.5 * k, cb);
+        if (j.t === 'doigt') h += line(C, mul(f.b, 5.5 * k), mul(f.b, 14 * k), cb);
+        break; }
+      case 'appui': h += plate(C, mul(d, -2.5 * k), f.b, f.c, 12 * k, ca) + plate(C, mul(d, 2.5 * k), f.b, f.c, 10 * k, cb); break;
+      case 'annulaire': { const [e1, e2] = basis(d), A = ring(C, mul(d, -13 * k), e1, e2, 8 * k), B = ring(C, mul(d, 13 * k), e1, e2, 8 * k); h += poly(hull(A.concat(B)), ca, '#fff') + poly(dot3(R[2], d) >= 0 ? A : B, ca) + ball(C, Z, 6.5 * k, cb) + poly(dot3(R[2], d) >= 0 ? B : A, ca, 'none'); break; }
+      case 'rectiligne': { const L = j.perp ? f.b : (j.ligne === 'plan' ? f.b : f.c), M = norm3(cross(d, L)); h += plate(C, Z, L, M, 14 * k, ca) + cyl(C, mul(d, 5 * k), L, 5 * k, 20 * k, cb); break; }
+      case 'ponctuelle': h += plate(C, Z, f.b, f.c, 13 * k, ca) + ball(C, mul(d, 6 * k), 6 * k, cb); break;
+    }
+    const lo = j.lo || [9, -9];
+    if (E.names) h += `<text x="${fmtn(C[0] + (lo[0] + 6) * k)}" y="${fmtn(C[1] + (lo[1] - 6) * k)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="#5d6470" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(j.nom)}</text>`;
+    g += h;
+  });
+  return g;
+}
 function viewTriad(v, R) {
   const x0 = 34, y0 = v.H - 104; let g = '<g font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600">';
   [['x', [1, 0, 0]], ['y', [0, 1, 0]], ['z', [0, 0, 1]]].forEach(([n, e]) => { const dx = dot3(R[0], e) * 30, dy = -dot3(R[1], e) * 30, tw = dot3(R[2], e);
@@ -1173,10 +1244,11 @@ function viewTriad(v, R) {
   return g + '</g>';
 }
 function viewSVG(v, opt = {}) {
-  const { T, jmap, pr, R } = viewScene(), under = viewTransSVG(v, pr), S0 = S;
+  const { T, jmap, pr, R } = viewScene(v), under = viewTransSVG(v, pr), S0 = S;
   let sel = null; if (!opt.noSel && E.sel) { if (E.sel.k === 'j' && jmap[E.sel.i] != null) sel = { k: 'j', i: jmap[E.sel.i] }; else if (E.sel.k === 'b') sel = E.sel; }
   S = T; let g;
-  try { g = renderScene(v, { grid: false, names: E.names, sel, triad: false, cotes: false, hideC: S0.showC === false, under: () => under }); } finally { S = S0; }
+  const over = () => { S = S0; const out = joints3D(v, R, opt.noSel ? null : E.sel); S = T; return out; };
+  try { g = renderScene(v, { grid: false, names: E.names, sel, triad: false, cotes: false, hideC: S0.showC === false, under: () => under, over }); } finally { S = S0; }
   return g + viewTriad(v, R) + (opt.noLabel ? '' : `<text x="${v.W - 14}" y="${v.H - 60}" text-anchor="end" font-family="Poppins, sans-serif" font-size="13" font-weight="600" fill="#2C7FBF">${VIEW_NOM[E.view]}</text>`);
 }
 function viewPick(px, py, v) { // élément le plus proche à l'écran dans une vue (liaison, sommet de barre, bâti)
