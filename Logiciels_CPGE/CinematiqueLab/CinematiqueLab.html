@@ -922,7 +922,8 @@ function renderScene(v, o) {
     });
   });
   S.solides.forEach((s, i) => { g += repArrows(v, i, PZ, { sel: o.sel && o.sel.k === 'r' && o.sel.i === i }); });
-  if (o.cotes !== false) (S.cotes || []).forEach((c, i) => { g += coteSVG(c, v, PZ, o.sel && o.sel.k === 'c' && o.sel.i === i); });
+  if (o.cotes !== false) (S.cotes || []).forEach((c, i) => { const sl = o.sel && o.sel.k === 'c' && o.sel.i === i; g += coteSVG(c, v, PZ, sl); if (sl && o.edit) c.pts.forEach(q => { const [x, y] = toS(...q, v); g += `<rect x="${fmtn(x - 4)}" y="${fmtn(y - 4)}" width="8" height="8" fill="#fff" stroke="#E5007D" stroke-width="1.6"/>`; }); });
+  if (o.edit) (S.points || []).forEach((q, i) => { const [x, y] = toS(q.x, q.y, v), c = PTCOL[i % PTCOL.length], sl = o.sel && o.sel.k === 'p' && o.sel.i === i; g += `${sl ? `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="10" fill="#E5007D" fill-opacity=".16"/>` : ''}<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="4.5" fill="${c}" stroke="#fff" stroke-width="1.5"/><text x="${fmtn(x + 7)}" y="${fmtn(y + 14)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(q.nom)}</text>`; });
   if (o.preview) g += o.preview;
   if (o.over) g += o.over(v);
   if (o.triad !== false) {
@@ -1091,7 +1092,11 @@ function hit(px, py) {
   let best = null, bd = 14 * ss;
   S.liaisons.forEach((j, i) => { const [x, y] = toS(j.x, j.y); const d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = { k: 'j', i }; } });
   if (best) return best;
-  (S.cotes || []).forEach((c, i) => { const [x, y] = coteLabelPos(c, V); const d = Math.hypot(x - px, y - py); if (d < 12 && d < bd) { bd = d; best = { k: 'c', i }; } });
+  if (E.sel && E.sel.k === 'c' && S.cotes[E.sel.i]) S.cotes[E.sel.i].pts.forEach((q, v) => { const [x, y] = toS(...q); const d = Math.hypot(x - px, y - py); if (d < 9 && d < bd) { bd = d; best = { k: 'c', i: E.sel.i, v }; } });
+  if (best) return best;
+  (S.points || []).forEach((q, i) => { const [x, y] = toS(q.x, q.y); const d = Math.hypot(x - px, y - py); if (d < 9 && d < bd) { bd = d; best = { k: 'p', i }; } });
+  if (best) return best;
+  (S.cotes || []).forEach((c, i) => { const [x, y] = coteLabelPos(c, V); const d = Math.hypot(x - px, y - py); if (d < 14 && d < bd) { bd = d; best = { k: 'c', i }; } });
   if (best) return best;
   S.solides.forEach((s, i) => { if (!s.rep || !s.rep.on) return; const [x, y] = toS(s.rep.x, s.rep.y); const d = Math.hypot(x - px, y - py); if (d < 9 && d < bd) { bd = d; best = { k: 'r', i }; } });
   if (best) return best;
@@ -1120,12 +1125,13 @@ function attachedAt(p, skip) {
   (S.cotes || []).forEach((c, i) => c.pts.forEach((q, v) => { if (near(p, q)) out.push({ k: 'c', i, v }); }));
   return out;
 }
-function getP(r) { return r.k === 'j' ? [S.liaisons[r.i].x, S.liaisons[r.i].y] : r.k === 't' ? [S.batis[r.i].x, S.batis[r.i].y] : r.k === 'r' ? [S.solides[r.i].rep.x, S.solides[r.i].rep.y] : r.k === 'c' ? S.cotes[r.i].pts[r.v] : S.barres[r.i].pts[r.v]; }
+function getP(r) { return r.k === 'j' ? [S.liaisons[r.i].x, S.liaisons[r.i].y] : r.k === 't' ? [S.batis[r.i].x, S.batis[r.i].y] : r.k === 'r' ? [S.solides[r.i].rep.x, S.solides[r.i].rep.y] : r.k === 'c' ? S.cotes[r.i].pts[r.v] : r.k === 'p' ? [S.points[r.i].x, S.points[r.i].y] : S.barres[r.i].pts[r.v]; }
 function setP(r, p) {
   if (r.k === 'j') Object.assign(S.liaisons[r.i], { x: p[0], y: p[1] });
   else if (r.k === 't') Object.assign(S.batis[r.i], { x: p[0], y: p[1] });
   else if (r.k === 'r') Object.assign(S.solides[r.i].rep, { x: p[0], y: p[1] });
   else if (r.k === 'c') S.cotes[r.i].pts[r.v] = [p[0], p[1]];
+  else if (r.k === 'p') Object.assign(S.points[r.i], { x: p[0], y: p[1] });
   else S.barres[r.i].pts[r.v] = [p[0], p[1]];
 }
 let drag = null;
@@ -1150,7 +1156,7 @@ cv.addEventListener('pointerdown', e => {
   if (E.tool === 'sel') {
     const h = hit(px, py);
     if (!h) { E.sel = null; drag = { pan: true, p: [px, py], c: [V.cx, V.cy] }; update({ quiet: true, props: true }); }
-    else if (h.k === 'c') { E.sel = { k: 'c', i: h.i }; update({ quiet: true, props: true }); }
+    else if (h.k === 'c' && h.v == null) { E.sel = { k: 'c', i: h.i }; drag = { cote: h.i, start: JSON.stringify(S), moved: false, p0: [px, py] }; update({ quiet: true, props: true }); }
     else {
       E.sel = { k: h.k, i: h.i };
       drag = { item: h, p0: [px, py], w0: toW(px, py), start: JSON.stringify(S), moved: false };
@@ -1158,7 +1164,8 @@ cv.addEventListener('pointerdown', e => {
         const b = S.barres[h.i]; drag.group = [];
         b.pts.forEach((q, v) => { drag.group.push({ k: 'b', i: h.i, v }); attachedAt(q, { k: 'b', i: h.i }).forEach(r => drag.group.push(r)); });
       } else { // un point (liaison, bâti, sommet, repère) : ce qui est accroché à ce point suit
-        const p0 = getP(h); drag.group = [h, ...(h.k === 'r' ? [] : attachedAt(p0, h))];
+        const p0 = getP(h); drag.group = [h, ...(h.k === 'r' || h.k === 'c' || h.k === 'p' ? [] : attachedAt(p0, h))];
+        if (h.k === 'c') E.sel = { k: 'c', i: h.i };
       }
       drag.orig = drag.group.map(r => getP(r).slice());
       update({ quiet: true, props: true });
@@ -1197,6 +1204,14 @@ cv.addEventListener('pointermove', e => {
   if (!drag) return;
   if (drag.pan) { V.cx = drag.c[0] - (px - drag.p[0]) / V.k; V.cy = drag.c[1] + (py - drag.p[1]) / V.k; draw(); return; }
   if (drag.poly) { if (Math.hypot(px - drag.p0[0], py - drag.p0[1]) > 6) drag.dragged = true; return; }
+  if (drag.cote != null) { // hauteur de la cote (ou rayon de l'arc) réglée à la souris
+    if (!drag.moved && Math.hypot(px - drag.p0[0], py - drag.p0[1]) < 3) return;
+    if (!drag.moved) { hist.push(drag.start); drag.moved = true; }
+    const c = S.cotes[drag.cote], W = c.pts.map(q => toS(...q));
+    if (c.t === 'L') { const [A, B] = W, dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1, o = (px - A[0]) * dy / L - (py - A[1]) * dx / L; c.off = Math.round(o - 11 * Math.sign(o || 1)) || 1; }
+    else c.off = Math.max(10, Math.round(Math.hypot(px - W[0][0], py - W[0][1]) - 14));
+    draw(); return;
+  }
   if (drag.item) {
     if (!drag.moved && Math.hypot(px - drag.p0[0], py - drag.p0[1]) < 4) return;
     if (!drag.moved) { hist.push(drag.start); drag.moved = true; }
@@ -1215,7 +1230,8 @@ cv.addEventListener('pointermove', e => {
 function endDrag(e) {
   if (!drag) return;
   if (drag.poly) { const dr = drag.dragged; drag = null; if (dr) { E.poly.pts.push(E.poly.pts[E.poly.pts.length - 1].slice()); finishPoly(); } else { E.poly.pts.push(E.poly.pts[0].slice()); E.poly.pts.splice(1, 1); } return; }
-  const m = drag.item && drag.moved; drag = null;
+  if (drag.item && drag.moved && drag.item.k === 'c') { const c = S.cotes[drag.item.i]; c.s[drag.item.v] = solidAt(c.pts[drag.item.v]); }
+  const m = (drag.item || drag.cote != null) && drag.moved; drag = null;
   if (m) update({ props: true }); else draw();
 }
 cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
@@ -1241,6 +1257,7 @@ function removeItem(h) {
   else if (h.k === 't') S.batis.splice(h.i, 1);
   else if (h.k === 'r') delete S.solides[h.i].rep;
   else if (h.k === 'c') S.cotes.splice(h.i, 1);
+  else if (h.k === 'p') S.points.splice(h.i, 1);
   E.sel = null;
 }
 document.addEventListener('keydown', e => {
@@ -1335,6 +1352,10 @@ function renderProps() {
       <span class="l">Longueur</span><span>${fmt(Lt, 2)} mm</span></div>
       <div class="btns"><button type="button" class="btn ghost sq" data-brk="1">+ Cassure</button></div>
       <p class="sub">🔗 : extrémité accrochée (liaison, bâti ou autre barre) ; elle suit quand on déplace ce point. Double-clic sur la barre : cassure à cet endroit.</p>`;
+  } else if (sel.k === 'p') {
+    const q = S.points[sel.i]; if (!q) return;
+    h.textContent = 'Point tracé ' + q.nom;
+    b.innerHTML = `<div class="prop"><span class="l">Solide</span><span>${sel.i >= 0 ? esc(q.s + ' · ' + (S.solides[q.s] || {}).nom) : ''}</span><span class="l">Position (mm)</span><span>${fmt(q.x, 2)} ; ${fmt(q.y, 2)}</span></div><p class="sub">Glissez le point pour le déplacer sur son solide ; le solide et le nom se règlent dans l'onglet Simulation.</p>`;
   } else if (sel.k === 'c') {
     const c = S.cotes[sel.i]; if (!c) return;
     h.textContent = c.t === 'L' ? 'Cote de longueur' : 'Cote d\'angle';
@@ -1369,7 +1390,7 @@ function torsHTML(j, i) {
   const cell = s => `<span class="${s === '0' ? 'z' : 'u'}">${subH(s)}</span>`;
   return `<span class="tors"><span class="br"></span><span class="g">${[0, 1, 2].map(r => cell(comp[r]) + cell(comp[r + 3])).join('')}</span><span class="br r"></span><span class="pt">${esc(j.nom)}</span></span>`;
 }
-function curItem() { const s = E.sel; if (!s) return null; return s.k === 'j' ? S.liaisons[s.i] : s.k === 'b' ? S.barres[s.i] : s.k === 'r' ? S.solides[s.i] : s.k === 'c' ? S.cotes[s.i] : S.batis[s.i]; }
+function curItem() { const s = E.sel; if (!s) return null; if (s.k === 'p') return S.points[s.i]; return s.k === 'j' ? S.liaisons[s.i] : s.k === 'b' ? S.barres[s.i] : s.k === 'r' ? S.solides[s.i] : s.k === 'c' ? S.cotes[s.i] : S.batis[s.i]; }
 $('#props-b').addEventListener('change', e => {
   const t = e.target, p = t.dataset.p, it = curItem(); if (!it) return;
   if (t.dataset.v != null) { snap(); const k = +t.dataset.v, c = +t.dataset.c, old = it.pts[k].slice(), np = old.slice(); np[c] = parseNum(t.value); attachedAt(old, { k: 'b', i: E.sel.i, v: k }).forEach(r => setP(r, np)); it.pts[k] = np; update({ props: true }); return; }
@@ -1765,7 +1786,7 @@ $('#sim-pts').addEventListener('change', e => {
 $('#sim-pts').addEventListener('click', e => { const d = e.target.closest('[data-pdel]'); if (!d) return; S.points.splice(+d.dataset.pdel, 1); save(); simPanel(); simDraw(); });
 const TIP_SIM = 'Lecture : ▶. Le curseur choisit la position. Glisser le fond : déplacer la vue ; molette : zoom.';
 (() => {
-  const sv = $('#sim-cv'); let pan = null;
+  const sv = $('#sim-cv'); let pan = null, ptDrag = null;
   const ept = e => { const r = sv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const toWs = (px, py) => [SV.cx + (px - SV.W / 2) / SV.k, SV.cy - (py - SV.H / 2) / SV.k];
   sv.addEventListener('pointerdown', e => {
@@ -1785,10 +1806,14 @@ const TIP_SIM = 'Lecture : ▶. Le curseur choisit la position. Glisser le fond 
       S.points.push({ nom: 'P' + i, s: best.s, x: +best.x.toFixed(3), y: +best.y.toFixed(3) });
       SIM.addPt = false; $('#sim-tip').textContent = TIP_SIM; S.sim.out = 'py:P' + i; save(); simPanel(); simDraw(); return;
     }
+    const P0 = SIM.frames[SIM.k];
+    if (P0) { const k = S.points.findIndex(q => { const w = toS(...WP(P0[q.s] || [0, 0, 0], [q.x, q.y]), SV); return Math.hypot(w[0] - px, w[1] - py) < 9; }); if (k >= 0) { simPlay(false); ptDrag = k; snap(); sv.setPointerCapture(e.pointerId); return; } }
     pan = { p: [px, py], c: [SV.cx, SV.cy] }; sv.setPointerCapture(e.pointerId);
   });
-  sv.addEventListener('pointermove', e => { if (!pan) return; const [px, py] = ept(e); SV.cx = pan.c[0] - (px - pan.p[0]) / SV.k; SV.cy = pan.c[1] + (py - pan.p[1]) / SV.k; simDraw(); });
-  sv.addEventListener('pointerup', () => { pan = null; });
+  sv.addEventListener('pointermove', e => {
+    if (ptDrag != null) { const [px, py] = ept(e), w = toWs(px, py), q = S.points[ptDrag], ps = SIM.frames[SIM.k][q.s] || [0, 0, 0], c = Math.cos(-ps[0]), sn = Math.sin(-ps[0]), dx = w[0] - ps[1], dy = w[1] - ps[2]; q.x = +(c * dx - sn * dy).toFixed(2); q.y = +(sn * dx + c * dy).toFixed(2); simDraw(); return; }
+    if (!pan) return; const [px, py] = ept(e); SV.cx = pan.c[0] - (px - pan.p[0]) / SV.k; SV.cy = pan.c[1] + (py - pan.p[1]) / SV.k; simDraw(); });
+  sv.addEventListener('pointerup', () => { pan = null; if (ptDrag != null) { ptDrag = null; save(); simPanel(); simDraw(); } });
   sv.addEventListener('wheel', e => { e.preventDefault(); const [px, py] = ept(e), [wx, wy] = toWs(px, py); SV.k = Math.max(0.2, Math.min(40, SV.k * Math.exp(-e.deltaY * 0.0015))); SV.cx = wx - (px - SV.W / 2) / SV.k; SV.cy = wy + (py - SV.H / 2) / SV.k; simDraw(); }, { passive: false });
 })();
 
