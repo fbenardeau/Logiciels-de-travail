@@ -839,7 +839,7 @@ function symbol(j, ca, cb, opt = {}) {
             : L(-2.5, -15, -2.5, 15, ca) + L(-2.5, 0, -11, 7, ca) + L(2.5, -15, 2.5, 15, cb) + tailB(j, 2.5, 0, 0, 11, cb); break;
     case 'annulaire':  // sphère-cylindre : boule dans une gorge (axe dans le plan) ou dans un demi-cercle (axe vers l'observateur)
       g = p ? Pt(arc(10, 0, 180), ca) + L(0, 10, 0, 17, ca) + tailB(j, 0, 0, 0, 19.8, cb) + C(0, 0, 6.5, cb)
-            : Rc(-14, -7, 28, 14, ca, 'none') + L(0, 7, 0, 15, ca) + tailB(j, 0, 0, 0, 19.8, cb) + C(0, 0, 7, cb); break; // rectangle fermé, caché derrière la boule
+            : Rc(-15, -2.4, 30, 4.8, ca, 'none') + L(0, 2.4, 0, 15, ca) + tailB(j, 0, 0, 0, 19.8, cb) + C(0, 0, 7, cb); break; // rectangle fermé, caché derrière la boule
     case 'rectiligne': // cylindre-plan : plan (a) et arête (b) vue de bout (triangle) ou de face (trapèze)
       if (p) g = Rc(-11, -11, 22, 22, ca) + L(-8, 0, 8, 0, cb, 3) + L(0, 0, 0, -14, cb);
       else if (j.ligne === 'plan') g = L(0, -16, 0, 16, ca) + L(0, 0, -10, 0, ca) + tailB(j, 5.5, 0, 0, 14.5, cb) + Pt('M0 -8L0 8L11 12L11 -12Z', cb, '#fff');
