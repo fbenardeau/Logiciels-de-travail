@@ -424,6 +424,8 @@ table.lt thead th { white-space: nowrap; }
             <li>Outil <b>Bâti</b> : ajoute le symbole hachuré du bâti. Les liaisons et le bâti peuvent aussi être <b>glissés-déposés</b> depuis la palette.</li>
             <li><b>Barres cassées</b> : avec l'outil Barre, cliquez point par point (double-clic ou Entrée pour finir) ; la barre forme un seul bloc. Double-clic sur une barre existante : ajoute une cassure. Une extrémité accrochée à une liaison, un bâti ou une autre barre suit quand on déplace ce point.</li>
             <li><b>Cotes</b> : longueurs (a, b, L…) et angles (α, β…) entre points du schéma, avec ou sans valeur.</li>
+            <li><b>Points</b> : outil Point pour poser des points nommés liés à une pièce ; les points et les noms (liaisons comprises) se déplacent à la souris.</li>
+            <li><b>Exports du schéma</b> : boutons PNG et TikZ au-dessus de la zone de dessin.</li>
             <li><b>Repères</b> : le bouton R<sub>i</sub> d'un solide lui attache un repère (A, x<sub>i</sub>, y<sub>i</sub>, z<sub>i</sub>) pour le paramétrage ; en simulation, les angles entre repères et les cotes peuvent être tracés.</li>
             <li>Outil <b>Sélection</b> : cliquez pour modifier, glissez pour déplacer (les barres attachées suivent). Molette : zoom ; glisser le fond : déplacer la vue. <code>Suppr</code> efface, <code>Ctrl+Z</code> annule.</li>
           </ol>
@@ -483,6 +485,8 @@ table.lt thead th { white-space: nowrap; }
           <button type="button" class="btn ghost" id="cv-undo" title="Annuler (Ctrl+Z)">Annuler</button>
           <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="cv-grid" checked> Grille</label>
           <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="cv-names" checked> Noms</label>
+          <button type="button" class="btn ghost" id="cv-png" title="Exporter le schéma en image PNG">PNG</button>
+          <button type="button" class="btn ghost" id="cv-tikz" title="Exporter le schéma en code TikZ (LaTeX)">TikZ</button>
         </div>
         <svg class="cv" id="cv" xmlns="http://www.w3.org/2000/svg"></svg>
         <div class="cv-tip" id="cv-tip"></div>
@@ -786,12 +790,13 @@ function normalize(st) {
     if (x.rep && typeof x.rep === 'object') o.rep = { on: x.rep.on !== false, x: +x.rep.x || 0, y: +x.rep.y || 0, ang: +x.rep.ang || 0, o: String(x.rep.o || '') };
     return o;
   });
-  s.liaisons = (s.liaisons || []).map((j, i) => ({ t: TYPES[j.t] ? j.t : 'pivot', a: +j.a || 0, b: +j.b || 0, x: +j.x || 0, y: +j.y || 0, perp: !!j.perp, ang: +j.ang || 0, pas: j.pas == null ? 5 : +j.pas, sens: j.sens === 'g' ? 'g' : 'd', ligne: j.ligne === 'plan' ? 'plan' : 'perp', r: +j.r || 0, nom: String(j.nom || 'L' + (i + 1)) }));
+  s.liaisons = (s.liaisons || []).map((j, i) => ({ t: TYPES[j.t] ? j.t : 'pivot', a: +j.a || 0, b: +j.b || 0, x: +j.x || 0, y: +j.y || 0, perp: !!j.perp, ang: +j.ang || 0, pas: j.pas == null ? 5 : +j.pas, sens: j.sens === 'g' ? 'g' : 'd', ligne: j.ligne === 'plan' ? 'plan' : 'perp', r: +j.r || 0, nom: String(j.nom || 'L' + (i + 1)), ...(Array.isArray(j.lo) ? { lo: [+j.lo[0] || 0, +j.lo[1] || 0] } : {}), ...(j.ea != null ? { ea: +j.ea || 0 } : {}) }));
   s.points = (s.points || []).map((p, i) => ({ nom: String(p.nom || 'P' + (i + 1)), s: Math.min(Math.max(0, +p.s || 0), s.solides.length - 1), x: +p.x || 0, y: +p.y || 0 }));
   s.sim = (s.sim && typeof s.sim === 'object') ? s.sim : {};
   // barres : lignes brisées d'un seul bloc ; ancien format (x1, y1, x2, y2) converti
   s.barres = (s.barres || []).map(b => ({ s: +b.s || 0, pts: Array.isArray(b.pts) && b.pts.length >= 2 ? b.pts.map(p => [+p[0] || 0, +p[1] || 0]) : [[+b.x1 || 0, +b.y1 || 0], [+b.x2 || 0, +b.y2 || 0]] }));
   s.batis = (s.batis || []).map(b => ({ x: +b.x || 0, y: +b.y || 0, ang: +b.ang || 0 }));
+  s.marks = (s.marks || []).map((m, i) => ({ nom: String(m.nom || 'P' + (i + 1)), x: +m.x || 0, y: +m.y || 0, s: Math.min(Math.max(0, +m.s || 0), s.solides.length - 1), ...(Array.isArray(m.lo) ? { lo: [+m.lo[0] || 0, +m.lo[1] || 0] } : {}) }));
   s.cotes = (s.cotes || []).filter(c => Array.isArray(c.pts) && c.pts.length === (c.t === 'A' ? 3 : 2)).map(c => ({ t: c.t === 'A' ? 'A' : 'L', pts: c.pts.map(p => [+p[0] || 0, +p[1] || 0]), s: c.pts.map((p, k) => Math.min(Math.max(0, +(c.s || [])[k] || 0), s.solides.length - 1)), nom: String(c.nom || (c.t === 'A' ? 'α' : 'a')), val: !!c.val, off: +c.off || (c.t === 'A' ? 30 : 18) }));
   s.act = Math.min(Math.max(0, +s.act || 0), s.solides.length - 1);
   return s;
@@ -842,7 +847,8 @@ function symbol(j, ca, cb, opt = {}) {
       g = p ? Rc(-11, -11, 22, 22, ca) + C(0, 0, 5, cb) + C(0, 0, 1.4, cb, cb)
             : L(0, -14, 0, 14, ca) + L(0, 0, -10, 0, ca) + C(7, 0, 7, cb) + L(12, -5, 19, -12, cb); break;
     case 'encastrement': // les deux traits liés par un triangle plein
-      g = L(-16, 0, 16, 0, ca) + L(0, 0, -9, -12, cb) + Pt('M0 0L-8.5 0L-5.4 -7.2Z', cb, 'c', 1); break;
+      { const e = (j.ea == null ? 90 : +j.ea) * D2R, c = Math.cos(e), s = -Math.sin(e), sd = c <= 1e-9 ? -1 : 1; // angle de la pièce b par rapport à a (90° par défaut)
+        g = L(-16, 0, 16, 0, ca) + L(0, 0, fmtn(15 * c), fmtn(15 * s), cb) + Pt(`M0 0L${fmtn(sd * 8.5)} 0L${fmtn(9 * c)} ${fmtn(9 * s)}Z`, cb, 'c', 1); } break;
   }
   const ang = -(+j.ang || 0) - (opt.rot || 0);
   return `<g transform="translate(${opt.x || 0} ${opt.y || 0}) rotate(${fmtn(ang)}) scale(${opt.s || 1})">${g}</g>`;
@@ -902,7 +908,7 @@ function renderScene(v, o) {
     g += batiSym(px, py, b.ang, col(0), ss);
   });
   S.liaisons.forEach((j, i) => {
-    const lab = (x, y) => o.names ? `<text x="${fmtn(x + 15 * ss)}" y="${fmtn(y - 15 * ss)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="#5d6470" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(j.nom)}</text>` : '';
+    const lo = j.lo || [15, -15], lab = (x, y) => o.names ? `<text x="${fmtn(x + lo[0] * ss)}" y="${fmtn(y + lo[1] * ss)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="#5d6470" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(j.nom)}</text>` : '';
     if (PZ) {
       const pa = PZ[j.a] || [0, 0, 0], pb = PZ[j.b] || [0, 0, 0], [ax, ay] = toS(...WP(pa, [j.x, j.y]), v), [bx, by] = toS(...WP(pb, [j.x, j.y]), v);
       const k = planarKind(j).k;
@@ -931,7 +937,9 @@ function renderScene(v, o) {
   });
   S.solides.forEach((s, i) => { g += repArrows(v, i, PZ, { sel: o.sel && o.sel.k === 'r' && o.sel.i === i }); });
   if (o.cotes !== false) (S.cotes || []).forEach((c, i) => { if ((c.t === 'L' && o.hideL) || (c.t === 'A' && o.hideA)) return; const sl = o.sel && o.sel.k === 'c' && o.sel.i === i; g += coteSVG(c, v, PZ, sl); if (sl && o.edit) c.pts.forEach(q => { const [x, y] = toS(...q, v); g += `<rect x="${fmtn(x - 4)}" y="${fmtn(y - 4)}" width="8" height="8" fill="#fff" stroke="#E5007D" stroke-width="1.6"/>`; }); });
-  if (o.edit) (S.points || []).forEach((q, i) => { const [x, y] = toS(q.x, q.y, v), c = PTCOL[i % PTCOL.length], sl = o.sel && o.sel.k === 'p' && o.sel.i === i; g += `${sl ? `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="10" fill="#E5007D" fill-opacity=".16"/>` : ''}<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="4.5" fill="${c}" stroke="#fff" stroke-width="1.5"/><text x="${fmtn(x + 7)}" y="${fmtn(y + 14)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(q.nom)}</text>`; });
+  if (!o.hideM) (S.marks || []).forEach((m, i) => { const [x, y] = toS(...(PZ ? WP(PZ[m.s] || [0, 0, 0], [m.x, m.y]) : [m.x, m.y]), v), lo = m.lo || [8, -8], c = col(m.s), sl = o.sel && o.sel.k === 'm' && o.sel.i === i;
+    g += (sl ? `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="9" fill="#E5007D" fill-opacity=".16"/>` : '') + `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="3.4" fill="${c}"/><text x="${fmtn(x + lo[0] * ss)}" y="${fmtn(y + lo[1] * ss)}" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" font-style="italic" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(m.nom)}</text>`; });
+  if (false && o.edit) (S.points || []).forEach((q, i) => { const [x, y] = toS(q.x, q.y, v), c = PTCOL[i % PTCOL.length], sl = o.sel && o.sel.k === 'p' && o.sel.i === i; g += `${sl ? `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="10" fill="#E5007D" fill-opacity=".16"/>` : ''}<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="4.5" fill="${c}" stroke="#fff" stroke-width="1.5"/><text x="${fmtn(x + 7)}" y="${fmtn(y + 14)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(q.nom)}</text>`; });
   if (o.preview) g += o.preview;
   if (o.over) g += o.over(v);
   if (o.triad !== false) {
@@ -954,6 +962,7 @@ function allPts() {
   S.barres.forEach(b => b.pts.forEach(p => P.push(p))); S.liaisons.forEach(j => P.push([j.x, j.y])); S.batis.forEach(b => P.push([b.x, b.y]));
   S.solides.forEach(s => { if (s.rep && s.rep.on) P.push([s.rep.x, s.rep.y]); });
   (S.cotes || []).forEach(c => c.pts.forEach(p => P.push(p)));
+  (S.marks || []).forEach(m => P.push([m.x, m.y]));
   return P;
 }
 function bbox() {
@@ -1033,6 +1042,7 @@ const TOOLS = [
   ['bati', 'Bâti', '<path d="M3 12h18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6 12l-3 5M11 12l-3 5M16 12l-3 5M21 12l-3 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>', 'Cliquez (ou glissez le bouton sur le dessin) pour poser un symbole de bâti.'],
   ['coteL', 'Cote : longueur', '<path d="M4 7v6M20 7v6M4 10h16" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M4 10l4-2.5v5zM20 10l-4-2.5v5z" fill="currentColor"/><text x="12" y="21" font-size="8" text-anchor="middle" fill="currentColor" font-style="italic">a</text>', 'Cliquez sur deux points (liaisons, sommets de barres…) pour coter une longueur. Le nom (a, b, L…) se règle ensuite.'],
   ['coteA', 'Cote : angle', '<path d="M4 20h16M4 20 17 7" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M13 20a9 9 0 0 0-2.6-6.4" stroke="currentColor" stroke-width="1.6" fill="none"/><text x="17" y="16" font-size="8" fill="currentColor" font-style="italic">α</text>', 'Cliquez le sommet de l\'angle, puis un point de chaque côté.'],
+  ['point', 'Point', '<circle cx="9" cy="14" r="3.2" fill="currentColor"/><text x="13" y="11" font-size="10" font-style="italic" font-weight="700" fill="currentColor" font-family="sans-serif">A</text>', 'Cliquez pour poser un point nommé (accroché à la pièce sous le clic). Ensuite, outil Sélection : glissez le point ou son nom.'],
   ['gomme', 'Gomme', '<path d="M4 16l8-9 8 7-6 6H8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 11l7 6" stroke="currentColor" stroke-width="2"/>', 'Cliquez sur un élément pour l\'effacer.']
 ];
 function renderTools() {
@@ -1096,6 +1106,7 @@ function snapPt(px, py, excl) {
   const tryP = (x, y) => { const [sx, sy] = toS(x, y); const d = Math.hypot(sx - px, sy - py); if (d < bd) { bd = d; best = [x, y]; } };
   S.liaisons.forEach((j, i) => { if (!(excl && excl.k === 'j' && excl.i === i)) tryP(j.x, j.y); });
   S.batis.forEach((t, i) => { if (!(excl && excl.k === 't' && excl.i === i)) tryP(t.x, t.y); });
+  (S.marks || []).forEach((m, i) => { if (!(excl && excl.k === 'm' && excl.i === i)) tryP(m.x, m.y); });
   S.barres.forEach((b, i) => b.pts.forEach((q, k) => { if (excl && excl.k === 'b' && excl.i === i && (excl.v == null || excl.v === k)) return; tryP(q[0], q[1]); }));
   if (E.poly) E.poly.pts.slice(0, -1).forEach(q => tryP(q[0], q[1]));
   if (best) return best;
@@ -1109,9 +1120,14 @@ function hit(px, py) {
   let best = null, bd = 14 * ss;
   S.liaisons.forEach((j, i) => { const [x, y] = toS(j.x, j.y); const d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = { k: 'j', i }; } });
   if (best) return best;
+  (S.marks || []).forEach((m, i) => { const [x, y] = toS(m.x, m.y); const d = Math.hypot(x - px, y - py); if (d < 8 && d < bd) { bd = d; best = { k: 'm', i }; } });
+  if (best) return best;
+  const inLab = (x, y, lo, txt, fs) => { const lx = x + lo[0] * ss, ly = y + lo[1] * ss; return px >= lx - 3 && px <= lx + txt.length * fs * 0.62 + 3 && py >= ly - fs && py <= ly + 4; };
+  for (let i = S.liaisons.length - 1; i >= 0; i--) { const j = S.liaisons[i], [x, y] = toS(j.x, j.y); if (E.names && inLab(x, y, j.lo || [15, -15], j.nom, 12)) return { k: 'lab', of: 'j', i }; }
+  for (let i = (S.marks || []).length - 1; i >= 0; i--) { const m = S.marks[i], [x, y] = toS(m.x, m.y); if (inLab(x, y, m.lo || [8, -8], m.nom, 13)) return { k: 'lab', of: 'm', i }; }
   if (E.sel && E.sel.k === 'c' && S.cotes[E.sel.i]) S.cotes[E.sel.i].pts.forEach((q, v) => { const [x, y] = toS(...q); const d = Math.hypot(x - px, y - py); if (d < 9 && d < bd) { bd = d; best = { k: 'c', i: E.sel.i, v }; } });
   if (best) return best;
-  (S.points || []).forEach((q, i) => { const [x, y] = toS(q.x, q.y); const d = Math.hypot(x - px, y - py); if (d < 9 && d < bd) { bd = d; best = { k: 'p', i }; } });
+  if (false) (S.points || []).forEach((q, i) => { const [x, y] = toS(q.x, q.y); const d = Math.hypot(x - px, y - py); if (d < 9 && d < bd) { bd = d; best = { k: 'p', i }; } });
   if (best) return best;
   (S.cotes || []).forEach((c, i) => { const [x, y] = coteLabelPos(c, V); const d = Math.hypot(x - px, y - py); if (d < 14 && d < bd) { bd = d; best = { k: 'c', i }; } });
   if (best) return best;
@@ -1140,15 +1156,17 @@ function attachedAt(p, skip) {
   S.batis.forEach((t, i) => { if (near(p, [t.x, t.y]) && !(skip && skip.k === 't' && skip.i === i)) out.push({ k: 't', i }); });
   S.barres.forEach((b, i) => b.pts.forEach((q, v) => { if (near(p, q) && !(skip && skip.k === 'b' && skip.i === i && (skip.v == null || skip.v === v))) out.push({ k: 'b', i, v }); }));
   (S.cotes || []).forEach((c, i) => c.pts.forEach((q, v) => { if (near(p, q)) out.push({ k: 'c', i, v }); }));
+  (S.marks || []).forEach((m, i) => { if (near(p, [m.x, m.y]) && !(skip && skip.k === 'm' && skip.i === i)) out.push({ k: 'm', i }); });
   return out;
 }
-function getP(r) { return r.k === 'j' ? [S.liaisons[r.i].x, S.liaisons[r.i].y] : r.k === 't' ? [S.batis[r.i].x, S.batis[r.i].y] : r.k === 'r' ? [S.solides[r.i].rep.x, S.solides[r.i].rep.y] : r.k === 'c' ? S.cotes[r.i].pts[r.v] : r.k === 'p' ? [S.points[r.i].x, S.points[r.i].y] : S.barres[r.i].pts[r.v]; }
+function getP(r) { return r.k === 'j' ? [S.liaisons[r.i].x, S.liaisons[r.i].y] : r.k === 't' ? [S.batis[r.i].x, S.batis[r.i].y] : r.k === 'r' ? [S.solides[r.i].rep.x, S.solides[r.i].rep.y] : r.k === 'c' ? S.cotes[r.i].pts[r.v] : r.k === 'p' ? [S.points[r.i].x, S.points[r.i].y] : r.k === 'm' ? [S.marks[r.i].x, S.marks[r.i].y] : S.barres[r.i].pts[r.v]; }
 function setP(r, p) {
   if (r.k === 'j') Object.assign(S.liaisons[r.i], { x: p[0], y: p[1] });
   else if (r.k === 't') Object.assign(S.batis[r.i], { x: p[0], y: p[1] });
   else if (r.k === 'r') Object.assign(S.solides[r.i].rep, { x: p[0], y: p[1] });
   else if (r.k === 'c') S.cotes[r.i].pts[r.v] = [p[0], p[1]];
   else if (r.k === 'p') Object.assign(S.points[r.i], { x: p[0], y: p[1] });
+  else if (r.k === 'm') Object.assign(S.marks[r.i], { x: p[0], y: p[1] });
   else S.barres[r.i].pts[r.v] = [p[0], p[1]];
 }
 let drag = null;
@@ -1173,6 +1191,7 @@ cv.addEventListener('pointerdown', e => {
   if (E.tool === 'sel') {
     const h = hit(px, py);
     if (!h) { E.sel = null; drag = { pan: true, p: [px, py], c: [V.cx, V.cy] }; update({ quiet: true, props: true }); }
+    else if (h.k === 'lab') { const it = h.of === 'j' ? S.liaisons[h.i] : S.marks[h.i]; E.sel = { k: h.of, i: h.i }; drag = { lab: h, it, start: JSON.stringify(S), moved: false, p0: [px, py], lo0: (it.lo || (h.of === 'j' ? [15, -15] : [8, -8])).slice() }; update({ quiet: true, props: true }); }
     else if (h.k === 'c' && h.v == null) { E.sel = { k: 'c', i: h.i }; drag = { cote: h.i, start: JSON.stringify(S), moved: false, p0: [px, py] }; update({ quiet: true, props: true }); }
     else {
       E.sel = { k: h.k, i: h.i };
@@ -1181,7 +1200,7 @@ cv.addEventListener('pointerdown', e => {
         const b = S.barres[h.i]; drag.group = [];
         b.pts.forEach((q, v) => { drag.group.push({ k: 'b', i: h.i, v }); attachedAt(q, { k: 'b', i: h.i }).forEach(r => drag.group.push(r)); });
       } else { // un point (liaison, bâti, sommet, repère) : ce qui est accroché à ce point suit
-        const p0 = getP(h); drag.group = [h, ...(h.k === 'r' || h.k === 'c' || h.k === 'p' ? [] : attachedAt(p0, h))];
+        const p0 = getP(h); drag.group = [h, ...(h.k === 'r' || h.k === 'c' || h.k === 'p' || h.k === 'm' ? [] : attachedAt(p0, h))];
         if (h.k === 'c') E.sel = { k: 'c', i: h.i };
       }
       drag.orig = drag.group.map(r => getP(r).slice());
@@ -1205,6 +1224,10 @@ cv.addEventListener('pointerdown', e => {
       if (t === 'A') { const w = c.pts.map(q => toS(...q)), o = Math.hypot(w[1][0] - w[0][0], w[1][1] - w[0][1]); c.off = Math.max(18, Math.min(60, o * 0.5)); }
       S.cotes.push(c); E.cote = null; E.sel = { k: 'c', i: S.cotes.length - 1 }; update({ props: true });
     } else { preview = E.cote.pts.map(q => { const [x, y] = toS(...q); return `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="4" fill="#E5007D"/>`; }).join(''); draw(); }
+  } else if (E.tool === 'point') {
+    const p = snapPt(px, py, null), used = new Set([...S.liaisons.map(j => j.nom), ...S.marks.map(m => m.nom)]);
+    const nom = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].find(c => !used.has(c)) || (() => { let i = 1; while (used.has('P' + i)) i++; return 'P' + i; })();
+    snap(); S.marks.push({ nom, x: p[0], y: p[1], s: solidAt(p) }); E.sel = { k: 'm', i: S.marks.length - 1 }; update({ props: true });
   } else if (E.tool === 'bati') {
     placeBati(snapPt(px, py));
   } else if (E.tool === 'lia') {
@@ -1221,6 +1244,11 @@ cv.addEventListener('pointermove', e => {
   if (!drag) return;
   if (drag.pan) { V.cx = drag.c[0] - (px - drag.p[0]) / V.k; V.cy = drag.c[1] + (py - drag.p[1]) / V.k; draw(); return; }
   if (drag.poly) { if (Math.hypot(px - drag.p0[0], py - drag.p0[1]) > 6) drag.dragged = true; return; }
+  if (drag.lab) { // nom déplacé à la souris
+    if (!drag.moved && Math.hypot(px - drag.p0[0], py - drag.p0[1]) < 3) return;
+    if (!drag.moved) { hist.push(drag.start); drag.moved = true; }
+    const ss = symScale(V); drag.it.lo = [Math.round(drag.lo0[0] + (px - drag.p0[0]) / ss), Math.round(drag.lo0[1] + (py - drag.p0[1]) / ss)]; draw(); return;
+  }
   if (drag.cote != null) { // hauteur de la cote (ou rayon de l'arc) réglée à la souris
     if (!drag.moved && Math.hypot(px - drag.p0[0], py - drag.p0[1]) < 3) return;
     if (!drag.moved) { hist.push(drag.start); drag.moved = true; }
@@ -1248,7 +1276,8 @@ function endDrag(e) {
   if (!drag) return;
   if (drag.poly) { const dr = drag.dragged; drag = null; if (dr) { E.poly.pts.push(E.poly.pts[E.poly.pts.length - 1].slice()); finishPoly(); } else { E.poly.pts.push(E.poly.pts[0].slice()); E.poly.pts.splice(1, 1); } return; }
   if (drag.item && drag.moved && drag.item.k === 'c') { const c = S.cotes[drag.item.i]; c.s[drag.item.v] = solidAt(c.pts[drag.item.v]); }
-  const m = (drag.item || drag.cote != null) && drag.moved; drag = null;
+  if (drag.item && drag.moved && drag.item.k === 'm') { const q = S.marks[drag.item.i]; q.s = solidAt([q.x, q.y]); }
+  const m = (drag.item || drag.cote != null || drag.lab) && drag.moved; drag = null;
   if (m) update({ props: true }); else draw();
 }
 cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
@@ -1275,6 +1304,8 @@ function removeItem(h) {
   else if (h.k === 'r') delete S.solides[h.i].rep;
   else if (h.k === 'c') S.cotes.splice(h.i, 1);
   else if (h.k === 'p') S.points.splice(h.i, 1);
+  else if (h.k === 'm') S.marks.splice(h.i, 1);
+  else if (h.k === 'lab') { const it = h.of === 'j' ? S.liaisons[h.i] : S.marks[h.i]; delete it.lo; }
   E.sel = null;
 }
 document.addEventListener('keydown', e => {
@@ -1354,6 +1385,7 @@ function renderProps() {
       <label for="p-ang">${!planAx ? esc(T.dir) + ' (°)' : j.perp ? (j.t === 'rectiligne' ? 'Ligne de contact (°)' : 'Orientation du symbole (°)') : 'Angle avec x (°)'}</label><input class="in" id="p-ang" data-p="ang" value="${fmt(j.ang, 2)}">
       ${j.t === 'rectiligne' && !j.perp ? `<span class="l">Ligne de contact</span><span class="seg" role="radiogroup" data-seg="ligne"><button type="button" role="radio" data-v="perp" aria-checked="${j.ligne !== 'plan'}">selon z</button><button type="button" role="radio" data-v="plan" aria-checked="${j.ligne === 'plan'}">dans le plan</button></span>` : ''}
       ${(j.t === 'ponctuelle' || (j.t === 'rectiligne' && j.ligne !== 'plan')) && !j.perp ? `<label for="p-r">Rayon côté b (mm)</label><input class="in" id="p-r" data-p="r" value="${fmt(j.r || 0, 3)}" title="Rayon de courbure de la surface du solide b au contact (galet, came circulaire) ; 0 pour une pointe. Sert à la simulation.">` : ''}
+      ${j.t === 'encastrement' ? `<label for="p-ea">Angle de b par rapport à a (°)</label><input class="in" id="p-ea" data-p="ea" value="${fmt(j.ea == null ? 90 : j.ea, 2)}">` : ''}
       ${j.t === 'helico' ? `<label for="p-pas">Pas (mm/tour)</label><input class="in" id="p-pas" data-p="pas" value="${fmt(j.pas, 3)}"><span class="l">Hélice</span><span class="seg" role="radiogroup" data-seg="sens"><button type="button" role="radio" data-v="d" aria-checked="${j.sens !== 'g'}">à droite</button><button type="button" role="radio" data-v="g" aria-checked="${j.sens === 'g'}">à gauche</button></span>` : ''}
     </div>
     <div><div class="sub" style="margin-bottom:4px">Torseur cinématique {V<sub>${j.b}/${j.a}</sub>} en ${esc(j.nom)}, base (x, y, z) :</div>${torsHTML(j, sel.i)}</div>
@@ -1369,6 +1401,15 @@ function renderProps() {
       <span class="l">Longueur</span><span>${fmt(Lt, 2)} mm</span></div>
       <div class="btns"><button type="button" class="btn ghost sq" data-brk="1">+ Cassure</button></div>
       <p class="sub">🔗 : extrémité accrochée (liaison, bâti ou autre barre) ; elle suit quand on déplace ce point. Double-clic sur la barre : cassure à cet endroit.</p>`;
+  } else if (sel.k === 'm') {
+    const q = S.marks[sel.i]; if (!q) return;
+    h.textContent = 'Point ' + q.nom;
+    b.innerHTML = `<div class="prop">
+      <label for="p-mn">Nom</label><input class="in" id="p-mn" data-p="nom" value="${esc(q.nom)}">
+      <label for="p-ms">Lié au solide</label><select class="in" id="p-ms" data-p="s">${solOpts(q.s)}</select>
+      <label for="p-mx">x (mm)</label><input class="in" id="p-mx" data-p="x" value="${fmt(q.x, 2)}">
+      <label for="p-my">y (mm)</label><input class="in" id="p-my" data-p="y" value="${fmt(q.y, 2)}">
+    </div><p class="sub">Glissez le point pour le déplacer, ou son nom pour le placer à côté. Le point suit son solide en simulation et sert d'accroche aux cotes.</p>`;
   } else if (sel.k === 'p') {
     const q = S.points[sel.i]; if (!q) return;
     h.textContent = 'Point tracé ' + q.nom;
@@ -1407,7 +1448,7 @@ function torsHTML(j, i) {
   const cell = s => `<span class="${s === '0' ? 'z' : 'u'}">${subH(s)}</span>`;
   return `<span class="tors"><span class="br"></span><span class="g">${[0, 1, 2].map(r => cell(comp[r]) + cell(comp[r + 3])).join('')}</span><span class="br r"></span><span class="pt">${esc(j.nom)}</span></span>`;
 }
-function curItem() { const s = E.sel; if (!s) return null; if (s.k === 'p') return S.points[s.i]; return s.k === 'j' ? S.liaisons[s.i] : s.k === 'b' ? S.barres[s.i] : s.k === 'r' ? S.solides[s.i] : s.k === 'c' ? S.cotes[s.i] : S.batis[s.i]; }
+function curItem() { const s = E.sel; if (!s) return null; if (s.k === 'p') return S.points[s.i]; if (s.k === 'm') return S.marks[s.i]; return s.k === 'j' ? S.liaisons[s.i] : s.k === 'b' ? S.barres[s.i] : s.k === 'r' ? S.solides[s.i] : s.k === 'c' ? S.cotes[s.i] : S.batis[s.i]; }
 $('#props-b').addEventListener('change', e => {
   const t = e.target, p = t.dataset.p, it = curItem(); if (!it) return;
   if (t.dataset.v != null) { snap(); const k = +t.dataset.v, c = +t.dataset.c, old = it.pts[k].slice(), np = old.slice(); np[c] = parseNum(t.value); attachedAt(old, { k: 'b', i: E.sel.i, v: k }).forEach(r => setP(r, np)); it.pts[k] = np; update({ props: true }); return; }
@@ -1707,7 +1748,7 @@ function simDraw() {
     });
     return g;
   };
-  svg.innerHTML = renderScene(v, { grid: true, names: E.names, pose: P || undefined, over, hideL: S.sim.showL === false, hideA: S.sim.showA === false });
+  svg.innerHTML = renderScene(v, { grid: true, names: E.names, pose: P || undefined, over, hideL: S.sim.showL === false, hideA: S.sim.showA === false, hideM: S.sim.showP === false });
   const s = S.sim, mi = S.liaisons.findIndex(j => j.nom === s.motor);
   $('#sim-read').textContent = SIM.frames.length ? `${s.forRot ? 'θ' : 'λ'} ${s.motor} = ${fmt(SIM.qs[SIM.k], 1)} ${s.forRot ? '°' : 'mm'}  ·  position ${SIM.k + 1} / ${SIM.frames.length}` : '';
   const sl = $('#sim-k'); sl.max = Math.max(0, SIM.frames.length - 1); if (+sl.value !== SIM.k) sl.value = SIM.k;
@@ -2092,7 +2133,61 @@ let start = null;
 try { const j = JSON.parse(localStorage.getItem('cinematiquelab') || 'null'); if (j && Array.isArray(j.liaisons)) start = j; } catch (e) {}
 S = normalize(start || JSON.parse(JSON.stringify(EXAMPLES[0].s)));
 update();
-window.__CL = { SIM, simCompute, simOutputs, jointCoord, analyse, get S() { return S; }, load, EXAMPLES, hm, exportSVG };
+window.__CL = { SIM, simCompute, simOutputs, jointCoord, analyse, get S() { return S; }, load, EXAMPLES, hm, exportSVG, svgToTikz };
+
+/* ================= export TikZ du schéma ================= */
+function svgToTikz(svgStr, title) {
+  const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-99999px;top:0;pointer-events:none';
+  host.innerHTML = svgStr; document.body.appendChild(host);
+  const root = host.querySelector('svg'), U = 40; // 40 px = 1 cm (1 px = 0,25 mm à l'échelle d'export)
+  const P = (x, y) => `(${num(x / U, 3)},${num(-y / U, 3)})`;
+  const rgb = c => { const m = String(c).match(/rgba?\(([\d.]+),\s*([\d.]+),\s*([\d.]+)(?:,\s*([\d.]+))?/); return m ? { s: `{rgb,255:red,${Math.round(+m[1])};green,${Math.round(+m[2])};blue,${Math.round(+m[3])}}`, a: m[4] == null ? 1 : +m[4] } : null; };
+  let t = `% Schéma cinématique — CinematiqueLab${title ? ' — ' + title : ''}\n% \\usepackage{tikz}\n\\begin{tikzpicture}[line cap=round, line join=round]\n`;
+  const style = (el, cs, closed) => {
+    const o = [], st = cs.stroke !== 'none' && rgb(cs.stroke), fi = closed && cs.fill !== 'none' && rgb(cs.fill), op = +cs.opacity || 1;
+    if (st && st.a > 0) { o.push('draw=' + st.s, 'line width=' + num((parseFloat(cs.strokeWidth) || 1) * 0.45, 2) + 'pt'); const da = cs.strokeDasharray; if (da && da !== 'none') { const v = da.split(/[ ,]+/).map(parseFloat).filter(x => x > 0); if (v.length) o.push('dash pattern=' + v.map((x, i) => (i % 2 ? 'off ' : 'on ') + num(x * 0.45, 2) + 'pt').join(' ')); } }
+    if (fi && fi.a > 0) o.push('fill=' + fi.s);
+    const fo = +cs.fillOpacity; if (fi && fo < 1) o.push('fill opacity=' + num(fo, 2));
+    if (op < 1) o.push('opacity=' + num(op, 2));
+    return o;
+  };
+  const tr = (m, x, y) => { const p = new DOMPoint(x, y).matrixTransform(m); return [p.x, p.y]; };
+  root.querySelectorAll('line,polyline,polygon,circle,ellipse,rect,path,text').forEach(el => {
+    if (el.closest('text') && el.tagName !== 'text') return;
+    const cs = getComputedStyle(el); if (cs.display === 'none' || cs.visibility === 'hidden') return;
+    const m = el.getCTM(); if (!m) return;
+    const tag = el.tagName, a = n => parseFloat(el.getAttribute(n)) || 0;
+    if (tag === 'rect' && /%/.test(el.getAttribute('width') || '')) return; // fond blanc
+    const draw = (pts, closed) => { const o = style(el, cs, closed); if (!o.length || pts.length < 2) return; t += `  \\path[${o.join(', ')}] ${pts.map(p => P(...p)).join(' -- ')}${closed ? ' -- cycle' : ''};\n`; };
+    if (tag === 'line') draw([tr(m, a('x1'), a('y1')), tr(m, a('x2'), a('y2'))], false);
+    else if (tag === 'polyline' || tag === 'polygon') { const v = (el.getAttribute('points') || '').trim().split(/[\s,]+/).map(Number); const pts = []; for (let i = 0; i + 1 < v.length; i += 2) pts.push(tr(m, v[i], v[i + 1])); draw(pts, tag === 'polygon'); }
+    else if (tag === 'rect') { const x = a('x'), y = a('y'), w = a('width'), h = a('height'); draw([tr(m, x, y), tr(m, x + w, y), tr(m, x + w, y + h), tr(m, x, y + h)], true); }
+    else if (tag === 'circle' || tag === 'ellipse') { const o = style(el, cs, true); if (!o.length) return; const c = tr(m, a('cx'), a('cy')), sc = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)), rx = (tag === 'circle' ? a('r') : a('rx')) * sc, ry = (tag === 'circle' ? a('r') : a('ry')) * sc; t += `  \\path[${o.join(', ')}] ${P(...c)} ellipse[x radius=${num(rx / U, 3)}, y radius=${num(ry / U, 3)}];\n`; }
+    else if (tag === 'path') { // chaque sous-chemin est échantillonné (arcs, courbes) puis tracé en ligne brisée
+      const d = el.getAttribute('d') || '';
+      d.split(/(?=M)/).filter(s => s.trim()).forEach(sd => {
+        const q = document.createElementNS('http://www.w3.org/2000/svg', 'path'); q.setAttribute('d', sd); el.parentNode.appendChild(q);
+        const L = q.getTotalLength(), straight = !/[AaQqTtCcSs]/.test(sd), pts = [];
+        if (straight) { let s2 = sd.replace(/[Zz]/g, ''), cur = [0, 0]; const toks = s2.match(/[MLHVmlhv]|-?[\d.]+(?:e-?\d+)?/g) || []; let cmd = 'M'; for (let i = 0; i < toks.length;) { if (/[A-Za-z]/.test(toks[i])) { cmd = toks[i++]; continue; } if (cmd === 'H') cur = [+toks[i++], cur[1]]; else if (cmd === 'V') cur = [cur[0], +toks[i++]]; else if (cmd === 'h') cur = [cur[0] + +toks[i++], cur[1]]; else if (cmd === 'v') cur = [cur[0], cur[1] + +toks[i++]]; else if (cmd === 'l' || cmd === 'm') { cur = [cur[0] + +toks[i], cur[1] + +toks[i + 1]]; i += 2; } else { cur = [+toks[i], +toks[i + 1]]; i += 2; } pts.push(tr(m, ...cur)); } }
+        else { const n = Math.max(8, Math.ceil(L / 1.5)); for (let i = 0; i <= n; i++) { const p = q.getPointAtLength(L * i / n); pts.push(tr(m, p.x, p.y)); } }
+        q.remove(); draw(pts, /[Zz]/.test(sd));
+      });
+    } else if (tag === 'text') {
+      let s = ''; el.childNodes.forEach(n => { if (n.nodeType === 3) s += texEsc(n.textContent); else if (n.tagName === 'tspan') s += '$_{' + texEsc(n.textContent) + '}$'; });
+      if (!s.trim()) return;
+      const c = tr(m, a('x'), a('y')), fc = rgb(cs.fill), fs = parseFloat(cs.fontSize) || 12, an = { middle: 'base', end: 'base east' }[el.getAttribute('text-anchor')] || 'base west';
+      const f = (cs.fontWeight >= 600 || cs.fontWeight === 'bold' ? '\\bfseries' : '') + (cs.fontStyle === 'italic' ? '\\itshape' : '') + (fs < 11.5 ? '\\scriptsize' : fs < 13.5 ? '\\footnotesize' : '\\small');
+      t += `  \\node[anchor=${an}, inner sep=0pt${fc ? ', text=' + fc.s : ''}, font=${f}] at ${P(...c)} {${s.replace(/\$\$/g, '')}};\n`;
+    }
+  });
+  host.remove();
+  return t + '\\end{tikzpicture}\n';
+}
+$('#cv-png').addEventListener('click', async () => {
+  try { const buf = await svgToPng(exportSVG(), 2); saveFile('cinematique-' + slug(S.titre) + '.png', buf, 'Export PNG indisponible ici.', 'Schéma exporté (PNG)'); }
+  catch (e) { toast("L'image n'a pas pu être créée."); }
+});
+$('#cv-tikz').addEventListener('click', () => saveFile('cinematique-' + slug(S.titre) + '.tex', svgToTikz(exportSVG(), S.titre), 'Le code TikZ a été copié dans le presse-papiers.', 'Schéma exporté (TikZ)'));
 }
 
 </script>
