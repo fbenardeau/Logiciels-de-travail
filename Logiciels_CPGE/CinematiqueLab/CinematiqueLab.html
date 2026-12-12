@@ -1426,6 +1426,7 @@ function renderProps() {
       <label for="p-t">Type</label><select class="in" id="p-t" data-p="t">${Object.keys(TYPES).map(t => `<option value="${t}" ${t === j.t ? 'selected' : ''}>${esc(TYPES[t].nom)}</option>`).join('')}</select>
       <label for="p-a">Solide a</label><select class="in" id="p-a" data-p="a">${solOpts(j.a)}</select>
       <label for="p-b">Solide b</label><select class="in" id="p-b" data-p="b">${solOpts(j.b)}</select>
+      <span class="l"></span><span><button type="button" class="btn ghost sq" data-swap="1" title="Échanger les solides a et b de la liaison">⇄ Inverser les solides</button></span>
       <span class="l">Centre (mm)</span><span class="xy"><input class="in" data-p="x" value="${fmt(j.x, 2)}" aria-label="x"><input class="in" data-p="y" value="${fmt(j.y, 2)}" aria-label="y"></span>
       ${planAx ? `<span class="l">${esc(T.dir)}</span><span class="seg" role="radiogroup" data-seg="perp"><button type="button" role="radio" data-v="0" aria-checked="${!j.perp}">dans le plan</button><button type="button" role="radio" data-v="1" aria-checked="${j.perp}">selon z</button></span>` : ''}
       <label for="p-ang">${!planAx ? esc(T.dir) + ' (°)' : j.perp ? (j.t === 'rectiligne' ? 'Ligne de contact (°)' : 'Orientation du symbole (°)') : 'Angle avec x (°)'}</label><input class="in" id="p-ang" data-p="ang" value="${fmt(j.ang, 2)}">
@@ -1519,6 +1520,7 @@ $('#props-b').addEventListener('change', e => {
 $('#props-b').addEventListener('click', e => {
   const sb = e.target.closest('[data-seg] button'), it = curItem();
   if (sb && it) { snap(); const k = sb.parentElement.dataset.seg; it[k] = k === 'perp' ? sb.dataset.v === '1' : sb.dataset.v; update({ props: true }); return; }
+  if (e.target.closest('[data-swap]') && it && E.sel.k === 'j') { snap(); [it.a, it.b] = [it.b, it.a]; if (it.t === 'appui') { const A = aaOf(it), Bt = EA_A.appui + eaOf(it); it.aa = ((Bt % 360) + 360) % 360; it.ea = ((A - EA_A.appui) % 360 + 360) % 360; } update({ props: true }); toast('Solides inversés : ' + it.b + '/' + it.a + '.'); return; }
   const r = e.target.closest('[data-rot]'); if (r && it) { snap(); it.ang = ((+it.ang || 0) + +r.dataset.rot) % 360; update({ props: true }); return; }
   const vd = e.target.closest('[data-vdel]'); if (vd && it && it.pts) { snap(); it.pts.splice(+vd.dataset.vdel, 1); update({ props: true }); return; }
   const bk = e.target.closest('[data-brk]'); if (bk && it && it.pts) { snap(); const n = it.pts.length, A = it.pts[n - 2], B = it.pts[n - 1]; it.pts.splice(n - 1, 0, [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]); update({ props: true }); toast('Cassure ajoutée au milieu du dernier segment : glissez-la.'); }
@@ -1963,9 +1965,9 @@ const EXAMPLES = [
     batis: [{ x: 0, y: -32, ang: 0 }, { x: 32, y: 60, ang: 90 }], points: [{ nom: 'T', s: 2, x: 8, y: 85 }], sim: { motor: 'O' }, act: 1 } },
   { nom: 'Vis-écrou (vérin électrique)', d: 'Vis en pivot, écrou guidé en glissière, liaison hélicoïdale : m = 1, h = 4 en spatial.', tag: 'spatial', s: {
     titre: 'Transformation de mouvement par vis-écrou', solides: sol('Vis', 'Écrou'),
-    liaisons: [Lj('A', 'pivot', 0, 1, 0, 0), Lj('H', 'helico', 1, 2, 70, 0, { pas: 4 }), Lj('G', 'glissiere', 0, 2, 70, 30)],
-    barres: [Bb(1, -20, 0, 130, 0), Bb(2, 70, 0, 70, 30), Bb(0, 0, 0, 0, -20), Bb(0, 70, 30, 70, 50)],
-    batis: [{ x: 0, y: -20, ang: 0 }, { x: 70, y: 50, ang: 180 }], act: 1 } }
+    liaisons: [Lj('A', 'pivot', 0, 1, 0, 0), Lj('H', 'helico', 2, 1, 70, 0, { pas: 4 }), Lj('G', 'glissiere', 2, 0, 70, 30)],
+    barres: [Bb(1, -20, 0, 130, 0), Bb(2, 70, 0, 70, 30), Bb(0, 0, 0, 0, -20), Bb(0, 0, 50, 0, 30, 130, 30)],
+    batis: [{ x: 0, y: -20, ang: 0 }, { x: 0, y: 50, ang: 180 }], act: 1 } }
 ];
 $('#ex-list').innerHTML = EXAMPLES.map((x, i) => `<button type="button" data-ex="${i}"><b>${esc(x.nom)}</b><span>${esc(x.d)}</span></button>`).join('');
 $('#home-ex').innerHTML = EXAMPLES.map((x, i) => `<button type="button" class="excard" data-ex2="${i}"><span class="tag2 ${x.tag === 'plan' ? 'pl' : ''}">${x.tag}</span><b>${esc(x.nom)}</b><span>${esc(x.d)}</span></button>`).join('');
