@@ -763,6 +763,7 @@ function roueGeom(j, S0 = S, P = null) {
   const n0 = [(O0[0] - I0[0]) / R, (O0[1] - I0[1]) / R], pa = P ? P[j.a] || [0, 0, 0] : [0, 0, 0], pb = P ? P[j.b] || [0, 0, 0] : [0, 0, 0];
   return { A, O0, I0, R, n0, Ow: WP(pb, O0), Iw: WP(pa, I0), nw: RP(pa, n0), pa, pb, ang: Math.atan2(n0[1], n0[0]) / D2R + 90 };
 }
+function solLR(j, G) { const d = +j.lg || 3.2 * G.R; return [j.lgl != null ? +j.lgl : d / 2, j.lgr != null ? +j.lgr : d / 2]; } // longueurs du sol à gauche et à droite du contact
 function roueResidual(j, P) {
   const G = roueGeom(j, S, P); if (!G) return null;
   const dx = G.Ow[0] - G.Iw[0], dy = G.Ow[1] - G.Iw[1], t = [-G.nw[1], G.nw[0]];
@@ -875,7 +876,7 @@ function normalize(st) {
     if (x.rep && typeof x.rep === 'object') o.rep = { on: x.rep.on !== false, x: +x.rep.x || 0, y: +x.rep.y || 0, ang: +x.rep.ang || 0, o: String(x.rep.o || ''), lx: +x.rep.lx || 42, ly: +x.rep.ly || 42 };
     return o;
   });
-  s.liaisons = (s.liaisons || []).map((j, i) => ({ t: TYPES[j.t] ? j.t : 'pivot', a: +j.a || 0, b: +j.b || 0, x: +j.x || 0, y: +j.y || 0, perp: !!j.perp, ang: +j.ang || 0, pas: j.pas == null ? 5 : +j.pas, sens: j.sens === 'g' ? 'g' : 'd', ligne: j.ligne === 'plan' ? 'plan' : 'perp', r: +j.r || 0, nom: String(j.nom || 'L' + (i + 1)), ...(Array.isArray(j.lo) ? { lo: [+j.lo[0] || 0, +j.lo[1] || 0] } : {}), ...(j.ea != null ? { ea: +j.ea || 0 } : {}), ...(j.aa != null ? { aa: +j.aa || 0 } : {}), ...(j.vr ? { vr: true } : {}), ...(TYPES[j.t] && TYPES[j.t].trans ? { pa: String(j.pa || ''), pb: String(j.pb || ''), ra: +j.ra || 0, rb: +j.rb || 0, int: !!j.int } : {}), ...(j.t === 'roue' ? { fp: Array.isArray(j.fp) ? [+j.fp[0] || 0, +j.fp[1] || 0] : [0, 0], lin: !!j.lin, ...(j.lg ? { lg: +j.lg } : {}) } : {}), ...(j.t === 'came' ? { fp: Array.isArray(j.fp) ? [+j.fp[0] || 0, +j.fp[1] || 0] : [0, 0], sv: ['plat', 'galet', 'pointe'].includes(j.sv) ? j.sv : 'plat', rg: j.rg == null ? 8 : +j.rg, loi: CAM_LOIS[j.loi] ? j.loi : 'harm', h: j.h == null ? 10 : +j.h, b1: j.b1 == null ? 120 : +j.b1, b2: j.b2 == null ? 60 : +j.b2, b3: j.b3 == null ? 120 : +j.b3 } : {}) }));
+  s.liaisons = (s.liaisons || []).map((j, i) => ({ t: TYPES[j.t] ? j.t : 'pivot', a: +j.a || 0, b: +j.b || 0, x: +j.x || 0, y: +j.y || 0, perp: !!j.perp, ang: +j.ang || 0, pas: j.pas == null ? 5 : +j.pas, sens: j.sens === 'g' ? 'g' : 'd', ligne: j.ligne === 'plan' ? 'plan' : 'perp', r: +j.r || 0, nom: String(j.nom || 'L' + (i + 1)), ...(Array.isArray(j.lo) ? { lo: [+j.lo[0] || 0, +j.lo[1] || 0] } : {}), ...(j.ea != null ? { ea: +j.ea || 0 } : {}), ...(j.aa != null ? { aa: +j.aa || 0 } : {}), ...(j.vr ? { vr: true } : {}), ...(TYPES[j.t] && TYPES[j.t].trans ? { pa: String(j.pa || ''), pb: String(j.pb || ''), ra: +j.ra || 0, rb: +j.rb || 0, int: !!j.int } : {}), ...(j.t === 'roue' ? { fp: Array.isArray(j.fp) ? [+j.fp[0] || 0, +j.fp[1] || 0] : [0, 0], lin: !!j.lin, ...(j.lg ? { lg: +j.lg } : {}), ...(j.lgl != null ? { lgl: +j.lgl } : {}), ...(j.lgr != null ? { lgr: +j.lgr } : {}) } : {}), ...(j.t === 'came' ? { fp: Array.isArray(j.fp) ? [+j.fp[0] || 0, +j.fp[1] || 0] : [0, 0], sv: ['plat', 'galet', 'pointe'].includes(j.sv) ? j.sv : 'plat', rg: j.rg == null ? 8 : +j.rg, loi: CAM_LOIS[j.loi] ? j.loi : 'harm', h: j.h == null ? 10 : +j.h, b1: j.b1 == null ? 120 : +j.b1, b2: j.b2 == null ? 60 : +j.b2, b3: j.b3 == null ? 120 : +j.b3 } : {}) }));
   s.points = (s.points || []).map((p, i) => ({ nom: String(p.nom || 'P' + (i + 1)), s: Math.min(Math.max(0, +p.s || 0), s.solides.length - 1), x: +p.x || 0, y: +p.y || 0 }));
   s.sim = (s.sim && typeof s.sim === 'object') ? s.sim : {};
   // barres : lignes brisées d'un seul bloc ; ancien format (x1, y1, x2, y2) converti
@@ -1020,8 +1021,8 @@ function renderScene(v, o) {
     if (j.t === 'roue') {
       const G = roueGeom(j, S, PZ); if (!G) return;
       const lo = j.lo || [9, -9], [ox, oy] = toS(...G.Ow, v), t = [-G.nw[1], G.nw[0]], Lg = 1.6 * G.R, ca = col(j.a), cb = col(j.b);
-      const c1 = (+j.lg || 2 * Lg) / 2, c0 = -c1;
-      const E1 = toS(G.Iw[0] + c0 * t[0], G.Iw[1] + c0 * t[1], v), E2 = toS(G.Iw[0] + c1 * t[0], G.Iw[1] + c1 * t[1], v);
+      const [gl, gr] = solLR(j, G);
+      const E1 = toS(G.Iw[0] + gl * t[0], G.Iw[1] + gl * t[1], v), E2 = toS(G.Iw[0] - gr * t[0], G.Iw[1] - gr * t[1], v);
       let h = `<line x1="${fmtn(E1[0])}" y1="${fmtn(E1[1])}" x2="${fmtn(E2[0])}" y2="${fmtn(E2[1])}" stroke="${ca}" stroke-width="${SW}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
       const th = G.pb[0], tk = a => `<line x1="${fmtn(ox + 0.7 * G.R * v.k * Math.cos(a))}" y1="${fmtn(oy - 0.7 * G.R * v.k * Math.sin(a))}" x2="${fmtn(ox + G.R * v.k * Math.cos(a))}" y2="${fmtn(oy - G.R * v.k * Math.sin(a))}" stroke="${cb}" stroke-width="${SW}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
       h += `<circle cx="${fmtn(ox)}" cy="${fmtn(oy)}" r="${fmtn(G.R * v.k)}" fill="none" stroke="${cb}" stroke-width="${SW}" vector-effect="non-scaling-stroke"/>` + tk(Math.PI / 2 + th) + tk(Math.PI / 2 + th + 2 * Math.PI / 3) + tk(Math.PI / 2 + th - 2 * Math.PI / 3);
@@ -1090,7 +1091,8 @@ function renderScene(v, o) {
   if (!o.hideM) (S.marks || []).forEach((m, i) => { const [x, y] = toS(...(PZ ? WP(PZ[m.s] || [0, 0, 0], [m.x, m.y]) : [m.x, m.y]), v), lo = m.lo || [8, -8], c = col(m.s), sl = o.sel && o.sel.k === 'm' && o.sel.i === i;
     g += (sl ? `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="9" fill="#E5007D" fill-opacity=".16"/>` : '') + `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="3.4" fill="${c}"/><text x="${fmtn(x + lo[0] * ss)}" y="${fmtn(y + lo[1] * ss)}" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" font-style="italic" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(m.nom)}</text>`; });
   if (false && o.edit) (S.points || []).forEach((q, i) => { const [x, y] = toS(q.x, q.y, v), c = PTCOL[i % PTCOL.length], sl = o.sel && o.sel.k === 'p' && o.sel.i === i; g += `${sl ? `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="10" fill="#E5007D" fill-opacity=".16"/>` : ''}<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="4.5" fill="${c}" stroke="#fff" stroke-width="1.5"/><text x="${fmtn(x + 7)}" y="${fmtn(y + 14)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(q.nom)}</text>`; });
-  if (o.edit) rotHandles(v).forEach(h => { if (h.k === 'lx' || h.k === 'ly') { g += `<rect x="${fmtn(h.hx - 4.5)}" y="${fmtn(h.hy - 4.5)}" width="9" height="9" fill="#fff" stroke="#E5007D" stroke-width="1.8"><title>Longueur de l'axe (glisser)</title></rect>`; return; }
+  if (o.edit) rotHandles(v).forEach(h => { if (h.k === 'gl' || h.k === 'gr' || h.k === 'rr') { g += `<rect x="${fmtn(h.hx - 4.5)}" y="${fmtn(h.hy - 4.5)}" width="9" height="9" fill="#fff" stroke="#E5007D" stroke-width="1.8"><title>${h.k === 'rr' ? 'Rayon de la roue (glisser)' : 'Longueur du sol (glisser)'}</title></rect>`; return; }
+    if (h.k === 'lx' || h.k === 'ly') { g += `<rect x="${fmtn(h.hx - 4.5)}" y="${fmtn(h.hy - 4.5)}" width="9" height="9" fill="#fff" stroke="#E5007D" stroke-width="1.8"><title>Longueur de l'axe (glisser)</title></rect>`; return; }
     const c = h.k === 'ea' ? '#E8541A' : h.k === 'aa' ? '#73C832' : '#2BAAE2'; g += `<line x1="${fmtn(h.cx)}" y1="${fmtn(h.cy)}" x2="${fmtn(h.hx)}" y2="${fmtn(h.hy)}" stroke="${c}" stroke-width="1" stroke-dasharray="3 2"/><circle cx="${fmtn(h.hx)}" cy="${fmtn(h.hy)}" r="5.5" fill="#fff" stroke="${c}" stroke-width="2"><title>${h.k === 'ea' ? 'Orientation de la pièce b' : h.k === 'aa' ? 'Orientation de la pièce a' : 'Rotation'} (glisser)</title></circle>`; });
   if (o.preview) g += o.preview;
   if (o.over) g += o.over(v);
@@ -1111,7 +1113,7 @@ function draw() {
 }
 function allPts() {
   const P = [];
-  S.barres.forEach(b => b.pts.forEach(p => P.push(p))); S.liaisons.forEach(j => { if (j.t === 'roue') { const G = roueGeom(j); if (G) { const e = Math.max(1.1 * G.R, (+j.lg || 3.2 * G.R) / 2); P.push([G.O0[0] - e, G.O0[1] - e], [G.O0[0] + e, G.O0[1] + e]); } } else if (j.t === 'came') { const G = camGeom(j); if (G) { const R = G.R0 + (+j.h || 0) + G.rg; P.push([G.O0[0] - R, G.O0[1] - R], [G.O0[0] + R, G.O0[1] + R]); } } else if (isTrans(j)) { const G = transGeom(j); if (G) { P.push([G.Oa[0] - G.ra, G.Oa[1] - G.ra], [G.Oa[0] + G.ra, G.Oa[1] + G.ra], [G.Ob[0] - G.rb, G.Ob[1] - G.rb], [G.Ob[0] + G.rb, G.Ob[1] + G.rb]); } } else P.push([j.x, j.y]); }); S.batis.forEach(b => P.push([b.x, b.y]));
+  S.barres.forEach(b => b.pts.forEach(p => P.push(p))); S.liaisons.forEach(j => { if (j.t === 'roue') { const G = roueGeom(j); if (G) { const e = Math.max(1.1 * G.R, ...solLR(j, G)); P.push([G.O0[0] - e, G.O0[1] - e], [G.O0[0] + e, G.O0[1] + e]); } } else if (j.t === 'came') { const G = camGeom(j); if (G) { const R = G.R0 + (+j.h || 0) + G.rg; P.push([G.O0[0] - R, G.O0[1] - R], [G.O0[0] + R, G.O0[1] + R]); } } else if (isTrans(j)) { const G = transGeom(j); if (G) { P.push([G.Oa[0] - G.ra, G.Oa[1] - G.ra], [G.Oa[0] + G.ra, G.Oa[1] + G.ra], [G.Ob[0] - G.rb, G.Ob[1] - G.rb], [G.Ob[0] + G.rb, G.Ob[1] + G.rb]); } } else P.push([j.x, j.y]); }); S.batis.forEach(b => P.push([b.x, b.y]));
   S.solides.forEach(s => { if (s.rep && s.rep.on) P.push([s.rep.x, s.rep.y]); });
   (S.cotes || []).forEach(c => c.pts.forEach(p => P.push(p)));
   (S.marks || []).forEach(m => P.push([m.x, m.y]));
@@ -1230,7 +1232,7 @@ function defA() { return S.act > 0 ? (E.lastA != null && E.lastA !== S.act && E.
 function rotHandles(v) { // poignées de rotation de l'élément sélectionné (et angle de l'encastrement)
   const sl = E.sel; if (!sl) return [];
   const ss = symScale(v), H = [], mk = (k, x, y, a, r) => { const [cx, cy] = toS(x, y, v); H.push({ k, cx, cy, a, hx: cx + r * Math.cos(a * D2R), hy: cy - r * Math.sin(a * D2R) }); };
-  if (sl.k === 'j' && S.liaisons[sl.i] && S.liaisons[sl.i].t === 'roue') { const j = S.liaisons[sl.i], G = roueGeom(j); if (G) mk('rs', G.O0[0], G.O0[1], Math.atan2(-G.n0[1], -G.n0[0]) / D2R, G.R * v.k + 22 * ss); return H; }
+  if (sl.k === 'j' && S.liaisons[sl.i] && S.liaisons[sl.i].t === 'roue') { const j = S.liaisons[sl.i], G = roueGeom(j); if (G) { const tr = Math.atan2(-G.n0[0], G.n0[1]) / D2R, [gl, gr] = solLR(j, G); mk('rs', G.O0[0], G.O0[1], Math.atan2(-G.n0[1], -G.n0[0]) / D2R, G.R * v.k + 22 * ss); mk('rr', G.O0[0], G.O0[1], tr + 45, G.R * v.k); mk('gr', G.I0[0], G.I0[1], tr, gr * v.k); mk('gl', G.I0[0], G.I0[1], tr + 180, gl * v.k); } return H; }
   if (sl.k === 'j') { const j = S.liaisons[sl.i]; if (!j || isTrans(j)) return H; mk('ang', j.x, j.y, +j.ang || 0, 34 * ss); if (hasEa(j)) mk('ea', j.x, j.y, (+j.ang || 0) + EA_A[j.t] + eaOf(j), 26 * ss); if (false) mk('aa', j.x, j.y, (+j.ang || 0) + aaOf(j), 26 * ss); }
   else if (sl.k === 't') { const b = S.batis[sl.i]; if (b) mk('ang', b.x, b.y, +b.ang || 0, 26 * ss); }
   else if (sl.k === 'r') { const r = (S.solides[sl.i] || {}).rep; if (r && r.on) { mk('ang', r.x, r.y, +r.ang || 0, (+r.lx || 42) + 22); mk('lx', r.x, r.y, +r.ang || 0, +r.lx || 42); mk('ly', r.x, r.y, (+r.ang || 0) + 90, +r.ly || 42); } }
@@ -1478,6 +1480,10 @@ cv.addEventListener('pointermove', e => {
   if (drag.rot) { // rotation à la souris (pas de 5°, Maj : 1°)
     if (!drag.moved) { hist.push(drag.start); drag.moved = true; }
     const r = drag.rot, sl = r.sel, it = sl.k === 'j' ? S.liaisons[sl.i] : sl.k === 't' ? S.batis[sl.i] : S.solides[sl.i].rep;
+    if (r.w === 'gl' || r.w === 'gr' || r.w === 'rr') { const G = roueGeom(it); if (G) { const k = V.k;
+        if (r.w === 'rr') { const [ox, oy] = toS(...G.O0), R = Math.max(1, Math.round(Math.hypot(px - ox, py - oy) / k * 2) / 2); it.fp = [+(G.O0[0] - R * G.n0[0]).toFixed(3), +(G.O0[1] - R * G.n0[1]).toFixed(3)]; }
+        else { const [ix, iy] = toS(...G.I0), tr = [G.n0[1], -G.n0[0]], dpx = (px - ix) / k, dpy = -(py - iy) / k, c = dpx * tr[0] + dpy * tr[1], L = Math.max(0, Math.round((r.w === 'gr' ? c : -c))); const [gl, gr] = solLR(it, G); it.lgl = gl; it.lgr = gr; it[r.w === 'gr' ? 'lgr' : 'lgl'] = L; delete it.lg; } }
+      draw(); return; }
     if (r.w === 'rs') { const G = roueGeom(it); if (G) { const [ox, oy] = toS(...G.O0), st = e.shiftKey ? 1 : 5, a = Math.round(Math.atan2(-(py - oy), px - ox) / D2R / st) * st * D2R; it.fp = [+(G.O0[0] + G.R * Math.cos(a)).toFixed(3), +(G.O0[1] + G.R * Math.sin(a)).toFixed(3)]; } draw(); return; }
     const [cx, cy] = toS(it.x, it.y), st = e.shiftKey ? 1 : 5; let a = Math.round(Math.atan2(-(py - cy), px - cx) / D2R / st) * st;
     if (r.w === 'lx' || r.w === 'ly') { const b = ((+it.ang || 0) + (r.w === 'ly' ? 90 : 0)) * D2R; it[r.w] = Math.max(10, Math.round((px - cx) * Math.cos(b) - (py - cy) * Math.sin(b))); draw(); return; }
@@ -1627,13 +1633,13 @@ function renderProps() {
       <label for="p-pa">Pivot de la roue</label><select class="in" id="p-pa" data-p="pa"><option value="">—</option>${piv.map(q => `<option value="${esc(q.nom)}" ${q.nom === j.pa ? 'selected' : ''}>${esc(q.nom)} (${q.a}/${q.b})</option>`).join('')}</select>
       <label for="p-a">Sol (solide)</label><select class="in" id="p-a" data-p="a">${solOpts(j.a)}</select>
       <span class="l">Point de contact I (mm)</span><span class="xy"><input class="in" data-p="fpx" value="${fmt(j.fp[0], 2)}" aria-label="x"><input class="in" data-p="fpy" value="${fmt(j.fp[1], 2)}" aria-label="y"></span>
-      <span class="l">Rayon de la roue</span><span>${G ? fmt(G.R, 2) + ' mm' : '—'}</span>
+      <label for="p-rr">Rayon de la roue (mm)</label><input class="in" id="p-rr" data-p="rr" value="${G ? fmt(G.R, 2) : ''}">
       <label for="p-rso">Orientation du sol (°)</label><input class="in" id="p-rso" data-p="rso" value="${G ? fmt(((G.ang - 180) % 360 + 540) % 360 - 180, 1) : 0}" title="Angle de la normale au sol (de I vers le centre de la roue) avec x, moins 90° : 0 = sol horizontal sous la roue">
-      <label for="p-lg">Longueur du sol (mm)</label><input class="in" id="p-lg" data-p="lg" value="${fmt(+j.lg || (G ? 3.2 * G.R : 0), 1)}">
+      <span class="l">Sol à gauche / à droite (mm)</span><span class="xy"><input class="in" data-p="lgl" value="${G ? fmt(solLR(j, G)[0], 1) : ''}" aria-label="à gauche"><input class="in" data-p="lgr" value="${G ? fmt(solLR(j, G)[1], 1) : ''}" aria-label="à droite"></span>
       <span class="l">Contact</span><span class="seg" role="radiogroup" data-seg="lin"><button type="button" role="radio" data-v="0" aria-checked="${!j.lin}">ponctuel</button><button type="button" role="radio" data-v="1" aria-checked="${!!j.lin}">linéique</button></span>
     </div>
     <div><div class="sub" style="margin-bottom:4px">Roulement sans glissement : la vitesse de glissement en I est nulle. Torseur {V<sub>${j.b}/${j.a}</sub>} en I :</div>${torsHTML(j, sel.i)}</div>
-    <p class="sub">${j.lin ? 'Contact linéique (roue cylindrique) : seule la rotation autour de la ligne de contact reste.' : 'Contact ponctuel (roue torique, pneu) : les trois rotations en I restent (sphère-plan sans glissement).'} Dans le plan, le centre de la roue reste à la distance R du sol et avance de R·Δθ quand la roue tourne de Δθ. La liaison suit le pivot de la roue ; la poignée bleue tourne le sol autour de la roue.</p>
+    <p class="sub">${j.lin ? 'Contact linéique (roue cylindrique) : seule la rotation autour de la ligne de contact reste.' : 'Contact ponctuel (roue torique, pneu) : les trois rotations en I restent (sphère-plan sans glissement).'} Dans le plan, le centre de la roue reste à la distance R du sol et avance de R·Δθ quand la roue tourne de Δθ. La liaison suit le pivot de la roue ; la poignée bleue tourne le sol autour de la roue, les carrés règlent le rayon et les longueurs du sol de chaque côté.</p>
     ${j.a === j.b ? '<p class="note ko">La roue et le sol doivent être deux solides différents.</p>' : ''}${!G ? '<p class="note ko">Choisissez le pivot (axe z) de la roue.</p>' : ''}`;
       return;
     }
@@ -1781,7 +1787,8 @@ $('#props-b').addEventListener('change', e => {
   else if (['a', 'b', 's'].includes(p)) it[p] = +t.value;
   else if (p === 'pa' || p === 'pb' || p === 'loi') it[p] = t.value;
   else if (p === 'rso' && it.t === 'roue') { const G = roueGeom(it); if (G) { const a = (parseNum(t.value) - 90) * D2R; it.fp = [+(G.O0[0] + G.R * Math.cos(a)).toFixed(3), +(G.O0[1] + G.R * Math.sin(a)).toFixed(3)]; } }
-  else if (p === 'lg' && it.t === 'roue') it.lg = Math.max(1, parseNum(t.value) || 1);
+  else if ((p === 'lgl' || p === 'lgr') && it.t === 'roue') { const G = roueGeom(it); if (G) { const [gl, gr] = solLR(it, G); it.lgl = gl; it.lgr = gr; } it[p] = Math.max(0, parseNum(t.value) || 0); delete it.lg; }
+  else if (p === 'rr' && it.t === 'roue') { const G = roueGeom(it); if (G) { const R = Math.max(1, parseNum(t.value) || G.R); it.fp = [+(G.O0[0] - R * G.n0[0]).toFixed(3), +(G.O0[1] - R * G.n0[1]).toFixed(3)]; } }
   else if (p === 'fpx' || p === 'fpy') it.fp[p === 'fpx' ? 0 : 1] = parseNum(t.value);
   else if (['h', 'b1', 'b2', 'b3', 'rg'].includes(p) && it.t === 'came') it[p] = Math.max(0, parseNum(t.value) || 0);
   else if (p === 'int') it.int = t.checked;
