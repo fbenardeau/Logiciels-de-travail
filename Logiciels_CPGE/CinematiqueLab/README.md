@@ -6,6 +6,10 @@
 **Origine** : fonctions inspirées de https://schema-cinematique.com/ ; réécriture indépendante.
 **Licence** : non précisée.
 
+## Liens directs
+- Version en ligne (claude.ai) : https://claude.ai/artifact/6BTpNC28e4CyVpqHr9zU3z
+- Fichier HTML sur GitHub (bouton « Download raw file » pour le télécharger) : https://github.com/fbenardeau/Logiciels-de-travail/blob/main/Logiciels_CPGE/CinematiqueLab/CinematiqueLab.html
+
 ## Mode d'emploi
 1. Ouvrir `CinematiqueLab.html` dans un navigateur récent. Aucune installation.
 2. Onglet **Accueil** : exemples et aide. **Schéma** : dessiner solides et liaisons. **Graphe et analyse** : mobilité m et hyperstatisme h. **Simulation** : mouvement. **Liaisons** : tableau des liaisons normalisées et torseurs.

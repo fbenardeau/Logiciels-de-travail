@@ -6,6 +6,10 @@
 **Origine** : inspiré de Statique 4.21 de L. Siméon (lsim.free.fr) ; réécriture indépendante.
 **Licence** : non précisée.
 
+## Liens directs
+- Version en ligne (claude.ai) : https://claude.ai/artifact/Pxqmxgo3yXUEQbzTrtcj6A
+- Fichier HTML sur GitHub (bouton « Download raw file » pour le télécharger) : https://github.com/fbenardeau/Logiciels-de-travail/blob/main/Logiciels_CPGE/StatiqueLab/StatiqueLab.html
+
 ## Mode d'emploi
 1. Ouvrir `StatiqueLab.html` dans un navigateur récent. Aucune installation (jsPDF intégré).
 2. Onglet **Accueil** : exemples et aide. Puis **Bilan** → **Équations suppl.** → **Résultats** → **Visualisation**.

@@ -5,6 +5,10 @@
 **Auteur** : Florian Benardeau (Sciences de l'ingénieur, lycée Henri Loritz, Nancy), réalisé avec l'aide de Claude (IA), 2026.
 **Licence** : non précisée.
 
+## Liens directs
+- Version en ligne (claude.ai) : https://claude.ai/artifact/5DJySeDV1xgi2Vva13BU1w
+- Fichier HTML sur GitHub (bouton « Download raw file » pour le télécharger) : https://github.com/fbenardeau/Logiciels-de-travail/blob/main/Logiciels_CPGE/ChaineLab/ChaineLab.html
+
 ## Mode d'emploi
 1. Ouvrir `ChaineLab.html` dans un navigateur récent. Aucune installation (les polices viennent de Google Fonts si une connexion est disponible).
 2. Onglet **Accueil** : cartes vers chaque fonction. Chaque fiche contient principe, modèle, relations, simulateur(s), exemples et liens.

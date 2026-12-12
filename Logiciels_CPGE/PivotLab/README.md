@@ -6,6 +6,10 @@
 **Origine** : portage web de pyVot 0.6 de Cédrick Faury (https://github.com/cedrick-f/pyVot), logiciel libre sous licence GPL. Les dessins de pyVot sont intégrés au fichier.
 **Licence** : GPL, héritée de pyVot.
 
+## Liens directs
+- Version en ligne (claude.ai) : https://claude.ai/artifact/SBa27PByPspQPuJQKnWMSj
+- Fichier HTML sur GitHub (bouton « Download raw file » pour le télécharger) : https://github.com/fbenardeau/Logiciels-de-travail/blob/main/Logiciels_CPGE/PivotLab/PivotLab.html
+
 ## Mode d'emploi
 1. Ouvrir `PivotLab.html` dans un navigateur récent. Aucune installation (jsPDF est intégré au fichier).
 2. Onglet **Accueil** : résumé des fonctions. Onglet **Construction** : placer roulements et arrêts. Onglet **Analyse** : résultats des analyses.

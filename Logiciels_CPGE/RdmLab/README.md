@@ -6,6 +6,10 @@
 **Origine** : inspiré de RDM6/RDM7 (Yves Debard) pour le périmètre poutres.
 **Licence** : non précisée.
 
+## Liens directs
+- Version en ligne (claude.ai) : https://claude.ai/artifact/AMuMMwFXfcthZ6PSePUjHc
+- Fichier HTML sur GitHub (bouton « Download raw file » pour le télécharger) : https://github.com/fbenardeau/Logiciels-de-travail/blob/main/Logiciels_CPGE/RdmLab/RdmLab.html
+
 ## Mode d'emploi
 1. Ouvrir `RdmLab.html` dans un navigateur récent. Aucune installation (jsPDF intégré).
 2. Onglet **Accueil** : résumé et exemples. **Modèle** : poutre, matériau, section, appuis, charges. **Résultats** : diagrammes et valeurs.
