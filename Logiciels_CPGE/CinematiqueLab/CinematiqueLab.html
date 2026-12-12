@@ -1210,6 +1210,7 @@ function finishPoly() {
   update({ props: true });
 }
 cv.addEventListener('pointerdown', e => {
+  if (e.button === 0 && E.tool === 'sel') { const [qx, qy] = evPt(e), now = Date.now(), dbl = now - lastDown.t < 400 && Math.hypot(qx - lastDown.x, qy - lastDown.y) < 6; lastDown = { t: dbl ? 0 : now, x: qx, y: qy }; if (dbl && onDbl(qx, qy)) { drag = null; return; } }
   if (e.button === 1 || e.button === 2) {
     if (e.button === 2 && E.poly) { finishPoly(); return; }
     drag = { pan: true, p: evPt(e), c: [V.cx, V.cy] }; cv.setPointerCapture(e.pointerId); e.preventDefault(); return;
@@ -1318,14 +1319,15 @@ function endDrag(e) {
   if (m) update({ props: true }); else draw();
 }
 cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
-cv.addEventListener('dblclick', e => {
-  if (E.tool === 'barre') { if (E.poly) { E.poly.pts.splice(-1, 1); finishPoly(); } return; }
-  if (E.tool !== 'sel') return;
-  const [px, py] = evPt(e), h = hit(px, py); if (!h || h.k !== 'b') return;
+cv.addEventListener('dblclick', e => { if (E.tool === 'barre' && E.poly) { E.poly.pts.splice(-1, 1); finishPoly(); } });
+function onDbl(px, py) { // double-clic détecté à la main (le schéma est redessiné au premier clic, ce qui empêche l'événement natif)
+  const h = hit(px, py); if (!h || h.k !== 'b') return false;
   const b = S.barres[h.i];
-  if (h.v != null) { if (h.v > 0 && h.v < b.pts.length - 1) { snap(); b.pts.splice(h.v, 1); update({ props: true }); toast('Cassure supprimée.'); } return; }
+  if (h.v != null) { if (h.v > 0 && h.v < b.pts.length - 1) { snap(); b.pts.splice(h.v, 1); update({ props: true }); toast('Cassure supprimée.'); } return true; }
   if (h.seg != null) { snap(); const p = snapPt(px, py, { k: 'b', i: h.i }); b.pts.splice(h.seg + 1, 0, p); update({ props: true }); toast('Cassure ajoutée : glissez-la pour plier la barre.'); }
-});
+  return true;
+}
+let lastDown = { t: 0, x: 0, y: 0 };
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('wheel', e => {
   e.preventDefault();
