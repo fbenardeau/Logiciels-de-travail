@@ -982,8 +982,17 @@ function solidAt(p) { // solide qui porte un point : barre d'un solide mobile, s
 function coteVal(c, P) {
   const W = c.pts.map((q, k) => P ? WP(P[c.s[k]] || [0, 0, 0], q) : q);
   if (c.t === 'L') return Math.hypot(W[1][0] - W[0][0], W[1][1] - W[0][1]);
-  const a1 = Math.atan2(W[1][1] - W[0][1], W[1][0] - W[0][0]), a2 = Math.atan2(W[2][1] - W[0][1], W[2][0] - W[0][0]);
-  let d = (a2 - a1) / D2R; while (d <= -180) d += 360; while (d > 180) d -= 360; return d;
+  const raw = Q => { const a1 = Math.atan2(Q[1][1] - Q[0][1], Q[1][0] - Q[0][0]), a2 = Math.atan2(Q[2][1] - Q[0][1], Q[2][0] - Q[0][0]); let d = (a2 - a1) / D2R; while (d <= -180) d += 360; while (d > 180) d -= 360; return d; };
+  const sg = P ? (raw(c.pts) < 0 ? -1 : 1) : 1, d = raw(W); if (!P) return d; // sens fixé par la position dessinée, valeur de 0 à 360°
+  return sg * wrap360(sg * d);
+}
+function wrap360(a) { let w = ((a % 360) + 360) % 360; if (w > 360 - 1e-7) w = 0; if (w < 1e-7 && a > 1) w = 360; return w; }
+function unwrapDeg(ys) { const o = ys.slice(); for (let i = 1; i < o.length; i++) { let d = o[i] - o[i - 1]; while (d > 180) d -= 360; while (d < -180) d += 360; o[i] = o[i - 1] + d; } return o; }
+function curveYs(O, xs, der) { // angles : de 0 à 360°, sens conservé ; dérivée calculée sans saut
+  let ys = SIM.frames.map(O.f); if (O.u === '°') ys = unwrapDeg(ys);
+  if (der) return ys.map((y, i) => { const a = Math.max(0, i - 1), b = Math.min(ys.length - 1, i + 1); return (ys[b] - ys[a]) / (xs[b] - xs[a]); });
+  if (O.u === '°') ys = ys.map(wrap360);
+  return ys;
 }
 function coteSVG(c, v, P, sel) {
   const W = c.pts.map((q, k) => toS(...(P ? WP(P[c.s[k]] || [0, 0, 0], q) : q), v)), col2 = sel ? '#E5007D' : '#4a5361';
@@ -1000,7 +1009,7 @@ function coteSVG(c, v, P, sel) {
   const p1 = [O[0] + r * Math.cos(a1), O[1] + r * Math.sin(a1)], p2 = [O[0] + r * Math.cos(a2), O[1] + r * Math.sin(a2)], am = a1 + d / 2;
   const tx = -Math.sin(a2) * Math.sign(d), ty = Math.cos(a2) * Math.sign(d);
   const ref = (Q, a) => `<line x1="${fmtn(O[0])}" y1="${fmtn(O[1])}" x2="${fmtn(O[0] + (r + 8) * Math.cos(a))}" y2="${fmtn(O[1] + (r + 8) * Math.sin(a))}" stroke="${col2}" stroke-width="0.9" stroke-dasharray="4 3"/>`;
-  return `<g>${ref(A, a1)}${ref(B, a2)}<path d="M${fmtn(p1[0])} ${fmtn(p1[1])}A${r} ${r} 0 0 ${d > 0 ? 1 : 0} ${fmtn(p2[0])} ${fmtn(p2[1])}" fill="none" stroke="${col2}" stroke-width="1.2"/>${Math.abs(d) > 0.05 ? head(p2[0], p2[1], tx, ty) : ''}${T(O[0] + (r + 14) * Math.cos(am), O[1] + (r + 14) * Math.sin(am))}</g>`;
+  return `<g>${ref(A, a1)}${ref(B, a2)}<path d="M${fmtn(p1[0])} ${fmtn(p1[1])}A${r} ${r} 0 ${Math.abs(d) > Math.PI ? 1 : 0} ${d > 0 ? 1 : 0} ${fmtn(p2[0])} ${fmtn(p2[1])}" fill="none" stroke="${col2}" stroke-width="1.2"/>${Math.abs(d) > 0.05 ? head(p2[0], p2[1], tx, ty) : ''}${T(O[0] + (r + 14) * Math.cos(am), O[1] + (r + 14) * Math.sin(am))}</g>`;
 }
 function coteLabelPos(c, v, P) {
   const W = c.pts.map((q, k) => toS(...(P ? WP(P[c.s[k]] || [0, 0, 0], q) : q), v));
@@ -1675,7 +1684,7 @@ function simOutputs() { // grandeurs disponibles pour les courbes
     o.push({ id: 'rx:' + i, lab: 'x de ' + on + ' (R' + i + ') dans R0', u: 'mm', f: P => org(P)[0] }, { id: 'ry:' + i, lab: 'y de ' + on + ' (R' + i + ') dans R0', u: 'mm', f: P => org(P)[1] });
   });
   S.liaisons.forEach(j => { const A = S.solides[j.a], B = S.solides[j.b]; if (!j.a || !A || !B || !A.rep || !A.rep.on || !B.rep || !B.rep.on) return; o.push({ id: 'rr:' + j.nom, lab: '(x' + j.a + ', x' + j.b + ')', u: '°', f: P => (B.rep.ang + (P[j.b] || [0])[0] / D2R) - (A.rep.ang + (P[j.a] || [0])[0] / D2R) }); });
-  (S.cotes || []).forEach((c, k) => o.push({ id: 'c:' + k, lab: 'cote ' + c.nom, u: c.t === 'L' ? 'mm' : '°', f: P => coteVal(c, P) }));
+  (S.cotes || []).forEach((c, k) => o.push({ id: 'c:' + k, lab: 'cote ' + c.nom, u: c.t === 'L' ? 'mm' : '°', f: P => c.t === 'A' ? Math.abs(coteVal(c, P)) : coteVal(c, P) }));
   S.points.forEach(p => { o.push({ id: 'px:' + p.nom, lab: 'x de ' + p.nom, u: 'mm', f: P => WP(P[p.s] || [0, 0, 0], [p.x, p.y])[0] }); o.push({ id: 'py:' + p.nom, lab: 'y de ' + p.nom, u: 'mm', f: P => WP(P[p.s] || [0, 0, 0], [p.x, p.y])[1] }); });
   return o;
 }
@@ -1725,9 +1734,7 @@ function simChart() {
   if (sel.dataset.sig !== opts) { sel.innerHTML = opts; sel.dataset.sig = opts; }
   const W = el.clientWidth || 600, H = el.clientHeight || 260, O = outs.find(o => o.id === want);
   if (!O || SIM.frames.length < 2) { el.innerHTML = `<svg viewBox="0 0 ${W} ${H}"><text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="13" fill="#5d6470" font-family="IBM Plex Sans, sans-serif">${SIM.frames.length < 2 ? 'Pas de mouvement à tracer.' : 'Ajoutez un point tracé ou une 2e liaison mobile.'}</text></svg>`; return; }
-  let ys = SIM.frames.map(O.f); const xs = SIM.qs;
-  const der = $('#sim-der').checked;
-  if (der) ys = ys.map((y, i) => { const a = Math.max(0, i - 1), b = Math.min(ys.length - 1, i + 1); return (ys[b] - ys[a]) / (xs[b] - xs[a]); });
+  const xs = SIM.qs, der = $('#sim-der').checked, ys = curveYs(O, xs, der);
   const L = 58, R = 16, T = 14, B = 34, x0 = xs[0], x1 = xs[xs.length - 1];
   let y0 = Math.min(...ys), y1 = Math.max(...ys); if (y1 - y0 < 1e-9) { y0 -= 1; y1 += 1; } const pad = (y1 - y0) * 0.08; y0 -= pad; y1 += pad;
   const X = x => L + (x - x0) / (x1 - x0 || 1) * (W - L - R), Y = y => T + (y1 - y) / (y1 - y0) * (H - T - B);
@@ -1736,7 +1743,8 @@ function simChart() {
   ticks(y0, y1, 6).forEach(t => { g += `<line x1="${L}" x2="${W - R}" y1="${fmtn(Y(t))}" y2="${fmtn(Y(t))}" stroke="#e3e9f1"/><text x="${L - 6}" y="${fmtn(Y(t) + 4)}" text-anchor="end">${fmt(t, 3)}</text>`; });
   ticks(x0, x1, W < 520 ? 5 : 9).forEach(t => { g += `<line y1="${T}" y2="${H - B}" x1="${fmtn(X(t))}" x2="${fmtn(X(t))}" stroke="#eef2f7"/><text x="${fmtn(X(t))}" y="${H - B + 16}" text-anchor="middle">${fmt(t, 3)}</text>`; });
   if (y0 < 0 && y1 > 0) g += `<line x1="${L}" x2="${W - R}" y1="${fmtn(Y(0))}" y2="${fmtn(Y(0))}" stroke="#9fb3c8"/>`;
-  g += `<polyline points="${xs.map((x, i) => fmtn(X(x)) + ',' + fmtn(Y(ys[i]))).join(' ')}" fill="none" stroke="#2C7FBF" stroke-width="2.2"/>`;
+  const segs = [[]]; xs.forEach((x, i) => { if (i && O.u === '°' && !der && Math.abs(ys[i] - ys[i - 1]) > 180) segs.push([]); segs[segs.length - 1].push(fmtn(X(x)) + ',' + fmtn(Y(ys[i]))); });
+  segs.forEach(sg => { g += `<polyline points="${sg.join(' ')}" fill="none" stroke="#2C7FBF" stroke-width="2.2"/>`; });
   const cx = X(xs[SIM.k]), cy = Y(ys[SIM.k]);
   g += `<line x1="${fmtn(cx)}" x2="${fmtn(cx)}" y1="${T}" y2="${H - B}" stroke="#E5007D" stroke-dasharray="4 3"/><circle cx="${fmtn(cx)}" cy="${fmtn(cy)}" r="4.5" fill="#E5007D"/>`;
   const mU = s.forRot ? '°' : 'mm', yl = der ? `d(${O.lab})/d(${s.forRot ? 'θ' : 'λ'} ${s.motor}) en ${O.u}/${mU}` : `${O.lab} (${O.u})`;
@@ -2001,8 +2009,7 @@ $('#g-tikz').addEventListener('click', () => {
 });
 function curveData() {
   const outs = simOutputs(), O = outs.find(o => o.id === S.sim.out); if (!O || SIM.frames.length < 2) return null;
-  let ys = SIM.frames.map(O.f); const xs = SIM.qs, der = $('#sim-der').checked;
-  if (der) ys = ys.map((y, i) => { const a = Math.max(0, i - 1), b = Math.min(ys.length - 1, i + 1); return (ys[b] - ys[a]) / (xs[b] - xs[a]); });
+  const xs = SIM.qs, der = $('#sim-der').checked, ys = curveYs(O, xs, der);
   const mU = S.sim.forRot ? '°' : 'mm', xl = (S.sim.forRot ? 'θ ' : 'λ ') + S.sim.motor + ' (' + mU + ')';
   const yl = der ? `d(${O.lab})/d(${S.sim.forRot ? 'θ' : 'λ'} ${S.sim.motor}) (${O.u}/${mU})` : `${O.lab} (${O.u})`;
   return { xs, ys, xl, yl };
