@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2C7FBF">
+<title>BerceBBLab</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='1' y='1' width='62' height='62' rx='13' fill='%232C7FBF'/%3E%3Cpath d='M12 40 Q32 54 52 40' stroke='white' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Cpath d='M20 44 L16 54 M44 44 L48 54' stroke='%23FBE90F' stroke-width='4' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='24' r='9' fill='%23E8541A'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* Charte du lycée Henri Loritz : bleu 2C7FBF, orange E8541A, rose E5007D, vert 73C832, jaune FBE90F, cyan 2BAAE2.
+   Même mise en page que SlciLab / RdmLab : bandeau bleu à onglets, liseré six couleurs,
+   colonne de réglages à gauche, graphes à droite, mode sombre. */
+:root {
+  --paper: #eef1f5; --surface: #ffffff; --panel: #e8f2fa; --ink: #231F20; --muted: #5d6470;
+  --accent: #2C7FBF; --accent-fill: #2C7FBF; --signal: #E5007D; --line: #cfd8e3;
+  --band: #2C7FBF; --band-2: #22679e; --on-band: #fff;
+  --crit: #d8361a; --ok: #3f8a14; --ok-bg: #e8f6dc; --ko-bg: #fde8e2; --warn: #9a5b00; --warn-bg: #fff6c8;
+  --s1: #2C7FBF; --s2: #E8541A; --s3: #5fae25; --s4: #E5007D;
+  --plot-bg: #fff; --plot-grid: #e2e7ee; --plot-axis: #9aa3b0; --plot-text: #231F20;
+  --stripe: linear-gradient(90deg, #2C7FBF 0 16.66%, #E8541A 16.66% 33.33%, #E5007D 33.33% 50%, #73C832 50% 66.66%, #FBE90F 66.66% 83.33%, #2BAAE2 83.33% 100%);
+  --font-display: "Poppins", system-ui, sans-serif;
+  --font-body: "IBM Plex Sans", system-ui, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  color-scheme: light;
+}
+:root[data-mode="dark"] {
+  --paper: #121012; --surface: #1c191b; --panel: #1d2630; --ink: #eeeaeb; --muted: #a59ea1; --accent: #6cb4ec; --accent-fill: #2C7FBF; --signal: #ff4fa8; --line: #35302f;
+  --band: #2a6fa8; --band-2: #1d5280; --crit: #ff7a5c; --ok: #8fdc55; --ok-bg: #1d2e12; --ko-bg: #3a1a14; --warn: #fbe90f; --warn-bg: #33300f;
+  --s1: #4a9be0; --s2: #f07040; --s3: #7fd040; --s4: #ff4fa8;
+  --plot-bg: #181517; --plot-grid: #302b2d; --plot-axis: #6e6669; --plot-text: #eeeaeb;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--paper); color: var(--ink); font: 14px/1.45 var(--font-body); -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.app { height: 100vh; display: grid; grid-template-rows: auto 1fr; overflow: hidden; }
+
+/* ---------- bandeau ---------- */
+.top { position: relative; background: linear-gradient(180deg, var(--band), var(--band-2)); color: var(--on-band); display: flex; align-items: flex-end; gap: 16px; padding: 0 16px; height: 40px; }
+.top::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--stripe); pointer-events: none; }
+.brand { display: flex; align-items: center; gap: 7px; padding-bottom: 7px; align-self: flex-end; }
+.brand svg { width: 26px; height: 26px; flex: none; }
+/* logo hors du flux : il ne peut jamais changer la hauteur du bandeau */
+.top { padding-right: 66px !important; }
+.top > .loritz { position: absolute; right: 10px; top: 4px; height: 30px; max-height: calc(100% - 10px); width: auto; z-index: 2; background: #fff; border-radius: 4px; padding: 1px 3px; box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+#sec-accueil:not([hidden]) { display: flex; flex-direction: column; gap: 10px; }
+#sec-accueil .work { flex: 1 1 0; height: auto; min-height: 0; }
+#credit-band { flex-shrink: 0; border-bottom: 5px solid transparent; border-image: var(--stripe) 1; background: linear-gradient(180deg, var(--band), var(--band-2)); color: #fff; border-radius: 6px; padding: 9px 16px; font: italic 500 13.5px/1.4 var(--font-body); }
+#credit-band b { font-weight: 700; }
+.accueil-haut { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.accueil-haut .txt-intro { flex: 1 1 300px; }
+.photo-sys { flex: 0 1 340px; margin: 0; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 6px; }
+.photo-sys img { display: block; width: 100%; height: auto; }
+.photo-sys figcaption { font-size: 12px; color: #5d6470; text-align: center; margin-top: 3px; }
+.brand .name { font: 700 18px/1 var(--font-display); }
+.brand .tag { font: 500 10px/1 var(--font-mono); letter-spacing: .06em; opacity: .8; border: 1px solid rgba(255,255,255,.35); border-radius: 3px; padding: 2px 4px; }
+#nav { display: flex; gap: 2px; align-self: flex-end; }
+#nav button { background: transparent; border: 0; color: rgba(255,255,255,.88); font: 500 14px/1 var(--font-display); height: 33px; padding: 0 15px; border-radius: 5px 5px 0 0; cursor: pointer; position: relative; z-index: 1; }
+#nav button:hover { background: rgba(255,255,255,.12); color: #fff; }
+#nav button[aria-selected="true"] { background: var(--paper); color: var(--signal); }
+/* groupes d'onglets : petit titre + séparateur ; l'onglet actif prend la couleur du groupe, avec un trait de cette couleur au-dessus */
+#nav { align-items: flex-end; }
+#nav button { height: 27px; }
+.nav-grp { display: flex; gap: 2px; position: relative; padding: 12px 4px 0; border-left: 1px solid rgba(255,255,255,.35); border-right: 1px solid rgba(255,255,255,.35); }
+.nav-grp + .nav-grp { border-left: 0; }
+.nav-grp::before { content: attr(data-lab); position: absolute; top: 1px; left: 8px; font: 600 9.5px/1 var(--font-body); letter-spacing: .09em; text-transform: uppercase; color: var(--g-lab); white-space: nowrap; pointer-events: none; }
+.g-mes { --g: #2BAAE2; --g-lab: #bfe8fa; --g-on: #2C7FBF; }
+.g-as { --g: #E8541A; --g-lab: #ffd2bd; --g-on: #E8541A; }
+#nav .nav-grp button[aria-selected="true"] { background-image: linear-gradient(var(--g), var(--g)); background-size: 100% 3px; background-repeat: no-repeat; }
+#nav .nav-grp button[aria-selected="true"] { color: var(--g-on); background-color: var(--paper); background-position: 0 0; }
+:root[data-mode="dark"] .g-mes { --g-on: #6cb4ec; } :root[data-mode="dark"] .g-as { --g-on: #ff8a5c; }
+.files { margin-left: auto; display: flex; gap: 6px; align-items: center; align-self: center; padding-bottom: 3px; }
+.top-btn { display: inline-flex; align-items: center; gap: 5px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.35); color: #fff; border-radius: 5px; height: 25px; padding: 0 9px; font: 600 12.5px/1 var(--font-body); cursor: pointer; }
+.top-btn:hover { background: rgba(255,255,255,.22); }
+.top-btn svg { width: 14px; height: 14px; }
+.top-btn.danger.armed { background: var(--crit); border-color: #fff; }
+.pill { display: inline-flex; align-items: center; gap: 6px; height: 25px; padding: 0 10px; border-radius: 999px; background: rgba(0,0,0,.18); font: 600 12px/1 var(--font-body); white-space: nowrap; }
+.pill i { width: 9px; height: 9px; border-radius: 50%; background: #aaa; }
+.pill.busy i { background: #f4b400; animation: blink 1s infinite; }
+.pill.ok i { background: #73C832; } .pill.sim i { background: #FBE90F; } .pill.ko i { background: #ff6b4a; }
+:root:not([data-mode="dark"]) #btn-theme .ic-sun, :root[data-mode="dark"] #btn-theme .ic-moon { display: none; }
+
+/* ---------- mise en page ---------- */
+main { min-height: 0; padding: 10px 14px 12px; display: flex; flex-direction: column; }
+.tabsec { flex: 1 1 0; min-height: 0; }
+.work { height: 100%; display: grid; grid-template-columns: minmax(290px, 340px) minmax(0, 1fr); gap: 12px; }
+.side { display: flex; flex-direction: column; gap: 9px; overflow-y: auto; min-height: 0; padding-right: 3px; scrollbar-width: thin; }
+.side > * { flex-shrink: 0; }   /* sans cela, quand la colonne déborde, les cadres sont écrasés et leur texte chevauche le suivant */
+.stage { display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; overflow-y: auto; }
+.box { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 9px 12px; display: flex; flex-direction: column; gap: 7px; }
+.box-h { margin: 0; font: 600 15px/1.25 var(--font-display); color: var(--accent); display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.box-h .sub { font: 400 12px var(--font-body); color: var(--muted); }
+.sub { color: var(--muted); font-size: 12.5px; }
+.hint { font-size: 12px; color: var(--muted); margin: 0; line-height: 1.35; }
+.row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.row.sp { justify-content: space-between; }
+label.l { font-weight: 500; font-size: 13.5px; }
+input.num, input.txt, select.sel { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 3px 7px; font-family: var(--font-mono); font-size: 13px; }
+input.num { width: 84px; text-align: right; font-variant-numeric: tabular-nums; }
+input.txt { min-width: 0; flex: 1; }
+input.bad { border-color: var(--crit); background: var(--ko-bg); }
+.unit { color: var(--muted); font-size: 12.5px; }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+.chk { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; user-select: none; }
+.chk input { accent-color: var(--accent); }
+.btn { border: 1px solid var(--accent-fill); background: var(--accent-fill); color: #fff; border-radius: 5px; padding: 6px 14px; cursor: pointer; font: 600 14px/1.1 var(--font-display); }
+.btn:hover:not(:disabled) { filter: brightness(1.08); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.small { font: 500 12.5px/1.1 var(--font-body); padding: 4px 10px; }
+.btn.ghost { background: transparent; color: var(--accent); }
+.btn.go { background: #3f9b1c; border-color: #3f9b1c; }
+.btn.stop { background: var(--crit); border-color: var(--crit); }
+.btn.init { background: #c9a400; border-color: #c9a400; }
+.lamp { width: 16px; height: 16px; border-radius: 50%; background: #d8361a; box-shadow: inset 0 -2px 3px rgba(0,0,0,.25), 0 0 0 2px var(--surface); flex: none; }
+.lamp.on { background: #4cc21a; } .lamp.busy { background: #f4b400; animation: blink 1s infinite; }
+@keyframes blink { 50% { opacity: .35; } }
+.status { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 6px; padding: 7px 10px; font-size: 13.5px; min-height: 36px; }
+.status.err { border-left-color: var(--crit); color: var(--crit); }
+.status.warn { border-left-color: #e0a800; color: var(--warn); }
+.status.ok { border-left-color: var(--ok); }
+.big-val { font: 600 20px/1 var(--font-mono); color: var(--signal); font-variant-numeric: tabular-nums; }
+.prog { height: 6px; border-radius: 3px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+.prog > div { height: 100%; width: 0; background: var(--accent-fill); transition: width .2s; }
+.seg { display: flex; flex-direction: column; gap: 3px; }
+.seg button { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 5px; padding: 4px 10px; font-size: 13px; cursor: pointer; }
+.seg button:hover { border-color: var(--accent); }
+.seg button[aria-checked="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; }
+.grid2 { display: grid; grid-template-columns: auto auto auto; gap: 4px 8px; align-items: center; font-size: 13px; }
+.grid2 .num { width: 74px; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px; font-size: 13px; margin: 0; }
+.kv dt { color: var(--muted); } .kv dd { margin: 0; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+/* ---------- graphes ---------- */
+.plots4 { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 10px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px 8px; display: flex; flex-direction: column; min-height: 170px; min-width: 0; }
+.card.fill { flex: 1 1 0; }
+.plot-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 24px; }
+.plot-title { font: 600 14px var(--font-display); color: var(--accent); display: flex; align-items: center; gap: 7px; }
+.plot-title i { display: inline-block; width: 16px; border-top: 3px solid var(--c); }
+.plot-tools { display: flex; gap: 3px; }
+.plot-tools button { height: 23px; border: 1px solid var(--line); background: var(--surface); border-radius: 4px; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--muted); padding: 0 7px; }
+.plot-tools button:hover { color: var(--ink); border-color: var(--accent); }
+.plot-box { position: relative; flex: 1 1 0; min-height: 120px; }
+.plot-box canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+.plot-tip { position: absolute; display: none; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 5px; box-shadow: 0 4px 14px rgba(0,0,0,.14); padding: 5px 8px; font-size: 12.5px; z-index: 3; white-space: nowrap; font-family: var(--font-mono); }
+.modal { position: fixed; inset: 0; background: rgba(10,15,25,.55); z-index: 50; display: flex; padding: 3vh 3vw; }
+.modal .card { flex: 1; }
+pre.preview { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; font: 12px/1.4 var(--font-mono); overflow: auto; white-space: pre; tab-size: 4; flex: 1 1 0; min-height: 120px; }
+.note { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 6px; padding: 10px 14px; font-size: 13.5px; }
+.note h3 { margin: 0 0 6px; font: 600 15px var(--font-display); color: var(--accent); }
+.note h4 { margin: 10px 0 3px; font: 600 13.5px var(--font-display); color: var(--signal); }
+.note p, .note ul { margin: 3px 0; max-width: 95ch; } .note ul { padding-left: 18px; } .note li { margin: 3px 0; }
+.note code { font-family: var(--font-mono); font-size: .92em; background: var(--panel); border: 1px solid var(--line); border-radius: 3px; padding: 0 3px; }
+.note.warn { border-left-color: #e0a800; }
+.math { font-family: "STIX Two Text", "Cambria Math", Cambria, "Times New Roman", serif; font-size: 1.12em; white-space: nowrap; }
+.math i { font-style: italic; }
+.frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; margin: 0 .2em; }
+.frac > .fn { padding: 0 .25em .08em; border-bottom: 1px solid currentColor; }
+.frac > .fd { padding: .08em .25em 0; }
+.formula { font-size: 18px; padding: 4px 0; overflow-x: auto; }
+.seg.row-seg { flex-direction: row; flex-wrap: wrap; }
+.seg.row-seg button { border-radius: 999px; padding: 3px 12px; }
+.plot-leg { display: inline-flex; gap: 12px; font: 400 12px var(--font-body); color: var(--muted); margin-left: 8px; }
+.plot-leg i { display: inline-block; width: 16px; border-top: 2.5px solid var(--c); vertical-align: middle; margin-right: 4px; }
+.plot-leg i.dash { border-top-style: dashed; }
+.plots2 { flex: 1 1 0; min-height: 0; display: grid; grid-template-rows: 3fr 2fr; gap: 10px; }
+.plots2-bas { min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.plots2-bas.bo { grid-template-columns: 1fr; } .plots2-bas.bo #p-as-c { display: none; }
+.accueil p, .accueil ol { max-width: 110ch; }
+.accueil .tabs-doc { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; margin-top: 8px; }
+.accueil .tabs-doc .box h4 { margin: 0; font: 600 14px var(--font-display); color: var(--accent); }
+.accueil .tabs-doc .box p { margin: 0; font-size: 13px; line-height: 1.4; }
+.accueil ol { margin: 4px 0; padding-left: 20px; } .accueil ol li { margin: 3px 0; }
+.toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 100; max-width: min(92vw, 560px); background: var(--ink); color: var(--paper); padding: 9px 16px; border-radius: 7px; box-shadow: 0 6px 22px rgba(0,0,0,.25); font-size: 13.5px; }
+@media (max-width: 980px) {
+  .app { height: auto; min-height: 100vh; overflow: visible; }
+  .top { height: auto; flex-wrap: wrap; padding-top: 6px; }
+  .work { grid-template-columns: 1fr; height: auto; }
+  .plots4 { grid-template-columns: 1fr; grid-template-rows: none; }
+  .card { min-height: 260px; }
+}
+@media (max-width: 1440px) { #nav button { padding: 0 8px; font-size: 13.5px; } .top { gap: 10px; padding: 0 10px; } #btn-theme span { display: none; } }
+@media (max-width: 1180px) { .brand .tag { display: none; } .brand .name { font-size: 16px; } #nav button { padding: 0 6px; font-size: 13px; } .top { gap: 8px; } .files { gap: 4px; } .pill { padding: 0 8px; } #btn-quit span { display: none; } #btn-quit.armed span { display: inline; } }
+@media (max-width: 1080px) { #pill-relais span { display: none; } #pill-relais { padding: 0 8px; } .nav-grp { padding-left: 2px; padding-right: 2px; } }
+
+/* ---------- BerceBBLab ---------- */
+table.cab { border-collapse: collapse; font-size: 13px; margin: 4px 0 6px; max-width: 110ch; width: 100%; }
+table.cab th, table.cab td { border: 1px solid var(--line); padding: 3px 8px; text-align: left; }
+table.cab th { background: var(--panel); font-weight: 600; }
+table.cab td:nth-child(2), table.cab td:nth-child(3) { text-align: center; white-space: nowrap; }
+table.vals { border-collapse: collapse; font-size: 13px; width: 100%; }
+table.vals th { font: 600 12px var(--font-body); color: var(--muted); text-align: right; padding: 1px 4px; }
+table.vals td { padding: 2px 4px; }
+table.vals td:not(:first-child) { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+table.vals .lamp { display: inline-block; width: 13px; height: 13px; vertical-align: middle; }
+.lamp.off { background: #9aa3b0; }
+select.sel { padding: 2px 4px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="1" y="1" width="62" height="62" rx="13" fill="#3b8fd0" stroke="rgba(255,255,255,.4)"/><path d="M12 36 Q32 50 52 36" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M20 41 L16 49 M44 41 L48 49" stroke="#FBE90F" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="22" r="8" fill="#E8541A"/><rect x="6" y="53" width="9" height="4" fill="#2C7FBF"/><rect x="15" y="53" width="9" height="4" fill="#E8541A"/><rect x="24" y="53" width="9" height="4" fill="#E5007D"/><rect x="33" y="53" width="9" height="4" fill="#73C832"/><rect x="42" y="53" width="9" height="4" fill="#FBE90F"/><rect x="51" y="53" width="7" height="4" fill="#2BAAE2"/></svg>
+      <span class="name">BerceBBLab</span><span class="tag">v1.0</span>
+    </div>
+    <nav id="nav" role="tablist" aria-label="Onglets">
+      <button role="tab" data-tab="accueil" aria-selected="true">Accueil</button>
+      <div class="nav-grp g-mes" data-lab="Mesure">
+        <button role="tab" data-tab="acq" aria-selected="false">Acquisition</button>
+        <button role="tab" data-tab="courbes" aria-selected="false">Courbes</button>
+        <button role="tab" data-tab="export" aria-selected="false">Export</button>
+      </div>
+      <button role="tab" data-tab="reglages" aria-selected="false">Réglages</button>
+    </nav>
+    <div class="files">
+      <span class="pill" id="pill-relais" title="État du relais Python"><i></i><span>Relais…</span></span>
+      <span class="pill ko" id="pill-init" title="État de l'initialisation de la carte (onglet Accueil)"><i></i><span>Non initialisée</span></span>
+      <button type="button" class="top-btn" id="btn-theme" title="Mode sombre / clair"><svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><span>Thème</span></button>
+      <button type="button" class="top-btn danger" id="btn-quit" title="Libérer la carte et arrêter le relais"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v9"/><path d="M6.3 7.5a8 8 0 1 0 11.4 0"/></svg><span id="quit-t">Quitter</span></button>
+    </div>
+  <img class="loritz" src="data:image/jpeg;base64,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" alt="Lycée Loritz">
+  </header>
+
+  <main>
+    <!-- ================= ACCUEIL ================= -->
+    <section class="tabsec" id="sec-accueil">
+      <div class="work">
+        <aside class="side">
+          <div class="box">
+            <h2 class="box-h">Carte d'acquisition <span class="sub">NI USB-6008 / 6009</span></h2>
+            <div class="row"><label class="l" for="carte">Nom de la carte</label><input id="carte" class="txt" value="Dev1" spellcheck="false" style="max-width:110px"></div>
+            <label class="chk"><input type="checkbox" id="simu"> Mode simulation (sans carte)</label>
+            <div class="row"><button class="btn init" id="btn-init">Initialisation</button><span class="lamp" id="lamp-init" title="Carte initialisée"></span></div>
+            <p class="hint">Connexion à la carte puis lecture des capteurs pendant 0,5 s : <b>berceau à l'arrêt</b> (le zéro des courants est pris à ce moment). Une seule initialisation sert à tous les onglets.</p>
+            <dl class="kv" id="init-kv" hidden>
+              <dt>Carte</dt><dd id="i-carte">–</dd>
+              <dt>Position X</dt><dd id="i-x">–</dd><dt>Position Y</dt><dd id="i-y">–</dd>
+              <dt>Courants</dt><dd id="i-i">–</dd><dt>Tensions moteurs</dt><dd id="i-u">–</dd>
+              <dt>Codeurs</dt><dd id="i-cod">–</dd><dt>Butées</dt><dd id="i-but">–</dd>
+            </dl>
+            <button class="btn ghost small" id="btn-zero-xy" disabled title="Le berceau étant au milieu de sa course, prend la position lue comme zéro de X et de Y">Prendre cette position comme zéro de X et Y</button>
+          </div>
+          <div class="status" id="status-init" role="status" aria-live="polite">Attente initialisation</div>
+        </aside>
+        <div class="stage">
+          <div class="note accueil">
+            <div class="accueil-haut"><div class="txt-intro">
+            <h3>BerceBBLab : acquisition sur le berceau bébé</h3>
+            <p>Le berceau (transat berceur Moby-CREA didactisé, instrumenté au lycée Loritz) est animé par deux motoréducteurs : un <b>mouvement horizontal</b> (excentrique et bielle sur un chariot) et un <b>mouvement vertical</b> (manivelle, bielle et pantographe compensé par ressorts). Les mouvements se lancent depuis le <b>pupitre</b> du berceau ; le logiciel ne commande rien, il mesure.</p>
+            <p>Avec la carte NI USB-6008 / 6009 câblée sur le bornier DB15 du boîtier de mesure, il relève pour chaque axe : la <b>position</b> (potentiomètres ajoutés au lycée), la <b>vitesse du moteur</b> (codeur à 6 ou 8 impulsions par tour), le <b>courant</b> et la <b>tension</b> du moteur, et les <b>butées</b>. Il trace aussi la <b>trajectoire XY</b> du plateau.</p>
+            <h4>Déroulement d'une séance</h4>
+            <ol>
+              <li>Berceau <b>à l'arrêt</b>, cliquer sur <b>Initialisation</b> (cadre de gauche). Le voyant passe au vert quand la carte répond ; les valeurs lues permettent de vérifier le câblage.</li>
+              <li>Dans <b>Acquisition</b>, choisir la durée, cliquer sur <b>Départ mesure</b>, puis lancer un mouvement au pupitre.</li>
+              <li>Exploiter les courbes (onglet <b>Courbes</b> pour la trajectoire XY ou toute grandeur en fonction d'une autre), puis enregistrer dans <b>Export</b>.</li>
+              <li>Finir avec <b>Quitter</b>, en haut à droite : la carte est libérée.</li>
+            </ol>
+            </div>
+            <figure class="photo-sys" style="flex:0 1 260px"><img src="data:image/jpeg;base64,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" alt="Le berceau bébé Moby-CREA"><figcaption>Le berceau bébé (Moby-CREA)</figcaption></figure>
+            </div>
+            <div class="tabs-doc">
+              <div class="box"><h4>Acquisition</h4><p>Durée de mesure puis <b>Départ mesure</b>. Les 4 courbes (position, vitesse moteur, courant, tension) se tracent en direct, pour l'axe horizontal, l'axe vertical ou les deux. Les butées sont marquées par des traits verticaux.</p></div>
+              <div class="box"><h4>Courbes</h4><p>Trajectoire XY du plateau (repère orthonormé) ou n'importe quelle grandeur en fonction d'une autre, y compris la puissance électrique des moteurs.</p></div>
+              <div class="box"><h4>Export</h4><p>Enregistre les mesures en .txt (11 colonnes) ou les tensions brutes. <b>Rejouer un fichier</b> retrace un ancien essai, même sans la carte.</p></div>
+              <div class="box"><h4>Réglages</h4><p>Câblage des voies, fréquence, étalonnage des potentiomètres, des capteurs de courant et des codeurs, filtres.</p></div>
+            </div>
+            <h4>Câblage par défaut : bornier DB15 du berceau vers la carte NI</h4>
+            <table class="cab">
+              <thead><tr><th>Grandeur</th><th>DB15</th><th>Carte NI</th><th>Conversion par défaut</th></tr></thead>
+              <tbody id="tab-cablage"></tbody>
+            </table>
+            <p class="sub">Entrées analogiques en mode référencé (RSE) : relier la masse du DB15 (broche 13) à une borne GND de la carte. La carte USB-6008 / 6009 lit les 8 voies à 1 250 Hz (6008) ou 6 000 Hz (6009) au plus chacune ; les impulsions des codeurs sont repérées dans le signal échantillonné, d'où la fréquence par défaut de 2 000 Hz (USB-6009). Tout se change dans l'onglet Réglages.</p>
+            <h4>Et l'Arduino d'origine ?</h4>
+            <p>D'origine, le berceau envoie ses mesures au PC par l'Arduino Leonardo de sa carte (port COM, logiciel MobyCreaXY). Le format de ces trames n'est pas documenté : BerceBBLab passe donc par la carte NI. Les potentiomètres X et Y restent branchés sur l'Arduino (entrées A1 et A0) ; la carte NI les lit en parallèle sans les perturber.</p>
+            <p class="sub">Sans carte : cocher « Mode simulation » avant l'initialisation pour préparer un TP (berceau fictif).</p>
+          </div>
+        </div>
+      </div>
+      <div id="credit-band">Le logiciel <b>BerceBBLab</b> a été réalisé grâce à Claude (IA) par Florian Benardeau (Sciences de l'ingénieur, lycée Loritz, Nancy, 2026).</div>
+    </section>
+
+    <!-- ================= ACQUISITION ================= -->
+    <section class="tabsec" id="sec-acq" hidden>
+      <div class="work">
+        <aside class="side">
+          <div class="box">
+            <h2 class="box-h">Mesure</h2>
+            <div class="row"><label class="l" for="duree">Durée</label><input id="duree" class="num" type="number" min="0.5" max="120" step="0.5" value="10"><span class="unit">s</span></div>
+            <div class="row"><button class="btn go" id="btn-go" disabled>Départ mesure</button><span class="lamp" id="lamp-cy" title="Acquisition en cours"></span><button class="btn stop small" id="btn-stop" disabled>Arrêt</button></div>
+            <div class="prog"><div id="prog"></div></div>
+            <p class="hint">Lancer le mouvement au pupitre du berceau une fois la mesure partie.</p>
+          </div>
+          <div class="box">
+            <h2 class="box-h">Axe affiché</h2>
+            <div class="seg row-seg" id="seg-axe" role="radiogroup" aria-label="Axe affiché"></div>
+          </div>
+          <div class="box">
+            <h2 class="box-h">Valeurs <span class="sub" id="val-t">dernier point</span></h2>
+            <table class="vals">
+              <thead><tr><th></th><th>Horizontal</th><th>Vertical</th></tr></thead>
+              <tbody>
+                <tr><td>Position</td><td id="v-x">–</td><td id="v-y">–</td></tr>
+                <tr><td>Vitesse moteur</td><td id="v-vh">–</td><td id="v-vv">–</td></tr>
+                <tr><td>Courant</td><td id="v-ih">–</td><td id="v-iv">–</td></tr>
+                <tr><td>Tension</td><td id="v-uh">–</td><td id="v-uv">–</td></tr>
+                <tr><td>Butée</td><td><span class="lamp off" id="v-bh"></span></td><td><span class="lamp off" id="v-bv"></span></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="status" id="status" role="status" aria-live="polite">Initialiser la carte dans l'onglet Accueil</div>
+          <p class="hint" id="src-info"></p>
+        </aside>
+        <div class="stage">
+          <div class="plots4">
+            <div class="card" id="p-pos"></div>
+            <div class="card" id="p-vit"></div>
+            <div class="card" id="p-cou"></div>
+            <div class="card" id="p-ten"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= COURBES ================= -->
+    <section class="tabsec" id="sec-courbes" hidden>
+      <div class="work">
+        <aside class="side">
+          <div class="box"><h2 class="box-h">Abscisse</h2><div class="seg" id="seg-x" role="radiogroup" aria-label="Abscisse"></div></div>
+          <div class="box"><h2 class="box-h">Ordonnée</h2><div class="seg" id="seg-y" role="radiogroup" aria-label="Ordonnée"></div></div>
+          <div class="box">
+            <h2 class="box-h">Affichage</h2>
+            <button class="btn ghost small" id="btn-xy">Trajectoire XY (Y en fonction de X)</button>
+            <label class="chk"><input type="checkbox" id="perso-ortho" checked> Repère orthonormé si mêmes unités</label>
+            <label class="chk"><input type="checkbox" id="perso-pts"> Points au lieu d'une ligne</label>
+            <p class="hint">Souris : clic gauche et glisser pour déplacer la courbe ; clic droit et glisser vers la droite pour zoomer, vers la gauche pour dézoomer ; double-clic pour revenir à la vue complète.</p>
+          </div>
+        </aside>
+        <div class="stage"><div class="card fill" id="p-perso"></div></div>
+      </div>
+    </section>
+
+    <!-- ================= EXPORT ================= -->
+    <section class="tabsec" id="sec-export" hidden>
+      <div class="work">
+        <aside class="side">
+          <div class="box">
+            <h2 class="box-h">Sauvegarde données <span class="sub">.txt, 11 colonnes</span></h2>
+            <div class="row"><label class="l" for="nomfic">Nom fichier</label><input id="nomfic" class="txt" value="MesureBerceBB" spellcheck="false"></div>
+            <label class="chk"><input type="checkbox" id="date-nom" checked> Ajouter la date et l'heure au nom</label>
+            <label class="chk"><input type="checkbox" id="virgule"> Virgule décimale (tableur en français)</label>
+            <button class="btn" id="btn-save" disabled>Sauvegarde données</button>
+            <button class="btn ghost small" id="btn-save-raw" disabled>Exporter les grandeurs brutes (V)</button>
+            <p class="hint">Nom : <code>MesureBerceBB_AAMMJJ_HH-MM-SS.txt</code>. Le fichier brut garde les tensions et les butées : rejoué, il est recalculé avec les réglages du moment.</p>
+          </div>
+          <div class="box">
+            <h2 class="box-h">Rejouer un fichier</h2>
+            <input type="file" id="file-in" accept=".txt,.csv,text/plain" hidden>
+            <button class="btn ghost" id="btn-open">Ouvrir un .txt…</button>
+            <p class="hint">Fichier « données » (11 colonnes, déjà traitées) ou fichier « grandeurs brutes ». On peut aussi déposer le fichier sur cette page.</p>
+          </div>
+          <div class="box" id="stats-box" hidden>
+            <h2 class="box-h">Résumé</h2>
+            <dl class="kv" id="stats"></dl>
+          </div>
+        </aside>
+        <div class="stage">
+          <div class="card fill">
+            <div class="plot-head"><span class="plot-title">Aperçu du fichier</span><span class="sub" id="prev-info"></span></div>
+            <pre class="preview" id="preview">Aucune donnée : lancer une acquisition ou rejouer un fichier.</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================= RÉGLAGES ================= -->
+    <section class="tabsec" id="sec-reglages" hidden>
+      <div class="work">
+        <aside class="side" id="reg-side"></aside>
+        <div class="stage">
+          <div class="note">
+            <h3>Chaîne de traitement</h3>
+            <ul id="formules"></ul>
+            <p class="sub">Les réglages sont gardés dans ce navigateur. Si une acquisition est en mémoire avec ses grandeurs brutes, les courbes sont recalculées dès qu'un réglage change. Le câblage et la fréquence servent à la prochaine initialisation.</p>
+          </div>
+          <div class="note warn">
+            <h3>Points à vérifier sur le berceau</h3>
+            <h4>1. Sensibilité des capteurs de courant</h4>
+            <p>Le dossier technique donne 1,85 V/A pour le courant horizontal et 0,185 V/A pour le vertical sur le DB15, mais 185 mV/A pour les deux côté Arduino. Les valeurs du DB15 sont prises par défaut ; à confirmer avec un ampèremètre.</p>
+            <h4>2. Étalonnage des positions</h4>
+            <p>Les potentiomètres ajoutés au lycée n'ont pas d'étalonnage publié (le gain de l'amplificateur vertical est réglable). Mesurer deux positions à la règle et ajuster « Sensibilité » ; le bouton de l'Accueil prend le zéro au milieu de la course. Sur le pupitre, X et Y sont inversés.</p>
+            <h4>3. Codeurs</h4>
+            <p>6 impulsions par tour (horizontal) et 8 (vertical) d'après le dossier. Si le disque codeur n'est pas sur l'arbre moteur, régler « Vitesse moteur / vitesse du disque » (rapport des poulies : 11/6 en horizontal, 42/11 en vertical).</p>
+            <h4>4. Fréquence et MLI</h4>
+            <p>Les moteurs sont commandés en MLI (15 kHz en autonome, 4 kHz en piloté), bien au-dessus de la fréquence d'échantillonnage : les courants sont donc filtrés par défaut (Butterworth 20 Hz, aller-retour).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="modal" id="modal" hidden><div class="card" id="p-modal"></div></div>
+
+<script>
+/*DSP-DEBUT*/
+/* ---------- Traitement du signal : Butterworth (comme butter de Matlab) et filtfilt ---------- */
+const DSP = (function () {
+  'use strict';
+  const cmul = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+  const cdiv = (a, b) => { const d = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / d, (a[1] * b[0] - a[0] * b[1]) / d]; };
+  function polyC(roots) { // coefficients (complexes) du polynôme de racines données, puissances décroissantes
+    let c = [[1, 0]];
+    for (const r of roots) {
+      const n = c.map(() => [0, 0]).concat([[0, 0]]);
+      for (let i = 0; i < c.length; i++) {
+        n[i][0] += c[i][0]; n[i][1] += c[i][1];
+        const m = cmul(c[i], r); n[i + 1][0] -= m[0]; n[i + 1][1] -= m[1];
+      }
+      c = n;
+    }
+    return c;
+  }
+  /** passe-bas d'ordre n, Wn = fc/(fs/2) dans ]0,1[ : même résultat que [b,a] = butter(n, Wn) */
+  function butter(n, Wn) {
+    if (!(n >= 1 && n <= 12 && Number.isInteger(n))) throw new Error('Ordre du filtre entre 1 et 12');
+    if (!(Wn > 0 && Wn < 1)) throw new Error('Fréquence de coupure entre 0 et fs/2');
+    const fs = 2, u = 2 * fs * Math.tan(Math.PI * Wn / fs);   // pré-distorsion
+    const pz = [];
+    let num = [1, 0], den = [1, 0];
+    for (let k = 1; k <= n; k++) {
+      const th = Math.PI * (2 * k + n - 1) / (2 * n);
+      const p = [u * Math.cos(th), u * Math.sin(th)];          // pôle analogique
+      const z = cdiv([2 * fs + p[0], p[1]], [2 * fs - p[0], -p[1]]); // transformation bilinéaire
+      pz.push(z);
+      den = cmul(den, [2 * fs - p[0], -p[1]]);
+    }
+    const k = Math.pow(u, n) / den[0];
+    const a = polyC(pz).map((c) => c[0]);
+    const b = polyC(new Array(n).fill([-1, 0])).map((c) => c[0] * k);
+    return { b, a };
+  }
+  /** filtre RII forme directe II transposée, avec conditions initiales zi */
+  function lfilter(b, a, x, zi) {
+    const n = b.length, z = zi ? zi.slice() : new Array(n - 1).fill(0), y = new Float64Array(x.length);
+    for (let i = 0; i < x.length; i++) {
+      const xi = x[i], yi = b[0] * xi + (n > 1 ? z[0] : 0);
+      for (let j = 0; j < n - 2; j++) z[j] = b[j + 1] * xi - a[j + 1] * yi + z[j + 1];
+      if (n > 1) z[n - 2] = b[n - 1] * xi - a[n - 1] * yi;
+      y[i] = yi;
+    }
+    return y;
+  }
+  function solve(A, v) { // Gauss avec pivot partiel
+    const n = v.length, M = A.map((r, i) => r.concat([v[i]]));
+    for (let c = 0; c < n; c++) {
+      let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+      [M[c], M[p]] = [M[p], M[c]];
+      for (let r = c + 1; r < n; r++) { const f = M[r][c] / M[c][c]; for (let j = c; j <= n; j++) M[r][j] -= f * M[c][j]; }
+    }
+    const x = new Array(n).fill(0);
+    for (let i = n - 1; i >= 0; i--) { let s = M[i][n]; for (let k = i + 1; k < n; k++) s -= M[i][k] * x[k]; x[i] = s / M[i][i]; }
+    return x;
+  }
+  /** filtrage aller-retour à phase nulle : même algorithme que filtfilt de Matlab
+      (prolongement par symétrie impaire sur 3*(nfilt-1) points, conditions initiales en régime établi) */
+  function filtfilt(b, a, x) {
+    const nf = Math.max(b.length, a.length);
+    b = b.concat(new Array(nf - b.length).fill(0)); a = a.concat(new Array(nf - a.length).fill(0));
+    if (a[0] !== 1) { const a0 = a[0]; b = b.map((v) => v / a0); a = a.map((v) => v / a0); }
+    const nfact = 3 * (nf - 1), L = x.length;
+    if (L <= nfact) throw new Error('Trop peu de points pour ce filtre (il en faut plus de ' + nfact + ')');
+    let zi = [];
+    if (nf > 1) {
+      const m = nf - 1, A = [];
+      for (let i = 0; i < m; i++) { A.push(new Array(m).fill(0)); A[i][i] = 1; }
+      for (let i = 0; i < m; i++) A[i][0] += a[i + 1];
+      for (let i = 0; i < m - 1; i++) A[i][i + 1] -= 1;
+      zi = solve(A, b.slice(1).map((v, i) => v - b[0] * a[i + 1]));
+    }
+    const y = new Float64Array(L + 2 * nfact);
+    for (let i = 0; i < nfact; i++) y[i] = 2 * x[0] - x[nfact - i];
+    for (let i = 0; i < L; i++) y[nfact + i] = x[i];
+    for (let i = 0; i < nfact; i++) y[nfact + L + i] = 2 * x[L - 1] - x[L - 2 - i];
+    let f = lfilter(b, a, y, zi.map((v) => v * y[0]));
+    f.reverse();
+    f = lfilter(b, a, f, zi.map((v) => v * f[0]));
+    f.reverse();
+    return Array.from(f.subarray(nfact, nfact + L));
+  }
+  const mean = (v) => v.reduce((s, x) => s + x, 0) / v.length;
+  const std = (v) => { const m = mean(v); return Math.sqrt(v.reduce((s, x) => s + (x - m) * (x - m), 0) / Math.max(1, v.length - 1)); };
+  return { butter, lfilter, filtfilt, mean, std };
+})();
+
+/*DSP-FIN*/
+
+(function () {
+'use strict';
+const $ = (id) => document.getElementById(id);
+const fr = (v, d = 2) => (isFinite(v) ? v.toFixed(d).replace('.', ',').replace(/^-(0,0*)$/, '$1') : '–');
+const CLEF = 'bercebblab.';
+
+/* ================= Réglages ================= */
+const DEFAUT = {
+  frequence: 2000, gamme: 10, rse: true,
+  v_x: 'ai0', v_y: 'ai1', v_ih: 'ai2', v_iv: 'ai3', v_uh: 'ai4', v_uv: 'ai5', v_ch: 'ai6', v_cv: 'ai7',
+  l_bh: 'port0/line0', l_bv: 'port0/line1',
+  x_u0: 2.5, x_k: 20, y_u0: 2.5, y_k: 12.5,
+  ih_u0: 2.5, ih_s: 1.85, iv_u0: 2.5, iv_s: 0.185, zero_i: true,
+  uh_k: 3.3, uv_k: 3.3,
+  ch_n: 6, cv_n: 8, rap_h: 1, rap_v: 1, cod_seuil: 2.5, cod_hyst: 0.5, cod_2fronts: false, cod_tour: true,
+  bh_inv: false, bv_inv: false,
+  f_aller_retour: true,
+  f_pos_on: false, f_pos_n: 2, f_pos_fc: 20,
+  f_vit_on: false, f_vit_n: 2, f_vit_fc: 5,
+  f_cou_on: true, f_cou_n: 2, f_cou_fc: 20,
+  f_ten_on: false, f_ten_n: 2, f_ten_fc: 20,
+};
+const CLE = CLEF + 'reglages.v1';
+let R = Object.assign({}, DEFAUT);
+try { Object.assign(R, JSON.parse(localStorage.getItem(CLE) || '{}')); } catch (e) {}
+const sauverR = () => { try { localStorage.setItem(CLE, JSON.stringify(R)); } catch (e) {} };
+
+// grandeurs câblées : clé de voie, nom, broche DB15, conversion (texte)
+const CABLAGE = [
+  ['v_x', 'Position horizontale X (potentiomètre)', '14', () => 'X = (U − ' + fr(R.x_u0, 2) + ') × ' + fr(R.x_k, 2) + ' mm/V'],
+  ['v_y', 'Position verticale Y (potentiomètre amplifié)', '11', () => 'Y = (U − ' + fr(R.y_u0, 2) + ') × ' + fr(R.y_k, 2) + ' mm/V'],
+  ['v_ih', 'Courant moteur horizontal', '2', () => 'I = (U − ' + fr(R.ih_u0, 2) + ') / ' + fr(R.ih_s, 3) + ' V/A'],
+  ['v_iv', 'Courant moteur vertical', '4', () => 'I = (U − ' + fr(R.iv_u0, 2) + ') / ' + fr(R.iv_s, 3) + ' V/A'],
+  ['v_uh', 'Tension moteur horizontal (÷ 3,3)', '8', () => 'U moteur = U × ' + fr(R.uh_k, 2)],
+  ['v_uv', 'Tension moteur vertical (÷ 3,3)', '6', () => 'U moteur = U × ' + fr(R.uv_k, 2)],
+  ['v_ch', 'Codeur horizontal (impulsions)', '5', () => R.ch_n + ' impulsions par tour'],
+  ['v_cv', 'Codeur vertical (impulsions)', '3', () => R.cv_n + ' impulsions par tour'],
+  ['l_bh', 'Butée horizontale (1 impulsion par tour)', '7', () => 'entrée logique' + (R.bh_inv ? ', active à 0' : ', active à 1')],
+  ['l_bv', 'Butée verticale (1 impulsion par tour)', '9', () => 'entrée logique' + (R.bv_inv ? ', active à 0' : ', active à 1')],
+  [null, 'Masse', '13', () => 'GND de la carte'],
+];
+const VOIES = ['v_x', 'v_y', 'v_ih', 'v_iv', 'v_uh', 'v_uv', 'v_ch', 'v_cv'];
+
+const REG_UI = [
+  ['Acquisition', () => (8 * R.frequence > 48000 ? 'trop rapide pour une USB-6009' : 8 * R.frequence > 10000 ? 'USB-6009 seulement' : 'USB-6008 ou 6009'), [
+    ['frequence', 'Fréquence par voie', 'Hz', '8 voies : 1 250 Hz au plus (USB-6008), 6 000 Hz (USB-6009). Il faut au moins 4 points par impulsion de codeur.'],
+    ['gamme', 'Gamme des entrées ±', 'V', 'USB-6008/6009 en RSE : ±10 V seulement'],
+  ]],
+  ['Position horizontale X', () => fr(R.x_k, 2) + ' mm/V', [
+    ['x_u0', 'Tension au zéro', 'V'], ['x_k', 'Sensibilité', 'mm/V', 'Négative pour inverser le sens'],
+  ]],
+  ['Position verticale Y', () => fr(R.y_k, 2) + ' mm/V', [
+    ['y_u0', 'Tension au zéro', 'V'], ['y_k', 'Sensibilité', 'mm/V', 'Négative pour inverser le sens'],
+  ]],
+  ['Capteurs de courant', () => (R.zero_i ? 'zéro pris à l\'initialisation' : 'zéro fixe'), [
+    ['ih_u0', 'Zéro horizontal', 'V', 'Utilisé si le zéro n\'est pas pris à l\'initialisation'], ['ih_s', 'Sensibilité horizontal', 'V/A', 'DB15 : 1,85 V/A'],
+    ['iv_u0', 'Zéro vertical', 'V'], ['iv_s', 'Sensibilité vertical', 'V/A', 'DB15 : 0,185 V/A'],
+  ]],
+  ['Tensions moteurs', () => 'ponts diviseurs', [
+    ['uh_k', 'Gain horizontal', '×', 'Tension divisée par 3,3 sur le DB15'], ['uv_k', 'Gain vertical', '×'],
+  ]],
+  ['Codeurs', () => 'détection des fronts', [
+    ['ch_n', 'Impulsions par tour (horizontal)', '', 'Dossier technique : 6 faces'], ['cv_n', 'Impulsions par tour (vertical)', '', 'Dossier technique : 8 faces'],
+    ['rap_h', 'Vitesse moteur / vitesse du disque (H)', '', '1 si le disque est sur l\'arbre moteur'], ['rap_v', 'Vitesse moteur / vitesse du disque (V)', ''],
+    ['cod_seuil', 'Seuil', 'V'], ['cod_hyst', 'Hystérésis ±', 'V'],
+  ]],
+];
+const CASES = [
+  [3, 'zero_i', 'Zéro des courants pris à l\'initialisation (berceau à l\'arrêt)'],
+  [5, 'cod_tour', 'Vitesse moyennée sur un tour (conseillé)'],
+  [5, 'cod_2fronts', 'Compter fronts montants et descendants (si les impulsions sont à 50 %)'],
+  [0, 'rse', 'Entrées en mode référencé (RSE) ; décoché : différentiel (4 voies au plus)'],
+];
+const FILTRES = [['pos', 'Positions'], ['vit', 'Vitesses'], ['cou', 'Courants'], ['ten', 'Tensions']];
+const POSITIFS = /frequence|gamme|_s$|_n$|rap_|cod_seuil/;
+
+function construireReglages() {
+  const side = $('reg-side');
+  side.innerHTML = '';
+  // câblage
+  const bc = document.createElement('div'); bc.className = 'box';
+  bc.innerHTML = '<h2 class="box-h">Câblage <span class="sub">voies de la carte NI</span></h2>';
+  const gc = document.createElement('div'); gc.className = 'grid2'; gc.style.gridTemplateColumns = 'auto auto';
+  for (const [cle, nom] of CABLAGE) {
+    if (!cle) continue;
+    const l = document.createElement('label'); l.textContent = nom.replace(/ \(.*\)$/, ''); l.htmlFor = 'r-' + cle;
+    let i;
+    if (cle[0] === 'v') {
+      i = document.createElement('select'); i.className = 'sel';
+      for (let k = 0; k < 8; k++) i.add(new Option('ai' + k, 'ai' + k));
+    } else {
+      i = document.createElement('select'); i.className = 'sel';
+      i.add(new Option('non câblée', ''));
+      for (let p = 0; p < 2; p++) for (let k = 0; k < (p ? 4 : 8); k++) i.add(new Option('P' + p + '.' + k, 'port' + p + '/line' + k));
+    }
+    i.id = 'r-' + cle; i.value = R[cle];
+    i.addEventListener('change', () => { R[cle] = i.value; sauverR(); majTextesReglages(); verifierCablage(); });
+    gc.append(l, i);
+  }
+  bc.appendChild(gc);
+  const inv = document.createElement('div'); inv.innerHTML = '<label class="chk"><input type="checkbox" id="r-bh_inv"> Butée horizontale active à 0</label><label class="chk"><input type="checkbox" id="r-bv_inv"> Butée verticale active à 0</label>';
+  bc.appendChild(inv);
+  const err = document.createElement('p'); err.className = 'hint'; err.id = 'cab-err'; bc.appendChild(err);
+  side.appendChild(bc);
+  for (const k of ['bh_inv', 'bv_inv']) { const c = inv.querySelector('#r-' + k); c.checked = !!R[k]; c.addEventListener('change', () => { R[k] = c.checked; sauverR(); majTextesReglages(); recalculer(); }); }
+
+  REG_UI.forEach(([titre, extra, champs], idx) => {
+    const b = document.createElement('div'); b.className = 'box';
+    b.innerHTML = '<h2 class="box-h">' + titre + ' <span class="sub"></span></h2>';
+    const sub = b.querySelector('.sub');
+    const g = document.createElement('div'); g.className = 'grid2'; b.appendChild(g);
+    for (const [cle, lab, unit, aide] of champs) {
+      const l = document.createElement('label'); l.textContent = lab; l.htmlFor = 'r-' + cle; if (aide) l.title = aide;
+      const i = document.createElement('input'); i.className = 'num'; i.type = 'number'; i.step = 'any'; i.id = 'r-' + cle; i.value = R[cle];
+      const u = document.createElement('span'); u.className = 'unit'; u.textContent = unit;
+      i.addEventListener('input', () => {
+        const v = parseFloat(i.value);
+        let ok = isFinite(v) && !(POSITIFS.test(cle) && v <= 0) && !(/_k$/.test(cle) && v === 0);
+        if (/_n$/.test(cle)) ok = ok && Number.isInteger(v) && v <= 1000;
+        i.classList.toggle('bad', !ok);
+        if (!ok) return;
+        R[cle] = v; sauverR(); majTextesReglages(); recalculer();
+      });
+      g.append(l, i, u);
+    }
+    if (extra) sub.dataset.f = idx;
+    for (const [ib, cle, lab] of CASES.filter((c) => c[0] === idx)) {
+      const c = document.createElement('label'); c.className = 'chk';
+      c.innerHTML = '<input type="checkbox" id="r-' + cle + '"> ' + lab;
+      b.appendChild(c);
+      const inp = c.querySelector('input'); inp.checked = !!R[cle];
+      inp.addEventListener('change', () => { R[cle] = inp.checked; sauverR(); majTextesReglages(); recalculer(); });
+    }
+    side.appendChild(b);
+  });
+  const bf = document.createElement('div'); bf.className = 'box';
+  bf.innerHTML = '<h2 class="box-h">Filtrage <span class="sub">Butterworth passe-bas</span></h2>';
+  const ar = document.createElement('label'); ar.className = 'chk';
+  ar.innerHTML = '<input type="checkbox" id="r-f_aller_retour"> Aller-retour (filtfilt, sans retard)';
+  bf.appendChild(ar);
+  const g = document.createElement('div'); g.className = 'grid2';
+  g.innerHTML = '<span class="sub">Signal</span><span class="sub">Ordre</span><span class="sub">fc (Hz)</span>';
+  for (const [k, nom] of FILTRES) {
+    const c = document.createElement('label'); c.className = 'chk';
+    c.innerHTML = '<input type="checkbox" id="r-f_' + k + '_on"> ' + nom;
+    const n = document.createElement('input'); n.className = 'num'; n.type = 'number'; n.min = 1; n.max = 12; n.step = 1; n.id = 'r-f_' + k + '_n'; n.style.width = '56px';
+    const f = document.createElement('input'); f.className = 'num'; f.type = 'number'; f.min = 0.1; f.step = 'any'; f.id = 'r-f_' + k + '_fc'; f.style.width = '64px';
+    g.append(c, n, f);
+  }
+  bf.appendChild(g);
+  side.appendChild(bf);
+  const arIn = $('r-f_aller_retour'); arIn.checked = !!R.f_aller_retour;
+  arIn.addEventListener('change', () => { R.f_aller_retour = arIn.checked; sauverR(); majTextesReglages(); recalculer(); });
+  for (const [k] of FILTRES) {
+    const on = $('r-f_' + k + '_on'), n = $('r-f_' + k + '_n'), f = $('r-f_' + k + '_fc');
+    on.checked = !!R['f_' + k + '_on']; n.value = R['f_' + k + '_n']; f.value = R['f_' + k + '_fc'];
+    on.addEventListener('change', () => { R['f_' + k + '_on'] = on.checked; sauverR(); majTextesReglages(); recalculer(); });
+    n.addEventListener('input', () => { const v = parseInt(n.value, 10); const ok = v >= 1 && v <= 12; n.classList.toggle('bad', !ok); if (ok) { R['f_' + k + '_n'] = v; sauverR(); majTextesReglages(); recalculer(); } });
+    f.addEventListener('input', () => { const v = parseFloat(f.value); const ok = v > 0 && v < R.frequence / 2; f.classList.toggle('bad', !ok); if (ok) { R['f_' + k + '_fc'] = v; sauverR(); majTextesReglages(); recalculer(); } });
+  }
+  const br = document.createElement('div'); br.className = 'box';
+  br.innerHTML = '<button class="btn ghost small" id="btn-defaut">Revenir aux valeurs par défaut (dossier technique)</button>';
+  side.appendChild(br);
+  $('btn-defaut').addEventListener('click', () => { R = Object.assign({}, DEFAUT); sauverR(); construireReglages(); recalculer(); toast('Valeurs par défaut rétablies'); });
+  majTextesReglages(); verifierCablage();
+}
+function verifierCablage() {
+  const vues = {}, doublons = [];
+  for (const k of VOIES) { if (vues[R[k]]) doublons.push(R[k]); vues[R[k]] = true; }
+  const l = [R.l_bh, R.l_bv].filter((x) => x);
+  if (l.length === 2 && l[0] === l[1]) doublons.push(l[0]);
+  const e = $('cab-err');
+  if (e) { e.textContent = doublons.length ? 'Attention : ' + doublons.join(', ') + ' utilisée deux fois.' : (R.rse ? '' : 'En différentiel, une USB-6008/6009 n\'a que 4 voies (ai0 à ai3) : garder le mode RSE pour 8 grandeurs.'); e.style.color = doublons.length || !R.rse ? 'var(--crit)' : ''; }
+  return !doublons.length;
+}
+function majTextesReglages() {
+  document.querySelectorAll('#reg-side .box-h .sub[data-f]').forEach((s) => { s.textContent = REG_UI[+s.dataset.f][1](); });
+  const f = (k) => (R['f_' + k + '_on'] ? 'Butterworth ordre ' + R['f_' + k + '_n'] + ', fc = ' + fr(R['f_' + k + '_fc'], 1) + ' Hz' + (R.f_aller_retour ? ' (aller-retour)' : ' (causal)') : 'sans filtrage');
+  const ppr = (n) => n * (R.cod_2fronts ? 2 : 1);
+  $('formules').innerHTML =
+    '<li>Position X = (U<sub>' + R.v_x + '</sub> − ' + fr(R.x_u0, 3) + ') × ' + fr(R.x_k, 3) + ' (mm) ; Y = (U<sub>' + R.v_y + '</sub> − ' + fr(R.y_u0, 3) + ') × ' + fr(R.y_k, 3) + ' (mm) ; ' + f('pos') + '</li>' +
+    '<li>Courant = (U − U<sub>0</sub>) / sensibilité, avec U<sub>0</sub> = ' + (R.zero_i ? 'tension lue à l\'initialisation, berceau à l\'arrêt' : fr(R.ih_u0, 3) + ' V (H) et ' + fr(R.iv_u0, 3) + ' V (V)') + ', sensibilités ' + fr(R.ih_s, 3) + ' V/A (H) et ' + fr(R.iv_s, 3) + ' V/A (V) ; ' + f('cou') + '</li>' +
+    '<li>Tension moteur = U × ' + fr(R.uh_k, 2) + ' (H) et U × ' + fr(R.uv_k, 2) + ' (V) ; ' + f('ten') + '</li>' +
+    '<li>Vitesse moteur : fronts ' + (R.cod_2fronts ? 'montants et descendants' : 'montants') + ' repérés avec un seuil de ' + fr(R.cod_seuil, 2) + ' V ± ' + fr(R.cod_hyst, 2) + ' V ; N = 60 / (' + ppr(R.ch_n) + ' × T) × ' + fr(R.rap_h, 3) + ' tr/min (H), 60 / (' + ppr(R.cv_n) + ' × T) × ' + fr(R.rap_v, 3) + ' (V), T = durée moyenne entre deux fronts' + (R.cod_tour ? ', mesurée sur un tour' : '') + ', interpolée entre fronts ; ' + f('vit') + '</li>' +
+    '<li>Puissance électrique = U × I (W). Butées : niveau lu toutes les 50 ms sur ' + (R.l_bh || '–') + ' et ' + (R.l_bv || '–') + '.</li>' +
+    '<li>Acquisition : 8 voies à ' + fr(R.frequence, 0) + ' Hz chacune (' + fr(8 * R.frequence, 0) + ' points/s au total), cadencées par la carte.</li>';
+  remplirTableCablage();
+}
+function remplirTableCablage() {
+  const tb = $('tab-cablage'); if (!tb) return;
+  tb.innerHTML = CABLAGE.map(([cle, nom, broche, conv]) => {
+    const v = cle ? (R[cle] ? R[cle].replace(/^port(\d)\/line(\d)$/, 'P$1.$2') : 'non câblée') : 'GND';
+    return '<tr><td>' + nom + '</td><td>' + broche + '</td><td><code>' + v + '</code></td><td>' + conv() + '</td></tr>';
+  }).join('');
+}
+
+/* ================= Calculs ================= */
+// brut = { u: 8 listes de tensions (ordre VOIES), d: 2 listes de niveaux logiques (null entre deux lectures), dt, i0: [U0 H, U0 V] }
+function tenir(c) {   // garde la dernière valeur lue (entrées logiques lues par blocs de 50 ms)
+  const n = c.length, out = new Array(n);
+  let j = 0; while (j < n && (c[j] === null || c[j] === undefined)) j++;
+  let v = j < n ? +c[j] : 0;
+  // la valeur lue en fin de bloc vaut pour tout le bloc : on la recopie en arrière jusqu'à la lecture précédente
+  let i0 = 0;
+  for (let i = 0; i < n; i++) {
+    if (c[i] !== null && c[i] !== undefined && isFinite(c[i])) { v = +c[i]; for (let k = i0; k <= i; k++) out[k] = v; i0 = i + 1; }
+  }
+  for (let k = i0; k < n; k++) out[k] = v;
+  return out;
+}
+function filtrer(b, a, x) {
+  return R.f_aller_retour ? DSP.filtfilt(b, a, x) : Array.from(DSP.lfilter(b, a, x, new Array(Math.max(a.length, b.length) - 1).fill(0)));
+}
+/** vitesse (tr/min du disque) à partir du signal du codeur : fronts repérés avec hystérésis, période entre fronts */
+function vitesseCodeur(s, dt, n) {
+  const N = s.length, out = new Array(N).fill(0);
+  if (!N) return { v: out, fronts: 0 };
+  const hs = R.cod_seuil + R.cod_hyst, bs = R.cod_seuil - R.cod_hyst, deux = !!R.cod_2fronts;
+  let haut = s[0] > R.cod_seuil;
+  const e = [];
+  for (let i = 1; i < N; i++) {
+    if (!haut && s[i] > hs) { haut = true; const a = s[i - 1], b = s[i]; e.push((i - 1 + (b !== a ? Math.min(1, Math.max(0, (hs - a) / (b - a))) : 1)) * dt); }
+    else if (haut && s[i] < bs) { haut = false; if (deux) { const a = s[i - 1], b = s[i]; e.push((i - 1 + (b !== a ? Math.min(1, Math.max(0, (bs - a) / (b - a))) : 1)) * dt); } }
+  }
+  const ppr = n * (deux ? 2 : 1);
+  if (e.length < 2) return { v: out, fronts: e.length };
+  // vitesse moyenne sur K intervalles : un tour complet par défaut (gomme la quantification à 1 point près
+  // et les écarts entre les faces du disque), sinon un seul intervalle entre deux fronts
+  const K = R.cod_tour ? Math.max(1, Math.min(ppr, e.length - 1)) : 1;
+  const m = [], w = [];
+  for (let k = K; k < e.length; k++) { const T = e[k] - e[k - K]; if (T > 0) { m.push((e[k] + e[k - K]) / 2); w.push(60 * K / (ppr * T)); } }
+  const T0 = e[1] - e[0], Tn = e[e.length - 1] - e[e.length - 2], eDer = e[e.length - 1];
+  if (!m.length) return { v: out, fronts: e.length };
+  let k = 0;
+  for (let i = 0; i < N; i++) {
+    const t = i * dt;
+    if (t < m[0]) { out[i] = (t >= e[0] - T0) ? w[0] : 0; continue; }
+    while (k < m.length - 2 && t > m[k + 1]) k++;
+    if (t <= m[m.length - 1]) {
+      const a = m[k], b = m[k + 1] !== undefined ? m[k + 1] : a;
+      out[i] = b > a ? w[k] + (w[k + 1] - w[k]) * (t - a) / (b - a) : w[k];
+    } else {
+      // après le dernier front : la vitesse ne peut pas dépasser celle qui donnerait un front maintenant
+      const wl = w[w.length - 1];
+      out[i] = t - eDer <= Tn ? wl : Math.min(wl, 60 / (ppr * (t - eDer)));
+      if (t - eDer > 1.0) out[i] = 0;     // plus d'impulsion depuis 1 s : arrêt
+    }
+  }
+  return { v: out, fronts: e.length };
+}
+function calculer(brut, filtre) {
+  const n = brut.u[0].length, alertes = [];
+  const t = Array.from({ length: n }, (_, i) => +(i * brut.dt).toFixed(10));
+  const [ux, uy, uih, uiv, umh, umv, ch, cv] = brut.u;
+  const i0h = (R.zero_i && brut.i0) ? brut.i0[0] : R.ih_u0, i0v = (R.zero_i && brut.i0) ? brut.i0[1] : R.iv_u0;
+  const res = {
+    t,
+    x: ux.map((v) => (v - R.x_u0) * R.x_k),
+    y: uy.map((v) => (v - R.y_u0) * R.y_k),
+    ih: uih.map((v) => (v - i0h) / R.ih_s),
+    iv: uiv.map((v) => (v - i0v) / R.iv_s),
+    uh: umh.map((v) => v * R.uh_k),
+    uv: umv.map((v) => v * R.uv_k),
+    alertes,
+  };
+  const cH = vitesseCodeur(ch, brut.dt, R.ch_n), cV = vitesseCodeur(cv, brut.dt, R.cv_n);
+  res.vh = cH.v.map((v) => v * R.rap_h); res.vv = cV.v.map((v) => v * R.rap_v);
+  res.frontsH = cH.fronts; res.frontsV = cV.fronts;
+  const bh = brut.d && brut.d[0] ? tenir(brut.d[0]) : new Array(n).fill(0);
+  const bv = brut.d && brut.d[1] ? tenir(brut.d[1]) : new Array(n).fill(0);
+  res.bh = bh.map((v) => (R.bh_inv ? 1 - v : v)); res.bv = bv.map((v) => (R.bv_inv ? 1 - v : v));
+  const fs = 1 / brut.dt;
+  const filt = (grp, cles, nom) => {
+    if (!filtre || !R['f_' + grp + '_on']) return;
+    try {
+      const { b, a } = DSP.butter(R['f_' + grp + '_n'], R['f_' + grp + '_fc'] / (fs / 2));
+      for (const k of cles) res[k] = filtrer(b, a, res[k]);
+    } catch (e) { alertes.push(nom + ' non filtrés : ' + e.message); }
+  };
+  filt('pos', ['x', 'y'], 'Positions'); filt('vit', ['vh', 'vv'], 'Vitesses'); filt('cou', ['ih', 'iv'], 'Courants'); filt('ten', ['uh', 'uv'], 'Tensions');
+  res.ph = res.uh.map((u, i) => u * res.ih[i]);
+  res.pv = res.uv.map((u, i) => u * res.iv[i]);
+  return res;
+}
+function instantsButee(b, t) { const r = []; for (let i = 1; i < b.length; i++) if (b[i] && !b[i - 1]) r.push(t[i]); return r; }
+
+/* ================= Graphes (canvas) ================= */
+const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function pasJoli(range, n) {
+  const brut = range / Math.max(1, n), p = Math.pow(10, Math.floor(Math.log10(brut))), r = brut / p;
+  return (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10) * p;
+}
+const PLOTS = [];
+function Plot(host, opts) {
+  this.o = opts; this.x = []; this.y = []; this.vue = null;
+  host.innerHTML = '<div class="plot-head"><span class="plot-title">' + (opts.color ? '<i style="--c:var(' + opts.color + ')"></i>' : '') + '<span class="pt"></span></span>' +
+    '<span class="plot-tools">' + (opts.modal ? '' : '<button type="button" class="b-big" title="Ouvrir en grand (équivalent du bouton « Editer »)">Agrandir</button>') +
+    '<button type="button" class="b-png" title="Enregistrer l\'image">PNG</button>' + (opts.modal ? '<button type="button" class="b-close" title="Fermer">Fermer ✕</button>' : '') + '</span></div>' +
+    '<div class="plot-box"><canvas></canvas><div class="plot-tip"></div></div>';
+  this.host = host; this.cv = host.querySelector('canvas'); this.tip = host.querySelector('.plot-tip');
+  this.titre(opts.title || '');
+  const big = host.querySelector('.b-big'); if (big) big.onclick = () => ouvrirModal(this);
+  host.querySelector('.b-png').onclick = () => this.png();
+  const cl = host.querySelector('.b-close'); if (cl) cl.onclick = fermerModal;
+  new ResizeObserver(() => this.draw()).observe(host.querySelector('.plot-box'));
+  this.souris();
+  PLOTS.push(this);
+}
+Plot.prototype.titre = function (t) { this.o.title = t; this.host.querySelector('.pt').textContent = t; };
+Plot.prototype.set = function (x, y, xl, yl, garderVue, ex) {
+  this.x = x || []; this.y = y || []; this.xl = xl; this.yl = yl; this.ex = ex || [];
+  if (!garderVue) this.vue = null;
+  let lg = this.host.querySelector('.plot-leg');
+  if (this.ex.length && this.o.nom) {
+    if (!lg) { lg = document.createElement('span'); lg.className = 'plot-leg'; this.host.querySelector('.plot-title').appendChild(lg); }
+    lg.innerHTML = '<span><i style="--c:var(' + this.o.color + ')"></i>' + this.o.nom + '</span>' + this.ex.map((e) => '<span><i class="' + (e.dash ? 'dash' : '') + '" style="--c:var(' + e.color + ')"></i>' + e.nom + '</span>').join('');
+  } else if (lg) lg.innerHTML = '';
+  this.draw();
+};
+Plot.prototype.etendue = function () {
+  if (this.vue) return this.vue;
+  const x = this.x, y = this.y;
+  if (!x.length) return { x0: 0, x1: 1, y0: -1, y1: 1 };
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (let i = 0; i < x.length; i++) { if (x[i] < x0) x0 = x[i]; if (x[i] > x1) x1 = x[i]; if (y[i] < y0) y0 = y[i]; if (y[i] > y1) y1 = y[i]; }
+  for (const e of this.ex || []) for (let i = 0; i < e.y.length; i++) { if (e.y[i] < y0) y0 = e.y[i]; if (e.y[i] > y1) y1 = e.y[i]; }
+  if (this.o.ymin !== undefined) { y0 = Math.min(y0, this.o.ymin); }
+  if (this.o.ymax !== undefined) { y1 = Math.max(y1, this.o.ymax); }
+  if (this.o.xmax && this.o.xmax() > x1) x1 = this.o.xmax();
+  if (x1 - x0 < 1e-12) { x0 -= 1; x1 += 1; }
+  if (y1 - y0 < 1e-9) { const c = y0; y0 = c - Math.max(1, Math.abs(c) * 0.1); y1 = c + Math.max(1, Math.abs(c) * 0.1); }
+  const m = (y1 - y0) * 0.06; y0 -= m; y1 += m;
+  if (this.o.ortho && this.o.ortho() && this.cv.clientWidth) {   // repère orthonormé : même échelle en x et en y
+    const pw = this.cv.clientWidth - 70, ph = this.cv.clientHeight - 46;
+    if (pw > 0 && ph > 0) {
+      const k = Math.max((x1 - x0) / pw, (y1 - y0) / ph), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+      x0 = cx - k * pw / 2; x1 = cx + k * pw / 2; y0 = cy - k * ph / 2; y1 = cy + k * ph / 2;
+    }
+  }
+  return { x0, x1, y0, y1 };
+};
+Plot.prototype.cadre = function () {
+  const W = this.cv.clientWidth, H = this.cv.clientHeight;
+  return { W, H, l: 58, r: 12, t: 8, b: 38 };
+};
+Plot.prototype.draw = function (ctxExt, Wext, Hext) {
+  const cv = this.cv, dpr = window.devicePixelRatio || 1;
+  let W = cv.clientWidth, H = cv.clientHeight;
+  if (!W || !H) return;
+  let ctx = ctxExt;
+  if (!ctx) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  else { W = Wext; H = Hext; }
+  const F = { l: 58, r: 12, t: 8, b: 38 }, pw = W - F.l - F.r, ph = H - F.t - F.b;
+  const e = this.etendue(); this._e = e; this._F = F; this._W = W; this._H = H;
+  const X = (v) => F.l + (v - e.x0) / (e.x1 - e.x0) * pw, Y = (v) => F.t + (1 - (v - e.y0) / (e.y1 - e.y0)) * ph;
+  ctx.fillStyle = css('--plot-bg'); ctx.fillRect(0, 0, W, H);
+  ctx.font = '11px ' + css('--font-mono'); ctx.lineWidth = 1;
+  const sx = pasJoli(e.x1 - e.x0, Math.max(3, pw / 80)), sy = pasJoli(e.y1 - e.y0, Math.max(3, ph / 45));
+  const dec = (s) => Math.max(0, -Math.floor(Math.log10(s) + 1e-9));
+  ctx.strokeStyle = css('--plot-grid'); ctx.fillStyle = css('--plot-text');
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (let v = Math.ceil(e.x0 / sx) * sx; v <= e.x1 + sx * 1e-6; v += sx) { const px = Math.round(X(v)) + 0.5; ctx.beginPath(); ctx.moveTo(px, F.t); ctx.lineTo(px, F.t + ph); ctx.stroke(); ctx.fillText(fr(v, dec(sx)), px, F.t + ph + 4); }
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let v = Math.ceil(e.y0 / sy) * sy; v <= e.y1 + sy * 1e-6; v += sy) { const py = Math.round(Y(v)) + 0.5; ctx.beginPath(); ctx.moveTo(F.l, py); ctx.lineTo(F.l + pw, py); ctx.stroke(); ctx.fillText(fr(v, dec(sy)), F.l - 5, py); }
+  ctx.strokeStyle = css('--plot-axis'); ctx.strokeRect(F.l + 0.5, F.t + 0.5, pw, ph);
+  ctx.font = '500 12px ' + css('--font-body'); ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+  ctx.fillText(this.xl || '', F.l + pw / 2, H - 2);
+  ctx.save(); ctx.translate(12, F.t + ph / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText(this.yl || '', 0, 0); ctx.restore();
+  const x = this.x, y = this.y;
+  if (x.length) {
+    ctx.save(); ctx.beginPath(); ctx.rect(F.l, F.t, pw, ph); ctx.clip();
+    if (this.o.marques && this.o.marques.length) {   // butées : traits verticaux pointillés
+      ctx.strokeStyle = css('--s3'); ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+      for (const tm of this.o.marques) { const px = Math.round(X(tm)) + 0.5; ctx.beginPath(); ctx.moveTo(px, F.t); ctx.lineTo(px, F.t + ph); ctx.stroke(); }
+      ctx.setLineDash([]);
+    }
+    for (const e of this.ex || []) {
+      ctx.strokeStyle = css(e.color); ctx.lineWidth = 1.6; ctx.setLineDash(e.dash ? [6, 4] : []);
+      ctx.beginPath();
+      for (let i = 0; i < e.y.length && i < x.length; i++) { const px = X(x[i]), py = Y(e.y[i]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    ctx.strokeStyle = ctx.fillStyle = css(this.o.color || '--s1'); ctx.lineWidth = 1.8; ctx.lineJoin = 'round';
+    if (this.o.points && this.o.points()) {
+      for (let i = 0; i < x.length; i++) { ctx.fillRect(X(x[i]) - 1.5, Y(y[i]) - 1.5, 3, 3); }
+    } else {
+      ctx.beginPath();
+      // beaucoup de points (10 000 par seconde) : par paquets, on garde le mini et le maxi de chaque paquet,
+      // dans l'ordre, ce qui conserve l'allure (et le bruit) sans tracer des centaines de milliers de segments
+      const pas = Math.max(1, Math.floor(x.length / Math.max(1, pw * 2)));
+      if (pas < 3) {
+        for (let i = 0; i < x.length; i++) { const px = X(x[i]), py = Y(y[i]); i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); }
+      } else {
+        ctx.moveTo(X(x[0]), Y(y[0]));
+        for (let i0 = 0; i0 < x.length; i0 += pas) {
+          const i1 = Math.min(x.length, i0 + pas); let imin = i0, imax = i0;
+          for (let i = i0; i < i1; i++) { if (y[i] < y[imin]) imin = i; if (y[i] > y[imax]) imax = i; }
+          const a = Math.min(imin, imax), b = Math.max(imin, imax);
+          ctx.lineTo(X(x[a]), Y(y[a])); if (b !== a) ctx.lineTo(X(x[b]), Y(y[b]));
+        }
+        ctx.lineTo(X(x[x.length - 1]), Y(y[y.length - 1]));
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  } else {
+    ctx.fillStyle = css('--muted'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '13px ' + css('--font-body');
+    ctx.fillText('Pas encore de données', F.l + pw / 2, F.t + ph / 2);
+  }
+  if (this._sel) { ctx.fillStyle = 'rgba(44,127,191,.15)'; ctx.strokeStyle = css('--accent'); const s = this._sel; ctx.fillRect(s.a, F.t, s.b - s.a, ph); ctx.strokeRect(s.a, F.t, s.b - s.a, ph); }
+};
+Plot.prototype.souris = function () {
+  const cv = this.cv;
+  const pos = (ev) => { const r = cv.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+  const inv = (px, py) => { const e = this._e, F = this._F, pw = this._W - F.l - F.r, ph = this._H - F.t - F.b; return [e.x0 + (px - F.l) / pw * (e.x1 - e.x0), e.y0 + (1 - (py - F.t) / ph) * (e.y1 - e.y0)]; };
+  // souris (consigne du projet) : clic gauche + glisser = déplacer la courbe ;
+  // clic droit + glisser vers la droite = zoom +, vers la gauche = zoom − (autour du point cliqué) ; double-clic = vue complète
+  let glisse = null;
+  cv.addEventListener('contextmenu', (ev) => ev.preventDefault());
+  cv.addEventListener('pointerdown', (ev) => {
+    if (!this.x.length || !this._e || (ev.button !== 0 && ev.button !== 2)) return;
+    const [px, py] = pos(ev), e = this._e;
+    glisse = { mode: ev.button === 2 ? 'zoom' : 'pan', px, py, e: { ...e }, ancre: inv(px, py) };
+    cv.setPointerCapture(ev.pointerId); cv.style.cursor = glisse.mode === 'zoom' ? 'ew-resize' : 'grabbing';
+    this.tip.style.display = 'none'; ev.preventDefault();
+  });
+  cv.addEventListener('pointermove', (ev) => {
+    const [px, py] = pos(ev);
+    if (glisse) {
+      const g = glisse, e0 = g.e, F = this._F, pw = this._W - F.l - F.r, ph = this._H - F.t - F.b;
+      if (g.mode === 'pan') {
+        const dx = (px - g.px) / pw * (e0.x1 - e0.x0), dy = (py - g.py) / ph * (e0.y1 - e0.y0);
+        this.vue = { x0: e0.x0 - dx, x1: e0.x1 - dx, y0: e0.y0 + dy, y1: e0.y1 + dy };
+      } else {
+        const k = Math.exp(-(px - g.px) / 150), [ax, ay] = g.ancre;   // vers la droite : k < 1, on zoome
+        this.vue = { x0: ax + (e0.x0 - ax) * k, x1: ax + (e0.x1 - ax) * k, y0: ay + (e0.y0 - ay) * k, y1: ay + (e0.y1 - ay) * k };
+      }
+      this.draw(); return;
+    }
+    if (!this.x.length || !this._e) return;
+    const [vx, vy] = inv(px, py), e = this._e;
+    let best = -1, bd = Infinity;
+    const kx = (this._W - 70) / (e.x1 - e.x0), ky = (this._H - 46) / (e.y1 - e.y0);
+    for (let i = 0; i < this.x.length; i++) { const d = Math.hypot((this.x[i] - vx) * kx, (this.y[i] - vy) * ky); if (d < bd) { bd = d; best = i; } }
+    if (best < 0 || bd > 40) { this.tip.style.display = 'none'; return; }
+    this.tip.innerHTML = (this.xl || 'x') + ' : <b>' + fr(this.x[best], 3) + '</b><br>' + (this.o.nom || this.yl || 'y') + ' : <b>' + fr(this.y[best], 3) + '</b>' +
+      (this.ex || []).map((e) => '<br>' + e.nom + ' : <b>' + fr(e.y[best], 3) + '</b>').join('');
+    this.tip.style.display = 'block';
+    const W = this._W; this.tip.style.left = Math.min(px + 14, W - this.tip.offsetWidth - 4) + 'px'; this.tip.style.top = Math.max(4, py - 46) + 'px';
+  });
+  const fin = () => { if (!glisse) return; glisse = null; cv.style.cursor = ''; };
+  cv.addEventListener('pointerup', fin); cv.addEventListener('pointercancel', fin);
+  cv.addEventListener('pointerleave', () => { this.tip.style.display = 'none'; });
+  cv.addEventListener('dblclick', () => { this.vue = null; this.draw(); });
+};
+Plot.prototype.zoomX = function (a, b) {
+  let y0 = Infinity, y1 = -Infinity;
+  for (let i = 0; i < this.x.length; i++) if (this.x[i] >= a && this.x[i] <= b) { y0 = Math.min(y0, this.y[i]); y1 = Math.max(y1, this.y[i]); }
+  if (!isFinite(y0)) return;
+  if (y1 - y0 < 1e-9) { y0 -= 1; y1 += 1; }
+  const m = (y1 - y0) * 0.06; this.vue = { x0: a, x1: b, y0: y0 - m, y1: y1 + m };
+};
+Plot.prototype.png = function () {
+  const W = 1200, H = 750, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  this.draw(ctx, W, H);
+  ctx.fillStyle = css('--plot-text'); ctx.font = '600 15px ' + css('--font-display'); ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+  ctx.fillText(this.o.title || '', W - 18, 14);
+  this.draw();
+  c.toBlob((b) => { if (b) enregistrer(b, (this.o.title || 'courbe').replace(/[^\wÀ-ÿ-]+/g, '_') + '.png', 'image/png').then((r) => { if (r) toast('Image ' + r + ' enregistrée'); }); });
+};
+let plotModal = null;
+function ouvrirModal(src) {
+  $('modal').hidden = false;
+  if (!plotModal) plotModal = new Plot($('p-modal'), { modal: true });
+  plotModal.o.color = src.o.color; plotModal.o.points = src.o.points; plotModal.titre(src.o.title);
+  plotModal.host.querySelector('.plot-title i')?.remove();
+  plotModal.o.nom = src.o.nom; plotModal.o.marques = src.o.marques; plotModal.o.ortho = src.o.ortho;
+  plotModal.set(src.x, src.y, src.xl, src.yl, false, src.ex);
+  plotModal.vue = src.vue; plotModal.draw();
+}
+function fermerModal() { $('modal').hidden = true; }
+$('modal').addEventListener('click', (e) => { if (e.target.id === 'modal') fermerModal(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fermerModal(); });
+
+
+
+/* ================= État de l'application ================= */
+const S = { initOk: false, simulation: false, brut: null, res: null, src: '', enCours: false, nVise: 0, dt: 1 / R.frequence, i0: null, axe: 'H', derU: null };
+const VARS = [
+  { nom: 'Temps', lab: 'Temps (s)', k: 't', u: 's' },
+  { nom: 'Position horizontale X', lab: 'X (mm)', k: 'x', u: 'mm' },
+  { nom: 'Position verticale Y', lab: 'Y (mm)', k: 'y', u: 'mm' },
+  { nom: 'Vitesse moteur horizontal', lab: 'Vitesse moteur H (tr/min)', k: 'vh', u: 'tr/min' },
+  { nom: 'Vitesse moteur vertical', lab: 'Vitesse moteur V (tr/min)', k: 'vv', u: 'tr/min' },
+  { nom: 'Courant moteur horizontal', lab: 'Courant H (A)', k: 'ih', u: 'A' },
+  { nom: 'Courant moteur vertical', lab: 'Courant V (A)', k: 'iv', u: 'A' },
+  { nom: 'Tension moteur horizontal', lab: 'Tension H (V)', k: 'uh', u: 'V' },
+  { nom: 'Tension moteur vertical', lab: 'Tension V (V)', k: 'uv', u: 'V' },
+  { nom: 'Puissance moteur horizontal', lab: 'Puissance H (W)', k: 'ph', u: 'W' },
+  { nom: 'Puissance moteur vertical', lab: 'Puissance V (W)', k: 'pv', u: 'W' },
+  { nom: 'Butée horizontale', lab: 'Butée H', k: 'bh', u: '' },
+  { nom: 'Butée verticale', lab: 'Butée V', k: 'bv', u: '' },
+];
+let ix = 1, iy = 2;   // trajectoire XY par défaut
+const xmaxCycle = () => (S.enCours ? S.nVise * S.dt : 0);
+const P = {
+  pos: new Plot($('p-pos'), { title: 'Position', color: '--s1', xmax: xmaxCycle }),
+  vit: new Plot($('p-vit'), { title: 'Vitesse moteur', color: '--s1', xmax: xmaxCycle }),
+  cou: new Plot($('p-cou'), { title: 'Courant moteur', color: '--s1', xmax: xmaxCycle }),
+  ten: new Plot($('p-ten'), { title: 'Tension moteur', color: '--s1', xmax: xmaxCycle }),
+  perso: new Plot($('p-perso'), { title: 'Courbe personnalisée', color: '--s1', points: () => $('perso-pts').checked, ortho: () => $('perso-ortho').checked && VARS[ix].u && VARS[ix].u === VARS[iy].u }),
+};
+const GR = [
+  ['pos', 'x', 'y', 'Position (mm)', 'Position horizontale X', 'Position verticale Y'],
+  ['vit', 'vh', 'vv', 'Vitesse (tr/min)', 'Vitesse moteur horizontal', 'Vitesse moteur vertical'],
+  ['cou', 'ih', 'iv', 'Courant (A)', 'Courant moteur horizontal', 'Courant moteur vertical'],
+  ['ten', 'uh', 'uv', 'Tension (V)', 'Tension moteur horizontal', 'Tension moteur vertical'],
+];
+function afficher(res, garderVue) {
+  const t = res ? res.t : [];
+  const mH = res ? instantsButee(res.bh, t) : [], mV = res ? instantsButee(res.bv, t) : [];
+  for (const [p, kh, kv, yl, nh, nv] of GR) {
+    const pl = P[p];
+    if (S.axe === 'H') { pl.titre(nh); pl.o.color = '--s1'; pl.o.nom = null; pl.o.marques = mH; pl.set(t, res ? res[kh] : [], 'Temps (s)', yl, garderVue); }
+    else if (S.axe === 'V') { pl.titre(nv); pl.o.color = '--s2'; pl.o.nom = null; pl.o.marques = mV; pl.set(t, res ? res[kv] : [], 'Temps (s)', yl, garderVue); }
+    else { pl.titre(nh.split(' ')[0] + (p === 'vit' ? ' moteur' : p === 'pos' ? '' : ' moteur')); pl.o.color = '--s1'; pl.o.nom = 'horizontal'; pl.o.marques = mH.concat(mV); pl.set(t, res ? res[kh] : [], 'Temps (s)', yl, garderVue, res ? [{ nom: 'vertical', y: res[kv], color: '--s2' }] : []); }
+    pl.host.querySelector('.plot-title i').style.setProperty('--c', 'var(' + pl.o.color + ')');
+  }
+  afficherPerso(garderVue);
+  majValeurs(res);
+}
+function majValeurs(res) {
+  const n = res ? res.t.length : 0, d = (k, dec, u) => (n ? fr(res[k][n - 1], dec) + ' ' + u : '–');
+  $('v-x').textContent = d('x', 1, 'mm'); $('v-y').textContent = d('y', 1, 'mm');
+  $('v-vh').textContent = d('vh', 0, 'tr/min'); $('v-vv').textContent = d('vv', 0, 'tr/min');
+  $('v-ih').textContent = d('ih', 3, 'A'); $('v-iv').textContent = d('iv', 3, 'A');
+  $('v-uh').textContent = d('uh', 2, 'V'); $('v-uv').textContent = d('uv', 2, 'V');
+  $('v-bh').className = 'lamp ' + (n && res.bh[n - 1] ? 'on' : 'off'); $('v-bv').className = 'lamp ' + (n && res.bv[n - 1] ? 'on' : 'off');
+  $('val-t').textContent = n ? 't = ' + fr(res.t[n - 1], 2) + ' s' : 'dernier point';
+}
+function afficherPerso(garderVue) {
+  const r = S.res, vx = VARS[ix], vy = VARS[iy];
+  P.perso.titre(vy.nom + ' en fonction de : ' + vx.nom.charAt(0).toLowerCase() + vx.nom.slice(1));
+  P.perso.set(r && r[vx.k] ? r[vx.k] : [], r && r[vy.k] ? r[vy.k] : [], vx.lab, vy.lab, garderVue);
+}
+function segs(id, get, set) {
+  const h = $(id);
+  VARS.forEach((v, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.role = 'radio'; b.textContent = v.nom;
+    b.onclick = () => { set(i); majSegs(); afficherPerso(); };
+    h.appendChild(b);
+  });
+}
+function majSegs() {
+  $('seg-x').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-checked', String(i === ix)));
+  $('seg-y').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-checked', String(i === iy)));
+}
+segs('seg-x', () => ix, (i) => { ix = i; });
+segs('seg-y', () => iy, (i) => { iy = i; });
+majSegs();
+$('btn-xy').addEventListener('click', () => { ix = 1; iy = 2; majSegs(); afficherPerso(); });
+$('perso-pts').addEventListener('change', () => P.perso.draw());
+$('perso-ortho').addEventListener('change', () => { P.perso.vue = null; P.perso.draw(); });
+(function () {
+  const h = $('seg-axe');
+  [['H', 'Horizontal'], ['V', 'Vertical'], ['HV', 'Les deux']].forEach(([k, nom]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.role = 'radio'; b.textContent = nom; b.dataset.k = k;
+    b.onclick = () => { S.axe = k; localStorage.setItem(CLEF + 'axe', k); majAxe(); afficher(S.res, false); };
+    h.appendChild(b);
+  });
+})();
+function majAxe() { $('seg-axe').querySelectorAll('button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.k === S.axe))); }
+
+function statut(msg, cls) { const s = $('status'); s.textContent = msg; s.className = 'status' + (cls ? ' ' + cls : ''); }
+function lampe(id, etat) { const l = $(id); l.className = 'lamp' + (etat ? ' ' + etat : ''); }
+let toastT = null;
+function toast(m) { let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); } t.textContent = m; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 3600); }
+function majBoutons() {
+  $('btn-go').disabled = !S.initOk || S.enCours;
+  $('btn-init').disabled = S.enCours;
+  $('btn-stop').disabled = !S.enCours;
+  $('btn-save').disabled = !S.res || S.enCours;
+  $('btn-save-raw').disabled = !S.brut || S.enCours;
+  $('btn-zero-xy').disabled = !S.initOk || S.enCours || !S.derU;
+}
+
+/* ================= Enregistrement des fichiers =================
+   - page ouverte par le relais ou exportée en HTML autonome : boîte « Enregistrer sous » (Edge / Chrome)
+     ou téléchargement classique ;
+   - page affichée comme artefact dans claude.ai : capacité « downloads » de la page ;
+   - en dernier recours : copie dans le presse-papiers. */
+let inClaude = false, dlReady = Promise.resolve(null);
+try { inClaude = !!(window.claude && typeof window.claude.use === 'function'); } catch (e) { /* hors claude.ai */ }
+try { if (inClaude) dlReady = window.claude.use('downloads').then((d) => d, () => null); } catch (e) { /* hors claude.ai */ }
+function telecharger(blob, nom) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom; a.style.display = 'none'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+async function enregistrer(donnees, nom, mime) {
+  mime = mime || 'text/plain;charset=utf-8';
+  const blob = donnees instanceof Blob ? donnees : new Blob([donnees], { type: mime });
+  if (inClaude) {
+    const dl = await dlReady;
+    if (dl) {
+      try { await dl.save({ filename: nom, data: donnees }); return nom; }
+      catch (e) { if (e && e.code === 'declined') return null; if (e && e.code === 'rate_limited') { toast('Un enregistrement est déjà en cours, réessayer dans un instant.'); return null; } }
+    }
+  } else {
+    let enCadre = false; try { enCadre = window.top !== window.self; } catch (e) { enCadre = true; }
+    if (window.showSaveFilePicker && !enCadre) {
+      try {
+        const ext = nom.split('.').pop();
+        const h = await window.showSaveFilePicker({ suggestedName: nom, types: [{ description: ext === 'png' ? 'Image PNG' : 'Fichier texte', accept: { [ext === 'png' ? 'image/png' : 'text/plain']: ['.' + ext] } }] });
+        const w = await h.createWritable(); await w.write(blob); await w.close();
+        return h.name;
+      } catch (e) { if (e.name === 'AbortError') return null; }
+    }
+    try { telecharger(blob, nom); return nom; } catch (e) { /* on tente la suite */ }
+  }
+  if (typeof donnees === 'string') {
+    try { await navigator.clipboard.writeText(donnees); toast('Enregistrement de fichier indisponible ici : le contenu a été copié dans le presse-papiers.'); return null; } catch (e) { /* refusé */ }
+  }
+  toast('Enregistrement de fichier indisponible dans cette vue.');
+  return null;
+}
+
+/* ================= Relais Python ================= */
+const RELAIS_OK = location.protocol.startsWith('http') && !inClaude;
+async function api(chemin, corps) {
+  const r = await fetch(chemin, corps === undefined ? { cache: 'no-store' } : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.erreur || 'Erreur du relais');
+  return j;
+}
+function pill(cls, txt, title) { const p = $('pill-relais'); p.className = 'pill ' + cls; p.querySelector('span').textContent = txt; if (title) p.title = title; }
+async function sonderRelais() {
+  if (!RELAIS_OK) { pill('ko', 'Hors relais', 'Page ouverte sans le relais : seule la relecture de fichiers fonctionne. Lancer « 02-Lancer_BerceBBLab.bat ».'); return null; }
+  try {
+    const e = await api('/api/etat');
+    pill(e.ni ? 'ok' : 'sim', e.ni ? 'Relais prêt' : 'Relais (sans NI)', e.ni ? 'Cartes vues : ' + (e.cartes.map((c) => c[0] + ' (' + c[1] + ')').join(', ') || 'aucune') : 'nidaqmx indisponible : ' + e.ni_erreur);
+    if ((!e.ni || e.simulation_forcee) && !S.initOk) $('simu').checked = true;
+    return e;
+  } catch (err) { pill('ko', 'Relais absent', 'Le relais Python ne répond pas : relancer « 02-Lancer_BerceBBLab.bat » ou « BerceBBLab.exe » (il s\'arrête quand on ferme la page).'); return null; }
+}
+
+/* ---- Initialisation (onglet Accueil seulement) ---- */
+function statutInit(msg, cls) { const s = $('status-init'); s.textContent = msg; s.className = 'status' + (cls ? ' ' + cls : ''); statut(msg, cls); }
+function pillInit(cls, txt, title) { const p = $('pill-init'); p.className = 'pill ' + cls; p.querySelector('span').textContent = txt; if (title) p.title = title; }
+function lampesInit(etat) {
+  lampe('lamp-init', etat);
+  if (etat === 'busy') pillInit('busy', 'Initialisation…', 'Connexion à la carte en cours');
+  else if (etat === 'on') pillInit(S.simulation ? 'sim' : 'ok', S.simulation ? 'Initialisée (simulation)' : 'Carte initialisée', 'Carte ' + ($('carte').value.trim() || 'Dev1') + (S.simulation ? ' simulée' : ''));
+  else pillInit('ko', 'Non initialisée', 'Initialiser la carte dans l\'onglet Accueil');
+}
+$('btn-init').addEventListener('click', () => initialiser());
+async function initialiser() {
+  if (!RELAIS_OK) { statutInit('Page ouverte sans le relais : lancer « 02-Lancer_BerceBBLab.bat »', 'err'); return; }
+  if (S.enCours) return;
+  if (!verifierCablage()) { statutInit('Câblage incohérent (onglet Réglages) : une voie est utilisée deux fois', 'err'); return; }
+  S.initOk = false; majBoutons(); lampesInit('busy'); $('btn-init').disabled = true;
+  statutInit('Initialisation de la carte d\'acquisition. Patientez.');
+  try {
+    localStorage.setItem(CLEF + 'carte', $('carte').value.trim());
+    const r = await api('/api/init', { carte: $('carte').value.trim() || 'Dev1', simulation: $('simu').checked, frequence: R.frequence,
+      voies: VOIES.map((k) => R[k]), lignes: [R.l_bh, R.l_bv], gamme: R.gamme, rse: R.rse });
+    S.simulation = r.simulation; S.dt = 1 / R.frequence;
+    statutInit('Carte détectée. Vérification des capteurs en cours.');
+    const nb = Math.max(20, Math.round(0.5 / S.dt));
+    const d = await api('/api/lire', { n: nb });
+    const cut = (c) => c.slice(Math.min(10, c.length >> 2));
+    const m = d.tensions.map((c) => DSP.mean(cut(c)));
+    const mn = d.tensions.map((c) => Math.min(...cut(c))), mx = d.tensions.map((c) => Math.max(...cut(c)));
+    S.derU = m;
+    S.i0 = [m[2], m[3]];
+    const x = (m[0] - R.x_u0) * R.x_k, y = (m[1] - R.y_u0) * R.y_k, uh = m[4] * R.uh_k, uv = m[5] * R.uv_k;
+    $('i-carte').textContent = (r.produit || '') + ' · ' + fr(R.frequence, 0) + ' Hz par voie';
+    $('i-x').textContent = fr(x, 1) + ' mm (' + fr(m[0], 3) + ' V)';
+    $('i-y').textContent = fr(y, 1) + ' mm (' + fr(m[1], 3) + ' V)';
+    $('i-i').textContent = 'zéros ' + fr(m[2], 3) + ' V (H) et ' + fr(m[3], 3) + ' V (V)' + (R.zero_i ? '' : ' : non utilisés (zéro fixe)');
+    $('i-u').textContent = fr(uh, 2) + ' V (H) · ' + fr(uv, 2) + ' V (V)';
+    $('i-cod').textContent = fr(m[6], 2) + ' V (H) · ' + fr(m[7], 2) + ' V (V)';
+    const lg = d.logiques || [];
+    $('i-but').textContent = ['H', 'V'].map((a, k) => a + ' ' + (lg[k] === null || lg[k] === undefined ? 'non câblée' : String(lg[k]))).join(' · ');
+    $('init-kv').hidden = false;
+    S.initOk = true; lampesInit('on');
+    const alertes = [];
+    if (Math.abs(uh) > 0.5 || Math.abs(uv) > 0.5) alertes.push('un moteur semble alimenté : le zéro des courants doit être pris berceau à l\'arrêt (relancer l\'initialisation)');
+    if (mx[6] - mn[6] > 1 || mx[7] - mn[7] > 1) alertes.push('un codeur change d\'état alors que le berceau devrait être à l\'arrêt');
+    if (m.every((v) => Math.abs(v) < 0.05)) alertes.push('toutes les voies sont à 0 V : DB15 branché et masse reliée ?');
+    if (Math.abs(m[2] - 2.5) > 0.4 || Math.abs(m[3] - 2.5) > 0.4) alertes.push('un capteur de courant est loin de 2,5 V au repos (câblage ?)');
+    if (alertes.length) statutInit('Initialisation terminée, mais ' + alertes.join(' ; '), 'warn');
+    else statutInit('Initialisation terminée' + (S.simulation ? ' (simulation)' : ''), 'ok');
+  } catch (e) {
+    lampesInit(''); pillInit('ko', 'Erreur d\'initialisation', e.message); statutInit('Erreur init : ' + e.message, 'err');
+  }
+  sonderRelais(); majBoutons();
+}
+$('btn-zero-xy').addEventListener('click', () => {
+  if (!S.derU) return;
+  R.x_u0 = +S.derU[0].toFixed(4); R.y_u0 = +S.derU[1].toFixed(4); sauverR(); construireReglages(); recalculer();
+  $('i-x').textContent = '0,0 mm (' + fr(S.derU[0], 3) + ' V)'; $('i-y').textContent = '0,0 mm (' + fr(S.derU[1], 3) + ' V)';
+  toast('Zéro de X et Y pris à la position actuelle');
+});
+
+/* ---- Départ mesure ---- */
+let poll = null, recu = 0, echecs = 0;
+$('btn-go').addEventListener('click', async () => {
+  if (!S.initOk) { statut('Veuillez d\'abord initialiser la carte (onglet Accueil)', 'err'); return; }
+  if (S.enCours) { statut('Acquisition déjà en cours'); return; }
+  const T = parseFloat($('duree').value);
+  const nb = Math.round((isFinite(T) ? Math.min(120, Math.max(0, T)) : 0) / S.dt);
+  if (nb < 30) { statut('Durée trop courte', 'err'); return; }
+  S.brut = { u: [[], [], [], [], [], [], [], []], d: [[], []], dt: S.dt, i0: S.i0 ? S.i0.slice() : null };
+  S.res = null; S.nVise = nb; recu = 0; echecs = 0;
+  S.src = 'Acquisition du ' + new Date().toLocaleString('fr-FR') + (S.simulation ? ' (simulation)' : '');
+  try { await api('/api/depart', { n: nb }); } catch (e) { statut(e.message, 'err'); return; }
+  S.enCours = true; majBoutons(); lampe('lamp-cy', 'on');
+  statut('Mesure en cours : lancer le mouvement au pupitre');
+  afficher(null);
+  poll = setTimeout(sonder, 150);
+});
+async function sonder() {
+  let j;
+  try { j = await api('/api/donnees?depuis=' + recu); echecs = 0; }
+  catch (e) { if (++echecs >= 5) { finCycle('erreur', 'Relais injoignable : ' + e.message); return; } poll = setTimeout(sonder, 300); return; }
+  j.donnees.slice(0, 8).forEach((c, i) => { for (const v of c) S.brut.u[i].push(v); });
+  j.donnees.slice(8, 10).forEach((c, i) => { for (const v of c) S.brut.d[i].push(v); });
+  recu = S.brut.u[0].length;
+  $('prog').style.width = (100 * recu / S.nVise).toFixed(1) + '%';
+  if (recu > 1) afficher(calculer(S.brut, false), true);     // tracé en direct, non filtré
+  if (j.etat === 'en_cours') { poll = setTimeout(sonder, 200); return; }
+  finCycle(j.etat, j.message);
+}
+function finCycle(etat, message) {
+  clearTimeout(poll); S.enCours = false; lampe('lamp-cy', '');
+  const n = S.brut.u[0].length;
+  S.brut.u.forEach((c) => { c.length = n; }); S.brut.d.forEach((c) => { c.length = n; });
+  if (etat === 'erreur') statut(message || 'Erreur acquisition', 'err');
+  if (n < 30) {
+    if (etat !== 'erreur') statut('Acquisition interrompue : pas assez de points', 'err');
+    S.brut = null; S.res = null; majBoutons(); majExport(); return;
+  }
+  S.res = calculer(S.brut, true);
+  afficher(S.res);
+  const al = S.res.alertes.slice();
+  if (etat === 'termine') statut('Fin de la mesure' + (al.length ? ' · ' + al.join(' ; ') : ''), al.length ? 'warn' : 'ok');
+  else if (etat === 'arrete') statut((message && message !== 'Arrêt demandé' ? message : 'Mesure arrêtée') + ' (' + n + ' points traités)', 'warn');
+  $('src-info').textContent = S.src;
+  majBoutons(); majExport();
+}
+$('btn-stop').addEventListener('click', async () => {
+  try { await api('/api/arret', { motif: 'Arrêt demandé' }); } catch (e) { statut('Arrêt : ' + e.message, 'err'); }
+});
+/* Fermeture de l'onglet ou du navigateur = Quitter (carte libérée).
+   Le relais attend 5 s : un simple rechargement de la page annule l'arrêt. */
+let quitte = false;
+const PAGE_ID = Math.random().toString(36).slice(2) + Date.now().toString(36);
+window.addEventListener('pagehide', () => {
+  if (!RELAIS_OK || quitte) return;
+  const corps = JSON.stringify({ motif: 'Page fermée', id: PAGE_ID });
+  let ok = false;
+  try { ok = navigator.sendBeacon('/api/au_revoir', new Blob([corps], { type: 'application/json' })); } catch (e) {}
+  if (!ok) fetch('/api/au_revoir', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: corps }).catch(() => {});
+});
+if (RELAIS_OK) {
+  try {
+    const code = 'function p(){fetch(' + JSON.stringify(location.origin + '/api/ping?id=' + PAGE_ID) + ',{cache:"no-store"}).catch(function(){});} p(); setInterval(p,2000);';
+    new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+  } catch (e) {}
+}
+
+/* ================= Recalcul quand un réglage change ================= */
+function recalculer() {
+  if (!S.brut || S.enCours || S.brut.u[0].length < 30) return;
+  S.res = calculer(S.brut, true); afficher(S.res, true); majExport();
+}
+
+/* ================= Export / relecture ================= */
+const COLS = [['t', 'Temps (s)', 4], ['x', 'X (mm)', 3], ['y', 'Y (mm)', 3], ['vh', 'Vitesse moteur H (tr/min)', 1], ['vv', 'Vitesse moteur V (tr/min)', 1],
+  ['ih', 'Courant H (A)', 4], ['iv', 'Courant V (A)', 4], ['uh', 'Tension H (V)', 3], ['uv', 'Tension V (V)', 3], ['bh', 'Butee H', 0], ['bv', 'Butee V', 0]];
+function texteDonnees(res, virgule) {
+  const sep = virgule ? ';' : '\t', num = (v, d) => { const s = (Math.abs(v) < 0.5 * Math.pow(10, -d) ? 0 : v).toFixed(d); return virgule ? s.replace('.', ',') : s; };
+  let s = COLS.map((c) => c[1]).join(sep) + '\r\n';
+  for (let i = 0; i < res.t.length; i++) s += COLS.map(([k, , d]) => num(res[k][i], d)).join(sep) + '\r\n';
+  return s;
+}
+function texteBrut() {
+  const b = S.brut;
+  let s = '% BerceBBLab - grandeurs brutes - ' + (S.src || '') + '\r\n';
+  s += '% Pas (s) : ' + b.dt + '\r\n';
+  if (b.i0) s += '% Zeros courants (V) : ' + b.i0[0].toFixed(5) + ' ' + b.i0[1].toFixed(5) + '\r\n';
+  s += '% Voies : ' + VOIES.map((k) => R[k]).join(' ') + ' | ' + (R.l_bh || '-') + ' ' + (R.l_bv || '-') + '\r\n';
+  s += 'Temps (s)\tU X (V)\tU Y (V)\tU courant H (V)\tU courant V (V)\tU tension H (V)\tU tension V (V)\tU codeur H (V)\tU codeur V (V)\tButee H\tButee V\r\n';
+  const bh = tenir(b.d[0]), bv = tenir(b.d[1]);
+  for (let i = 0; i < b.u[0].length; i++) {
+    s += (i * b.dt).toFixed(6) + '\t' + b.u.map((c) => c[i].toFixed(5)).join('\t') + '\t' + bh[i] + '\t' + bv[i] + '\r\n';
+  }
+  return s;
+}
+function nomFichier(suffixe) {
+  let base = ($('nomfic').value.trim() || 'MesureBerceBB').replace(/\.txt$/i, '');
+  if ($('date-nom').checked) {
+    const d = new Date(), z = (v) => String(v).padStart(2, '0');
+    base += '_' + z(d.getFullYear() % 100) + z(d.getMonth() + 1) + z(d.getDate()) + '_' + z(d.getHours()) + '-' + z(d.getMinutes()) + '-' + z(d.getSeconds());
+  }
+  return base + (suffixe || '') + '.txt';
+}
+$('btn-save').addEventListener('click', async () => {
+  if (!S.res) { statut('Aucune donnée à sauvegarder'); return; }
+  const r = await enregistrer(texteDonnees(S.res, $('virgule').checked), nomFichier(''));
+  if (r === null) { statut('Sauvegarde annulée'); return; }
+  statut('Sauvegarde terminée', 'ok'); toast('Fichier ' + r + ' enregistré');
+});
+$('btn-save-raw').addEventListener('click', async () => {
+  if (!S.brut) return;
+  const r = await enregistrer(texteBrut(), nomFichier('_brut'));
+  if (r) toast('Fichier ' + r + ' enregistré');
+});
+$('virgule').addEventListener('change', () => { localStorage.setItem(CLEF + 'virgule', $('virgule').checked ? '1' : ''); majExport(); });
+function majExport() {
+  majBoutons();
+  if (!S.res) { $('preview').textContent = 'Aucune donnée : lancer une acquisition ou rejouer un fichier.'; $('prev-info').textContent = ''; $('stats-box').hidden = true; return; }
+  const n = S.res.t.length, extrait = { t: S.res.t.slice(0, 40) };
+  for (const [k] of COLS) extrait[k] = S.res[k].slice(0, 40);
+  const txt = texteDonnees(extrait, $('virgule').checked).split('\r\n');
+  $('preview').textContent = txt.slice(0, 41).join('\n') + (n > 40 ? '\n…  (' + n + ' lignes de données au total)' : '');
+  $('prev-info').textContent = S.src;
+  const st = $('stats'); st.innerHTML = '';
+  for (const v of VARS.slice(1, 11)) {
+    const a = S.res[v.k]; if (!a) continue;
+    let mn = Infinity, mx = -Infinity; for (const x of a) { mn = Math.min(mn, x); mx = Math.max(mx, x); }
+    st.insertAdjacentHTML('beforeend', '<dt>' + v.lab + '</dt><dd>moy ' + fr(DSP.mean(a), 2) + ' · [' + fr(mn, 2) + ' ; ' + fr(mx, 2) + ']</dd>');
+  }
+  const cH = instantsButee(S.res.bh, S.res.t), cV = instantsButee(S.res.bv, S.res.t);
+  const per = (c) => (c.length >= 2 ? fr((c[c.length - 1] - c[0]) / (c.length - 1), 2) + ' s entre butées' : c.length + ' butée' + (c.length > 1 ? 's' : ''));
+  st.insertAdjacentHTML('beforeend', '<dt>Butées</dt><dd>H : ' + per(cH) + ' · V : ' + per(cV) + '</dd>');
+  st.insertAdjacentHTML('afterbegin', '<dt>Points</dt><dd>' + n + ' (' + fr(S.res.t[n - 1] || 0, 2) + ' s)</dd>');
+  $('stats-box').hidden = false;
+}
+function lireFichier(texte, nom) {
+  const lignes = texte.split(/\r?\n/);
+  let dt = null, brut = false, i0 = null, virg = false; const cols = [];
+  for (const l of lignes) {
+    const s = l.trim(); if (!s) continue;
+    if (s[0] === '%') {
+      let m = s.match(/Pas \(s\)\s*:\s*(\S+)/); if (m) dt = parseFloat(m[1]);
+      m = s.match(/Zeros courants \(V\)\s*:\s*(\S+)\s+(\S+)/); if (m) i0 = [parseFloat(m[1]), parseFloat(m[2])];
+      if (/grandeurs brutes/i.test(s)) brut = true;
+      continue;
+    }
+    if (/[a-zA-Z]/.test(s.replace(/e[-+]?\d/gi, '').replace(/nan/gi, ''))) { if (/U X|codeur/i.test(s)) brut = true; if (s.includes(';')) virg = true; continue; }
+    const v = (virg || s.includes(';') ? s.replace(/,/g, '.') : s).split(/[\s;]+/).map(Number);
+    if (v.length < 11 || v.slice(0, 11).some((x) => !isFinite(x))) continue;
+    if (!cols.length) for (let k = 0; k < 11; k++) cols.push([]);
+    for (let k = 0; k < 11; k++) cols[k].push(v[k]);
+  }
+  if (!cols.length || cols[0].length < 2) throw new Error('aucune ligne de 11 nombres reconnue');
+  S.src = 'Fichier ' + nom;
+  if (brut) {
+    const pas = dt || (cols[0][cols[0].length - 1] - cols[0][0]) / (cols[0].length - 1);
+    S.brut = { u: cols.slice(1, 9), d: [cols[9], cols[10]], dt: pas, i0 };
+    S.res = calculer(S.brut, true);
+    S.src += ' (grandeurs brutes, recalculées avec les réglages actuels)';
+  } else {
+    S.brut = null;
+    S.res = { alertes: [] };
+    COLS.forEach(([k], i) => { S.res[k] = cols[i]; });
+    S.res.ph = S.res.uh.map((u, i) => u * S.res.ih[i]); S.res.pv = S.res.uv.map((u, i) => u * S.res.iv[i]);
+    S.src += ' (données déjà traitées)';
+  }
+  afficher(S.res); majExport();
+  $('src-info').textContent = S.src;
+  statut('Fichier rejoué : ' + nom + ' (' + cols[0].length + ' points)', 'ok');
+}
+function ouvrir(f) {
+  if (!f) return;
+  if (S.enCours) { toast('Acquisition en cours : attendre la fin'); return; }
+  const r = new FileReader();
+  r.onload = () => { try { lireFichier(String(r.result), f.name); } catch (e) { statut('Fichier illisible : ' + e.message, 'err'); toast('Fichier illisible : ' + e.message); } };
+  r.readAsText(f);
+}
+$('btn-open').addEventListener('click', () => $('file-in').click());
+$('file-in').addEventListener('change', (e) => { ouvrir(e.target.files[0]); e.target.value = ''; });
+document.addEventListener('dragover', (e) => e.preventDefault());
+document.addEventListener('drop', (e) => { e.preventDefault(); ouvrir(e.dataTransfer.files[0]); });
+
+/* ================= Onglets, thème, quitter ================= */
+document.querySelectorAll('#nav button').forEach((b) => b.addEventListener('click', () => {
+  document.querySelectorAll('#nav button').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+  document.querySelectorAll('.tabsec').forEach((s) => { s.hidden = s.id !== 'sec-' + b.dataset.tab; });
+  requestAnimationFrame(() => PLOTS.forEach((p) => p.draw()));
+}));
+function theme(m) { document.documentElement.dataset.mode = m; try { localStorage.setItem(CLEF + 'theme', m); } catch (e) {} PLOTS.forEach((p) => p.draw()); }
+$('btn-theme').addEventListener('click', () => theme(document.documentElement.dataset.mode === 'dark' ? 'light' : 'dark'));
+let armeQuit = null;
+$('btn-quit').addEventListener('click', async () => {
+  const b = $('btn-quit');
+  if (!RELAIS_OK) { toast('Pas de relais à arrêter : fermer simplement l\'onglet.'); return; }
+  if (!armeQuit) { b.classList.add('armed'); $('quit-t').textContent = 'Confirmer ?'; armeQuit = setTimeout(() => { b.classList.remove('armed'); $('quit-t').textContent = 'Quitter'; armeQuit = null; }, 3000); return; }
+  clearTimeout(armeQuit);
+  quitte = true;
+  try { await api('/api/quitter', {}); } catch (e) {}
+  document.body.innerHTML = '<div style="padding:40px;font:16px var(--font-body)"><h2 style="font-family:var(--font-display);color:var(--accent)">Relais arrêté</h2><p>Carte libérée. Vous pouvez fermer cet onglet.</p></div>';
+});
+
+/* ================= Démarrage ================= */
+theme(localStorage.getItem(CLEF + 'theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+$('carte').value = localStorage.getItem(CLEF + 'carte') || 'Dev1';
+$('virgule').checked = !!localStorage.getItem(CLEF + 'virgule');
+S.axe = ['H', 'V', 'HV'].includes(localStorage.getItem(CLEF + 'axe')) ? localStorage.getItem(CLEF + 'axe') : 'HV';
+majAxe(); construireReglages(); afficher(null); majBoutons();
+if (!RELAIS_OK) statut('Page ouverte sans le relais : relecture de fichiers .txt uniquement.', 'warn');
+sonderRelais();
+setInterval(() => { if (!S.enCours && RELAIS_OK) sonderRelais(); }, 5000);
+window.BerceBBLab = { S, R, calculer, lireFichier, texteBrut, texteDonnees, vitesseCodeur };   // pour les tests
+})();
+</script>
+</body>
+</html>
