@@ -809,15 +809,15 @@ function symbol(j, ca, cb, opt = {}) {
   let g = '';
   const t = j.t, p = j.perp;
   switch (t) {
-    case 'pivot':      // rectangle traversé par l'axe, avec deux arrêts ; vu de bout : cercle et croix
-      g = p ? C(0, 0, 8, ca) + L(-3.2, 0, 3.2, 0, cb, 1.8) + L(0, -3.2, 0, 3.2, cb, 1.8)
+    case 'pivot':      // rectangle traversé par l'axe, avec deux arrêts ; vu de bout : cercle seul
+      g = p ? C(0, 0, 8, ca)
             : Rc(-10, -7, 20, 14, ca) + L(-24, 0, 24, 0, cb) + L(-13.5, -5.5, -13.5, 5.5, cb) + L(13.5, -5.5, 13.5, 5.5, cb); break;
     case 'pivglis':    // rectangle traversé par l'axe ; vu de bout : cercle et point
       g = p ? C(0, 0, 8, ca) + C(0, 0, 1.9, cb, cb)
             : Rc(-10, -7, 20, 14, ca) + L(-24, 0, 24, 0, cb); break;
-    case 'glissiere':  // rectangle traversé par la tige ; vu de bout : carré barré d'une croix
+    case 'glissiere':  // tige cachée par le rectangle ; vu de bout : carré barré d'une croix
       g = p ? Rc(-8, -8, 16, 16, ca) + L(-8, -8, 8, 8, cb) + L(-8, 8, 8, -8, cb)
-            : Rc(-10, -7, 20, 14, ca) + L(-24, 0, 24, 0, cb); break;
+            : L(-24, 0, 24, 0, cb) + Rc(-10, -7, 20, 14, ca); break; // la tige passe derrière le rectangle
     case 'helico':     // rectangle avec filet sinusoïdal ; vu de bout : cercle et arc
       g = p ? C(0, 0, 8.5, ca) + Pt('M3.2 -3.6A4.8 4.8 0 1 0 3.9 2.8', cb, 'none', 2.6)
             : Rc(-11, -7, 22, 14, ca) + L(-24, 0, -11, 0, cb) + L(11, 0, 24, 0, cb) + Pt('M-9 0Q-6.75 -9 -4.5 0T0 0T4.5 0T9 0', cb); break;
