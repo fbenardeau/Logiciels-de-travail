@@ -454,6 +454,7 @@ table.lt thead th { white-space: nowrap; }
             <li>Choisissez la <b>liaison motrice</b> (pivot d'axe z, glissière…) et la plage de l'entrée : angle en degrés ou course en mm, comptés depuis la position dessinée.</li>
             <li>Les positions sont calculées à partir des liaisons dans le plan (Levenberg-Marquardt, de proche en proche). Si le mécanisme se bloque (point mort, position limite), la plage est réduite et un message l'indique.</li>
             <li><b>+ Point</b> puis un clic sur une barre ajoute un point tracé : sa trajectoire s'affiche, et ses coordonnées peuvent être tracées en fonction de l'entrée.</li>
+            <li><b>Vues</b> (Face, Dessus, Gauche, 3D, en haut du schéma) : chaque liaison, sommet de barre et bâti a une profondeur z (vers l'observateur). En vue de dessus ou de gauche, glissez un élément pour régler sa position et sa profondeur ; en 3D, glissez pour tourner. Les symboles prennent la forme vue de face ou de bout selon l'axe. La profondeur sert aussi au calcul des fermetures (bras de levier selon z). Exports PNG et TikZ de la vue affichée.</li>
             <li><b>Construction</b> (outil) : traits fins en trait mixte, liés au solide actif (ils le suivent en simulation). Les cases « Construction » de Schéma et de Simulation les affichent ou les masquent ; une barre peut aussi devenir trait de construction dans ses propriétés.</li>
             <li><b>Vérin</b> (encadré Transmissions) : cliquez le point d'attache du corps, puis celui de la tige. Le corps et la tige sont créés avec deux pivots et un pivot glissant, qui peut piloter la simulation.</li>
             <li><b>Came à profil quelconque</b> : cliquez le pivot de la came, puis le point du suiveur qui la touche. Réglez le suiveur (plat, à galet, à pointe), la loi de levée (harmonique, cycloïdale, polynomiale, vitesse constante), la levée et les angles de montée, d'arrêt et de descente. La simulation trace la levée réelle.</li>
@@ -462,8 +463,8 @@ table.lt thead th { white-space: nowrap; }
             <li>Pour un contact (sphère-plan, cylindre-plan), le côté <b>a</b> porte le plan et le côté <b>b</b> la surface courbe : renseignez son <b>rayon</b> (came circulaire, galet ; 0 pour une pointe).</li>
           </ul>
         </div></div>
-        <div class="card"><div class="card-top"><h2>À venir</h2></div><div class="card-b">
-          <p>Vues de dessus, de gauche et 3D.</p>
+        <div class="card"><div class="card-top"><h2>Suite possible</h2></div><div class="card-b">
+          <p>Toutes les étapes prévues sont faites. Idées : vues 3D animées en simulation, symboles 3D en perspective.</p>
         </div></div>
       </div>
      </div>
@@ -489,6 +490,7 @@ table.lt thead th { white-space: nowrap; }
       <div class="canvas-card" id="cv-card">
         <div class="cv-bar">
           <button type="button" class="btn ghost" id="cv-fit" title="Cadrer tout le schéma">Ajuster</button>
+          <span class="seg" role="radiogroup" id="cv-view" aria-label="Vue" style="background:#fff"><button type="button" role="radio" data-v="face" aria-checked="true">Face</button><button type="button" role="radio" data-v="dessus" aria-checked="false">Dessus</button><button type="button" role="radio" data-v="gauche" aria-checked="false">Gauche</button><button type="button" role="radio" data-v="3d" aria-checked="false">3D</button></span>
           <button type="button" class="btn ghost" id="cv-undo" title="Annuler (Ctrl+Z)">Annuler</button>
           <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="cv-grid" checked> Grille</label>
           <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="cv-names" checked> Noms</label>
@@ -606,6 +608,8 @@ const TYPES = { // noms du cours (liaisons normalisées)
   roue:         { nom: 'Roue-sol', ddl: 3, dir: 'Normale', ex: 'roue roulant sans glisser sur le sol, galet sur rail', trans: 1 },
   came:         { nom: 'Came', ddl: 4, dir: 'Normale', ex: 'came à profil quelconque et suiveur (plat, galet, pointe)', trans: 1 }
 };
+const bz = (b, k) => b.zs ? (+b.zs[k] || 0) : 0; // profondeur z du sommet k d'une barre
+function zSplice(b, k, del, ins) { if (!b.zs) return; if (ins == null) b.zs.splice(k, del); else b.zs.splice(k, del, ins); }
 const isTrans = j => !!(TYPES[j.t] && TYPES[j.t].trans);
 const DESIGN = { // désignation complète (cours)
   pivot: 'Liaison pivot d\'axe (A, x)', glissiere: 'Liaison glissière de direction x', helico: 'Liaison hélicoïdale d\'axe (A, x), p : pas de l\'hélice',
@@ -751,7 +755,7 @@ function camGeom(j, S0 = S, P = null) {
   const pts = []; for (let k = 0; k < CAM_N; k++) { const ph = 2 * Math.PI * k / CAM_N, r = rho(ph); pts.push(WP(pa, [O0[0] + r * Math.cos(ph), O0[1] + r * Math.sin(ph)])); }
   const u0 = [Math.cos(ph0), Math.sin(ph0)];
   return { A, ca, O0, F0, D, ph0, u0, sv, rg, R0, rho, pts, Ow: WP(pa, O0), Fw: WP(pb, F0), uw: RP(pb, u0), b4, psi0,
-    C: sv === 'galet' ? [O0[0] + R0 * u0[0], O0[1] + R0 * u0[1]] : F0, ang: ph0 / D2R + 90 };
+    C: sv === 'galet' ? [O0[0] + R0 * u0[0], O0[1] + R0 * u0[1]] : F0, ang: ph0 / D2R }; // d = normale au contact (vers le suiveur)
 }
 function camLawSVG(j) { // levée s(θ) sur un tour
   const W = 300, H = 90, h = Math.max(1e-6, +j.h || 0), n = 180;
@@ -810,14 +814,14 @@ function analyse(S) {
     const ed = [{ e: i, s: 1 }], nodes = [j.a, j.b];
     pb.forEach(t => { ed.push({ e: t.e, s: J[t.e].a === t.from ? 1 : -1 }); nodes.push(t.to); });
     pa.slice().reverse().forEach(t => { ed.push({ e: t.e, s: J[t.e].a === t.to ? 1 : -1 }); nodes.push(t.from); });
-    cycles.push({ ed, nodes, P: [J[ed[0].e].x, J[ed[0].e].y, 0], pt: J[ed[0].e].nom });
+    cycles.push({ ed, nodes, P: [J[ed[0].e].x, J[ed[0].e].y, +J[ed[0].e].z || 0], pt: J[ed[0].e].nom });
   });
   // équations de fermeture : 6 lignes par cycle, écrites au point de la 1re liaison du cycle
   const rows = [], rowInfo = [];
   cycles.forEach((c, ci) => {
     const R = Array.from({ length: 6 }, () => new Array(Ic).fill(0));
     c.ed.forEach(({ e, s }) => {
-      const j = J[e], P = [j.x, j.y, 0], OP = [c.P[0] - P[0], c.P[1] - P[1], 0];
+      const j = J[e], P = [j.x, j.y, +j.z || 0], OP = [c.P[0] - P[0], c.P[1] - P[1], c.P[2] - P[2]];
       D[e].forEach((q, k) => {
         const vO = add(q.v, cross(q.w, OP)), t = [...q.w, ...vO];
         for (let r = 0; r < 6; r++) R[r][col0[e] + k] += s * t[r];
@@ -867,7 +871,7 @@ function blank() {
   return { titre: '', solides: [{ nom: 'Bâti', c: '#231F20' }, { nom: 'Solide 1', c: PALETTE[0] }], liaisons: [], barres: [], batis: [], points: [], cotes: [], sim: {}, act: 1 };
 }
 let S = blank();
-const E = { tool: 'sel', lt: 'pivot', sel: null, grid: true, names: true, mode: '3d', poly: null };
+const E = { tool: 'sel', lt: 'pivot', sel: null, grid: true, names: true, mode: '3d', poly: null, view: 'face', yaw: -30, pitch: 25, vk: 1, vpan: [0, 0] };
 const V = { k: 3, cx: 0, cy: 0, W: 800, H: 600 };
 let hist = [];
 function snap() { hist.push(JSON.stringify(S)); if (hist.length > 80) hist.shift(); }
@@ -879,13 +883,13 @@ function normalize(st) {
     if (x.rep && typeof x.rep === 'object') o.rep = { on: x.rep.on !== false, x: +x.rep.x || 0, y: +x.rep.y || 0, ang: +x.rep.ang || 0, o: String(x.rep.o || ''), lx: +x.rep.lx || 42, ly: +x.rep.ly || 42 };
     return o;
   });
-  s.liaisons = (s.liaisons || []).map((j, i) => ({ t: TYPES[j.t] ? j.t : 'pivot', a: +j.a || 0, b: +j.b || 0, x: +j.x || 0, y: +j.y || 0, perp: !!j.perp, ang: +j.ang || 0, pas: j.pas == null ? 5 : +j.pas, sens: j.sens === 'g' ? 'g' : 'd', ligne: j.ligne === 'plan' ? 'plan' : 'perp', r: +j.r || 0, nom: String(j.nom || 'L' + (i + 1)), ...(Array.isArray(j.lo) ? { lo: [+j.lo[0] || 0, +j.lo[1] || 0] } : {}), ...(j.ea != null ? { ea: +j.ea || 0 } : {}), ...(j.aa != null ? { aa: +j.aa || 0 } : {}), ...(j.vr ? { vr: true } : {}), ...(TYPES[j.t] && TYPES[j.t].trans ? { pa: String(j.pa || ''), pb: String(j.pb || ''), ra: +j.ra || 0, rb: +j.rb || 0, int: !!j.int } : {}), ...(j.t === 'roue' ? { fp: Array.isArray(j.fp) ? [+j.fp[0] || 0, +j.fp[1] || 0] : [0, 0], lin: !!j.lin, ...(j.lg ? { lg: +j.lg } : {}), ...(j.lgl != null ? { lgl: +j.lgl } : {}), ...(j.lgr != null ? { lgr: +j.lgr } : {}) } : {}), ...(j.t === 'came' ? { fp: Array.isArray(j.fp) ? [+j.fp[0] || 0, +j.fp[1] || 0] : [0, 0], sv: ['plat', 'galet', 'pointe'].includes(j.sv) ? j.sv : 'plat', rg: j.rg == null ? 8 : +j.rg, loi: CAM_LOIS[j.loi] ? j.loi : 'harm', h: j.h == null ? 10 : +j.h, b1: j.b1 == null ? 120 : +j.b1, b2: j.b2 == null ? 60 : +j.b2, b3: j.b3 == null ? 120 : +j.b3 } : {}) }));
+  s.liaisons = (s.liaisons || []).map((j, i) => ({ t: TYPES[j.t] ? j.t : 'pivot', a: +j.a || 0, b: +j.b || 0, x: +j.x || 0, y: +j.y || 0, perp: !!j.perp, ang: +j.ang || 0, pas: j.pas == null ? 5 : +j.pas, sens: j.sens === 'g' ? 'g' : 'd', ligne: j.ligne === 'plan' ? 'plan' : 'perp', r: +j.r || 0, nom: String(j.nom || 'L' + (i + 1)), ...(Array.isArray(j.lo) ? { lo: [+j.lo[0] || 0, +j.lo[1] || 0] } : {}), ...(j.ea != null ? { ea: +j.ea || 0 } : {}), ...(j.aa != null ? { aa: +j.aa || 0 } : {}), ...(j.vr ? { vr: true } : {}), ...(+j.z ? { z: +j.z } : {}), ...(TYPES[j.t] && TYPES[j.t].trans ? { pa: String(j.pa || ''), pb: String(j.pb || ''), ra: +j.ra || 0, rb: +j.rb || 0, int: !!j.int } : {}), ...(j.t === 'roue' ? { fp: Array.isArray(j.fp) ? [+j.fp[0] || 0, +j.fp[1] || 0] : [0, 0], lin: !!j.lin, ...(j.lg ? { lg: +j.lg } : {}), ...(j.lgl != null ? { lgl: +j.lgl } : {}), ...(j.lgr != null ? { lgr: +j.lgr } : {}) } : {}), ...(j.t === 'came' ? { fp: Array.isArray(j.fp) ? [+j.fp[0] || 0, +j.fp[1] || 0] : [0, 0], sv: ['plat', 'galet', 'pointe'].includes(j.sv) ? j.sv : 'plat', rg: j.rg == null ? 8 : +j.rg, loi: CAM_LOIS[j.loi] ? j.loi : 'harm', h: j.h == null ? 10 : +j.h, b1: j.b1 == null ? 120 : +j.b1, b2: j.b2 == null ? 60 : +j.b2, b3: j.b3 == null ? 120 : +j.b3 } : {}) }));
   s.points = (s.points || []).map((p, i) => ({ nom: String(p.nom || 'P' + (i + 1)), s: Math.min(Math.max(0, +p.s || 0), s.solides.length - 1), x: +p.x || 0, y: +p.y || 0 }));
   s.sim = (s.sim && typeof s.sim === 'object') ? s.sim : {};
   // barres : lignes brisées d'un seul bloc ; ancien format (x1, y1, x2, y2) converti
-  s.barres = (s.barres || []).map(b => ({ s: +b.s || 0, pts: Array.isArray(b.pts) && b.pts.length >= 2 ? b.pts.map(p => [+p[0] || 0, +p[1] || 0]) : [[+b.x1 || 0, +b.y1 || 0], [+b.x2 || 0, +b.y2 || 0]], ...(b.cons ? { cons: true } : {}) }));
+  s.barres = (s.barres || []).map(b => { const pts = Array.isArray(b.pts) && b.pts.length >= 2 ? b.pts.map(p => [+p[0] || 0, +p[1] || 0]) : [[+b.x1 || 0, +b.y1 || 0], [+b.x2 || 0, +b.y2 || 0]]; return { s: +b.s || 0, pts, ...(b.cons ? { cons: true } : {}), ...(Array.isArray(b.zs) && b.zs.some(z => +z) ? { zs: pts.map((q, k) => +b.zs[k] || 0) } : {}) }; });
   s.showC = st && st.showC === false ? false : true;
-  s.batis = (s.batis || []).map(b => ({ x: +b.x || 0, y: +b.y || 0, ang: +b.ang || 0 }));
+  s.batis = (s.batis || []).map(b => ({ x: +b.x || 0, y: +b.y || 0, ang: +b.ang || 0, ...(+b.z ? { z: +b.z } : {}) }));
   s.gpos = {}; if (st && st.gpos && typeof st.gpos === 'object') Object.keys(st.gpos).forEach(k => { const v = st.gpos[k]; if (Array.isArray(v) && +k < s.solides.length) s.gpos[k] = [Math.min(0.97, Math.max(0.03, +v[0] || 0.5)), Math.min(0.97, Math.max(0.03, +v[1] || 0.5))]; });
   s.marks = (s.marks || []).map((m, i) => ({ nom: String(m.nom || 'P' + (i + 1)), x: +m.x || 0, y: +m.y || 0, s: Math.min(Math.max(0, +m.s || 0), s.solides.length - 1), ...(Array.isArray(m.lo) ? { lo: [+m.lo[0] || 0, +m.lo[1] || 0] } : {}) }));
   s.cotes = (s.cotes || []).filter(c => Array.isArray(c.pts) && c.pts.length === (c.t === 'A' ? 3 : 2)).map(c => ({ t: c.t === 'A' ? 'A' : 'L', pts: c.pts.map(p => [+p[0] || 0, +p[1] || 0]), s: c.pts.map((p, k) => Math.min(Math.max(0, +(c.s || [])[k] || 0), s.solides.length - 1)), nom: String(c.nom || (c.t === 'A' ? 'α' : 'a')), val: !!c.val, off: +c.off || (c.t === 'A' ? 30 : 18) }));
@@ -1110,11 +1114,98 @@ function renderScene(v, o) {
   }
   return g;
 }
+/* ================= vues de dessus, de gauche et 3D (projection du modèle 3D : z = profondeur) ================= */
+const VIEW_NOM = { face: 'Vue de face', dessus: 'Vue de dessus', gauche: 'Vue de gauche', '3d': 'Vue 3D' };
+function camR() {
+  if (E.view === 'dessus') return [[1, 0, 0], [0, 0, -1], [0, 1, 0]];
+  if (E.view === 'gauche') return [[0, 0, 1], [0, 1, 0], [-1, 0, 0]];
+  if (E.view === '3d') { const a = E.yaw * D2R, b = E.pitch * D2R, ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b); return [[ca, 0, sa], [sb * sa, cb, -sb * ca], [-cb * sa, sb, cb * ca]]; }
+  return [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+}
+const dot3 = (r, p) => r[0] * p[0] + r[1] * p[1] + r[2] * p[2];
+function pts3() { // tous les points 3D du schéma (cadrage des vues)
+  const P = [];
+  S.barres.forEach(b => b.pts.forEach((q, k) => P.push([q[0], q[1], bz(b, k)])));
+  S.liaisons.forEach(j => { if (!isTrans(j)) P.push([j.x, j.y, +j.z || 0]); });
+  S.batis.forEach(t => P.push([t.x, t.y, +t.z || 0]));
+  S.liaisons.forEach(j => { const g = j.t === 'roue' ? roueGeom(j) : j.t === 'came' ? camGeom(j) : isTrans(j) ? transGeom(j) : null; if (!g) return; const z = +(g.A || {}).z || 0;
+    if (j.t === 'came') { const r = g.R0 + (+j.h || 0); P.push([g.O0[0] - r, g.O0[1] - r, z], [g.O0[0] + r, g.O0[1] + r, z]); }
+    else if (j.t === 'roue') P.push([g.O0[0] - g.R, g.O0[1] - g.R, z], [g.O0[0] + g.R, g.O0[1] + g.R, z]);
+    else { const za = +g.A.z || 0, zb = +g.B.z || 0; P.push([g.Oa[0] - g.ra, g.Oa[1] - g.ra, za], [g.Oa[0] + g.ra, g.Oa[1] + g.ra, za], [g.Ob[0] - g.rb, g.Ob[1] - g.rb, zb], [g.Ob[0] + g.rb, g.Ob[1] + g.rb, zb]); } });
+  return P;
+}
+function viewV(W, H) { // cadrage : centre 3D projeté, échelle d'après la taille 3D (constante pendant la rotation)
+  const P = pts3(), R = camR(); if (!P.length) return { k: 3, cx: 0, cy: 0, W, H };
+  const lo = [0, 1, 2].map(c => Math.min(...P.map(p => p[c]))), hi = [0, 1, 2].map(c => Math.max(...P.map(p => p[c]))), C = lo.map((v, c) => (v + hi[c]) / 2);
+  const rad = Math.max(20, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2), k = Math.min(W, H) / (2.3 * rad) * (E.vk || 1);
+  return { k, cx: dot3(R[0], C) - (E.vpan ? E.vpan[0] : 0) / k, cy: dot3(R[1], C) + (E.vpan ? E.vpan[1] : 0) / k, W, H };
+}
+function viewScene() { // copie du schéma projetée dans le plan de la vue : réutilise le dessin de la vue de face
+  const R = camR(), pr = p => [dot3(R[0], p), dot3(R[1], p)], ax = a => { const x = dot3(R[0], a), y = dot3(R[1], a); return Math.hypot(x, y) < 0.4 ? null : Math.atan2(y, x) / D2R; };
+  const T = JSON.parse(JSON.stringify(S)), jmap = {};
+  T.liaisons = []; S.liaisons.forEach((j, i) => { if (isTrans(j)) return; const q = JSON.parse(JSON.stringify(j)), P = pr([j.x, j.y, +j.z || 0]), r = (+j.ang || 0) * D2R; q.x = P[0]; q.y = P[1];
+    if (j.t === 'encastrement' || j.t === 'rotule') { const g = ax([Math.cos(r), Math.sin(r), 0]); q.ang = g == null ? 0 : g; }
+    else { const g = ax(j.perp ? [0, 0, 1] : [Math.cos(r), Math.sin(r), 0]); if (g == null) { q.perp = true; q.ang = 0; } else { q.perp = false; q.ang = g; } }
+    jmap[i] = T.liaisons.length; T.liaisons.push(q); });
+  T.barres = S.barres.map(b => ({ ...JSON.parse(JSON.stringify(b)), pts: b.pts.map((q, k) => pr([q[0], q[1], bz(b, k)])) }));
+  T.batis = S.batis.map(b => { const P = pr([b.x, b.y, +b.z || 0]), u = (+b.ang + 90) * D2R, g = ax([Math.cos(u), Math.sin(u), 0]); return g == null ? null : { x: P[0], y: P[1], ang: g - 90 }; }).filter(Boolean); // bâti vu par-dessus : non dessiné
+  T.marks = (S.marks || []).map(m => { const P = pr([m.x, m.y, +m.z || 0]); return { ...m, x: P[0], y: P[1] }; });
+  T.cotes = []; T.points = []; T.solides = S.solides.map(so => ({ nom: so.nom, c: so.c }));
+  return { T, jmap, pr, R };
+}
+function viewTransSVG(v, pr) { // engrenages, poulies, roues et cames : cercles et profils dans leur plan z = cte, projetés
+  let g = ''; const line = (pts, c, w = SW, close = false) => `<polyline points="${pts.map(p => toS(...pr(p), v).map(fmtn).join(',')).join(' ')}${close ? ' ' + toS(...pr(pts[0]), v).map(fmtn).join(',') : ''}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+  const circ = (O, r, z, c) => line(Array.from({ length: 73 }, (_, k) => { const t = 2 * Math.PI * k / 72; return [O[0] + r * Math.cos(t), O[1] + r * Math.sin(t), z]; }), c);
+  S.liaisons.forEach(j => {
+    if (j.t === 'came') { const G = camGeom(j); if (!G) return; const z = +G.A.z || 0; g += line(G.pts.map(q => [q[0], q[1], z]), col(j.a), SW, true); if (G.sv === 'galet') g += circ(G.F0, G.rg, z, col(j.b)); return; }
+    if (j.t === 'roue') { const G = roueGeom(j); if (!G) return; const z = +G.A.z || 0, tr = [G.n0[1], -G.n0[0]], [gl, gr] = solLR(j, G); g += circ(G.O0, G.R, z, col(j.b)) + line([[G.I0[0] - gl * tr[0], G.I0[1] - gl * tr[1], z], [G.I0[0] + gr * tr[0], G.I0[1] + gr * tr[1], z]], col(j.a)); return; }
+    if (!isTrans(j)) return; const G = transGeom(j); if (!G) return; const za = +G.A.z || 0, zb = +G.B.z || 0;
+    g += circ(G.Oa, G.ra, za, col(j.a)) + circ(G.Ob, G.rb, zb, col(j.b));
+    if (j.t === 'poulie') { const be = Math.atan2(G.Ob[1] - G.Oa[1], G.Ob[0] - G.Oa[0]), ga = Math.acos(Math.max(-1, Math.min(1, (G.ra - G.rb) / G.d))); [1, -1].forEach(sg => { const a = be + sg * ga; g += line([[G.Oa[0] + G.ra * Math.cos(a), G.Oa[1] + G.ra * Math.sin(a), za], [G.Ob[0] + G.rb * Math.cos(a), G.Ob[1] + G.rb * Math.sin(a), zb]], '#5d6470'); }); }
+  });
+  return g;
+}
+function viewTriad(v, R) {
+  const x0 = 34, y0 = v.H - 104; let g = '<g font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600">';
+  [['x', [1, 0, 0]], ['y', [0, 1, 0]], ['z', [0, 0, 1]]].forEach(([n, e]) => { const dx = dot3(R[0], e) * 30, dy = -dot3(R[1], e) * 30, tw = dot3(R[2], e);
+    if (Math.hypot(dx, dy) < 6) g += tw > 0 ? `<circle cx="${x0}" cy="${y0}" r="4.5" fill="#fff" stroke="#231F20" stroke-width="1.4"/><circle cx="${x0}" cy="${y0}" r="1.4" fill="#231F20"/><text x="${x0 - 16}" y="${y0 + 15}" fill="#231F20">${n}</text>` : `<circle cx="${x0}" cy="${y0}" r="4.5" fill="#fff" stroke="#231F20" stroke-width="1.4"/><path d="M${x0 - 3} ${y0 - 3}l6 6M${x0 + 3} ${y0 - 3}l-6 6" stroke="#231F20" stroke-width="1.2"/><text x="${x0 - 16}" y="${y0 + 15}" fill="#231F20">${n}</text>`;
+    else g += `<line x1="${x0}" y1="${y0}" x2="${fmtn(x0 + dx)}" y2="${fmtn(y0 + dy)}" stroke="#231F20" stroke-width="1.6"/><text x="${fmtn(x0 + dx * 1.3 - 4)}" y="${fmtn(y0 + dy * 1.3 + 4)}" fill="#231F20">${n}</text>`; });
+  return g + '</g>';
+}
+function viewSVG(v, opt = {}) {
+  const { T, jmap, pr, R } = viewScene(), under = viewTransSVG(v, pr), S0 = S;
+  let sel = null; if (!opt.noSel && E.sel) { if (E.sel.k === 'j' && jmap[E.sel.i] != null) sel = { k: 'j', i: jmap[E.sel.i] }; else if (E.sel.k === 'b') sel = E.sel; }
+  S = T; let g;
+  try { g = renderScene(v, { grid: false, names: E.names, sel, triad: false, cotes: false, hideC: S0.showC === false, under: () => under }); } finally { S = S0; }
+  return g + viewTriad(v, R) + (opt.noLabel ? '' : `<text x="${v.W - 14}" y="${v.H - 60}" text-anchor="end" font-family="Poppins, sans-serif" font-size="13" font-weight="600" fill="#2C7FBF">${VIEW_NOM[E.view]}</text>`);
+}
+function viewPick(px, py, v) { // élément le plus proche à l'écran dans une vue (liaison, sommet de barre, bâti)
+  const R = camR(), sp = p => toS(dot3(R[0], p), dot3(R[1], p), v); let best = null, bd = 9;
+  const tryP = (p, ref) => { const [x, y] = sp(p), d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = { p, ref }; } };
+  S.liaisons.forEach((j, i) => { if (!isTrans(j)) tryP([j.x, j.y, +j.z || 0], { k: 'j', i }); });
+  S.batis.forEach((t, i) => tryP([t.x, t.y, +t.z || 0], { k: 't', i }));
+  S.barres.forEach((b, i) => { if (b.cons && S.showC === false) return; b.pts.forEach((q, k) => tryP([q[0], q[1], bz(b, k)], { k: 'b', i, v: k })); });
+  return best;
+}
+function viewGroup(p) { // éléments confondus en 3D avec p : ils se déplacent ensemble
+  const out = [], eq = q => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < 1e-6;
+  S.liaisons.forEach((j, i) => { if (!isTrans(j) && eq([j.x, j.y, +j.z || 0])) out.push({ k: 'j', i }); });
+  S.batis.forEach((t, i) => { if (eq([t.x, t.y, +t.z || 0])) out.push({ k: 't', i }); });
+  S.barres.forEach((b, i) => b.pts.forEach((q, k) => { if (eq([q[0], q[1], bz(b, k)])) out.push({ k: 'b', i, v: k }); }));
+  (S.marks || []).forEach((m, i) => { if (eq([m.x, m.y, +m.z || 0])) out.push({ k: 'm', i }); });
+  return out;
+}
+function viewSet(r, p) {
+  const z = Math.round(p[2] * 100) / 100, x = Math.round(p[0] * 100) / 100, y = Math.round(p[1] * 100) / 100;
+  if (r.k === 'b') { const b = S.barres[r.i]; b.pts[r.v] = [x, y]; b.zs = b.zs || b.pts.map(() => 0); b.zs[r.v] = z; if (!b.zs.some(q => q)) delete b.zs; return; }
+  const it = r.k === 'j' ? S.liaisons[r.i] : r.k === 't' ? S.batis[r.i] : S.marks[r.i]; it.x = x; it.y = y; if (z) it.z = z; else delete it.z;
+}
 let preview = '';
 function draw() {
   const svg = $('#cv'); if (!svg || $('#sec-schema').hidden) return;
   V.W = svg.clientWidth || 800; V.H = svg.clientHeight || 600;
   svg.setAttribute('viewBox', `0 0 ${V.W} ${V.H}`);
+  if (E.view && E.view !== 'face') { svg.innerHTML = viewSVG(viewV(V.W, V.H)); return; }
   svg.innerHTML = renderScene(V, { grid: E.grid, names: E.names, sel: E.sel, preview: preview + polyPreview(), edit: true, hideC: S.showC === false });
 }
 function allPts() {
@@ -1137,6 +1228,7 @@ function fit() {
   V.k = Math.max(0.3, Math.min(12, Math.min((V.W - 140) / Math.max(20, b.x1 - b.x0), (V.H - 140) / Math.max(20, b.y1 - b.y0))));
 }
 function exportSVG(scale = 1) {
+  if (E.view && E.view !== 'face') { const pan = E.vpan, vk = E.vk; E.vpan = null; E.vk = 1; const v = viewV(900, 640); E.vpan = pan; E.vk = vk; const t = S.titre ? `<text x="12" y="20" font-family="Poppins, sans-serif" font-size="14" font-weight="600" fill="#2C7FBF">${esc(S.titre)}</text>` : ''; return `<svg xmlns="http://www.w3.org/2000/svg" width="${v.W * scale}" height="${v.H * scale}" viewBox="0 0 ${v.W} ${v.H}"><rect width="100%" height="100%" fill="#fff"/>${t}${viewSVG(v, { noSel: true })}</svg>`; }
   const b = bbox() || { x0: 0, x1: 100, y0: 0, y1: 60 };
   const k = 4, pad = 50, v = { k, cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, W: Math.round((b.x1 - b.x0) * k + 2 * pad + 40), H: Math.round((b.y1 - b.y0) * k + 2 * pad + 40) };
   const t = S.titre ? `<text x="12" y="20" font-family="Poppins, sans-serif" font-size="14" font-weight="600" fill="#2C7FBF">${esc(S.titre)}</text>` : '';
@@ -1224,7 +1316,7 @@ function renderTools() {
     const j = { t, perp: false, ang: ['appui', 'rectiligne', 'ponctuelle'].includes(t) ? 90 : 0, ligne: 'perp' };
     return `<button type="button" class="tbtn" data-lt="${t}" aria-pressed="${E.tool === 'lia' && E.lt === t}" title="${esc(TYPES[t].nom)} : ${esc(TYPES[t].ex)} (cliquez puis cliquez sur le dessin, ou glissez-déposez)"><svg viewBox="-27 -19 54 38" aria-hidden="true">${symbol(j, '#2C7FBF', '#E5007D', { lib: 1 })}</svg>${esc(TYPES[t].nom)}</button>`;
   }).join('');
-  const tip = E.tool === 'lia' && E.lt === 'roue' ? (E.gear ? `Roue-sol : cliquez sur le point de contact de la roue avec le sol (pivot de la roue : ${E.gear.pa}).` : 'Roue-sol : cliquez sur le pivot (axe selon z) de la roue.') : E.tool === 'verin' ? (E.vr ? 'Vérin : cliquez le point d\'attache de la tige.' : 'Vérin : cliquez le point d\'attache du corps (sur une barre, une liaison ou le bâti).') : E.tool === 'lia' && E.lt === 'came' ? (E.gear ? `Came : cliquez sur le point du suiveur qui touche la came (pivot de la came : ${E.gear.pa}).` : 'Came : cliquez sur le pivot (axe selon z) de la came.') : E.tool === 'lia' && TYPES[E.lt].trans ? (E.gear ? `${TYPES[E.lt].nom} : cliquez sur le pivot de la 2e roue (1re roue : pivot ${E.gear.pa}).` : `${TYPES[E.lt].nom} : cliquez sur le pivot (axe selon z) de la 1re roue.`) : E.tool === 'lia' ? `Cliquez pour poser une liaison ${TYPES[E.lt].nom.toLowerCase()} entre « ${S.solides[defA()]?.nom} » et le solide actif « ${S.solides[defB()]?.nom} ».` : (TOOLS.find(x => x[0] === E.tool) || [])[3];
+  const tip = E.view && E.view !== 'face' ? (E.view === '3d' ? 'Vue 3D : glissez pour tourner, molette pour zoomer, clic droit pour déplacer la vue. Le dessin se fait en vue de face ; la profondeur z se règle dans les vues de dessus et de gauche ou dans les propriétés.' : `${VIEW_NOM[E.view]} : glissez une liaison, un sommet de barre ou un bâti pour régler sa position et sa profondeur z (Maj : pas de 0,1 mm) ; ce qui est confondu suit. Glisser le fond déplace la vue. Le dessin se fait en vue de face.`) : E.tool === 'lia' && E.lt === 'roue' ? (E.gear ? `Roue-sol : cliquez sur le point de contact de la roue avec le sol (pivot de la roue : ${E.gear.pa}).` : 'Roue-sol : cliquez sur le pivot (axe selon z) de la roue.') : E.tool === 'verin' ? (E.vr ? 'Vérin : cliquez le point d\'attache de la tige.' : 'Vérin : cliquez le point d\'attache du corps (sur une barre, une liaison ou le bâti).') : E.tool === 'lia' && E.lt === 'came' ? (E.gear ? `Came : cliquez sur le point du suiveur qui touche la came (pivot de la came : ${E.gear.pa}).` : 'Came : cliquez sur le pivot (axe selon z) de la came.') : E.tool === 'lia' && TYPES[E.lt].trans ? (E.gear ? `${TYPES[E.lt].nom} : cliquez sur le pivot de la 2e roue (1re roue : pivot ${E.gear.pa}).` : `${TYPES[E.lt].nom} : cliquez sur le pivot (axe selon z) de la 1re roue.`) : E.tool === 'lia' ? `Cliquez pour poser une liaison ${TYPES[E.lt].nom.toLowerCase()} entre « ${S.solides[defA()]?.nom} » et le solide actif « ${S.solides[defB()]?.nom} ».` : (TOOLS.find(x => x[0] === E.tool) || [])[3];
   $('#cv-tip').textContent = tip || '';
 }
 function TRANS_ICONS() {
@@ -1251,6 +1343,7 @@ function setTool(t, lt) { if (E.poly) finishPoly(); E.cote = null; E.vr = null; 
 /* glisser-déposer depuis la palette */
 let dnd = null;
 function startDnd(e, kind, lt) {
+  if (E.view && E.view !== 'face') setView('face');
   dnd = { kind, lt, x0: e.clientX, y0: e.clientY, on: false, ghost: null };
   e.target.closest('button').setPointerCapture?.(e.pointerId);
 }
@@ -1384,7 +1477,9 @@ function finishPoly() {
   if (pts.length >= 2) { snap(); S.barres.push(P.cons ? { s: P.s, pts, cons: true } : { s: P.s, pts }); if (P.cons && S.showC === false) { S.showC = true; $('#cv-cons').checked = true; } E.sel = { k: 'b', i: S.barres.length - 1 }; E.tool = 'sel'; renderTools(); }
   update({ props: true });
 }
+let vdrag = null;
 cv.addEventListener('pointerdown', e => {
+  if (E.view && E.view !== 'face') { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (_) {} viewDown(e); return; }
   if (e.button === 0 && E.tool === 'sel') { const [qx, qy] = evPt(e), now = Date.now(), dbl = now - lastDown.t < 400 && Math.hypot(qx - lastDown.x, qy - lastDown.y) < 6; lastDown = { t: dbl ? 0 : now, x: qx, y: qy }; if (dbl && onDbl(qx, qy)) { drag = null; return; } }
   if (e.button === 1 || e.button === 2) {
     if (e.button === 2 && E.poly) { finishPoly(); return; }
@@ -1483,6 +1578,7 @@ cv.addEventListener('pointerdown', e => {
   cv.setPointerCapture(e.pointerId);
 });
 cv.addEventListener('pointermove', e => {
+  if (E.view && E.view !== 'face') { viewMove(e); return; }
   const [px, py] = evPt(e), [wx, wy] = toW(px, py);
   $('#cv-coord').textContent = `x ${fmt(wx, 1)}  y ${fmt(wy, 1)} mm`;
   if (E.poly && !(drag && drag.pan)) { E.poly.pts[E.poly.pts.length - 1] = snapPt(px, py); draw(); }
@@ -1534,6 +1630,7 @@ cv.addEventListener('pointermove', e => {
   }
 });
 function endDrag(e) {
+  if (vdrag) { const m = vdrag.moved; vdrag = null; if (m) update({ props: true }); return; }
   if (!drag) return;
   if (drag.poly) { const dr = drag.dragged; drag = null; if (dr) { E.poly.pts.push(E.poly.pts[E.poly.pts.length - 1].slice()); finishPoly(); } else { E.poly.pts.push(E.poly.pts[0].slice()); E.poly.pts.splice(1, 1); } return; }
   if (drag.item && drag.moved && drag.item.k === 'c') { const c = S.cotes[drag.item.i]; c.s[drag.item.v] = solidAt(c.pts[drag.item.v]); }
@@ -1546,14 +1643,15 @@ cv.addEventListener('dblclick', e => { if ((E.tool === 'barre' || E.tool === 'co
 function onDbl(px, py) { // double-clic détecté à la main (le schéma est redessiné au premier clic, ce qui empêche l'événement natif)
   const h = hit(px, py); if (!h || h.k !== 'b') return false;
   const b = S.barres[h.i];
-  if (h.v != null) { if (h.v > 0 && h.v < b.pts.length - 1) { snap(); b.pts.splice(h.v, 1); update({ props: true }); toast('Cassure supprimée.'); } return true; }
-  if (h.seg != null) { snap(); const p = snapPt(px, py, { k: 'b', i: h.i }); b.pts.splice(h.seg + 1, 0, p); update({ props: true }); toast('Cassure ajoutée : glissez-la pour plier la barre.'); }
+  if (h.v != null) { if (h.v > 0 && h.v < b.pts.length - 1) { snap(); b.pts.splice(h.v, 1); zSplice(b, h.v, 1); update({ props: true }); toast('Cassure supprimée.'); } return true; }
+  if (h.seg != null) { snap(); const p = snapPt(px, py, { k: 'b', i: h.i }); zSplice(b, h.seg + 1, 0, (bz(b, h.seg) + bz(b, h.seg + 1)) / 2); b.pts.splice(h.seg + 1, 0, p); update({ props: true }); toast('Cassure ajoutée : glissez-la pour plier la barre.'); }
   return true;
 }
 let lastDown = { t: 0, x: 0, y: 0 };
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('wheel', e => {
   e.preventDefault();
+  if (E.view && E.view !== 'face') { E.vk = Math.max(0.2, Math.min(20, (E.vk || 1) * Math.exp(-e.deltaY * 0.0015))); draw(); return; }
   const [px, py] = evPt(e), [wx, wy] = toW(px, py);
   V.k = Math.max(0.2, Math.min(40, V.k * Math.exp(-e.deltaY * 0.0015)));
   V.cx = wx - (px - V.W / 2) / V.k; V.cy = wy + (py - V.H / 2) / V.k; draw();
@@ -1562,7 +1660,7 @@ function nextLetter() { const u = new Set([...S.liaisons.map(j => j.nom), ...S.m
 function nextName() { let i = 1; const s = new Set(S.liaisons.map(j => j.nom)); while (s.has('L' + i)) i++; return 'L' + i; }
 function removeItem(h) {
   if (h.k === 'j') S.liaisons.splice(h.i, 1);
-  else if (h.k === 'b') { const b = S.barres[h.i]; if (h.v != null && b.pts.length > 2 && h.v > 0 && h.v < b.pts.length - 1) b.pts.splice(h.v, 1); else S.barres.splice(h.i, 1); }
+  else if (h.k === 'b') { const b = S.barres[h.i]; if (h.v != null && b.pts.length > 2 && h.v > 0 && h.v < b.pts.length - 1) { b.pts.splice(h.v, 1); zSplice(b, h.v, 1); } else S.barres.splice(h.i, 1); }
   else if (h.k === 't') S.batis.splice(h.i, 1);
   else if (h.k === 'r') delete S.solides[h.i].rep;
   else if (h.k === 'c') S.cotes.splice(h.i, 1);
@@ -1579,7 +1677,28 @@ document.addEventListener('keydown', e => {
   if ((e.key === 'Delete' || e.key === 'Backspace') && E.sel) { e.preventDefault(); snap(); removeItem(E.sel); update({ props: true }); }
   if (e.key === 'Escape') { E.sel = null; E.tool = 'sel'; renderTools(); update({ props: true }); }
 });
-$('#cv-fit').addEventListener('click', () => { fit(); draw(); });
+$('#cv-fit').addEventListener('click', () => { E.vk = 1; E.vpan = [0, 0]; fit(); draw(); });
+function setView(v) { E.view = v; E.vk = 1; E.vpan = [0, 0]; if (v !== 'face') { if (E.poly) finishPoly(); E.tool = 'sel'; E.gear = null; E.vr = null; E.cote = null; preview = ''; } $$('#cv-view button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === v))); renderTools(); draw(); }
+$('#cv-view').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) setView(b.dataset.v); });
+function viewDown(e) {
+  const [px, py] = evPt(e), v = viewV(V.W, V.H);
+  if (e.button === 1 || e.button === 2) { vdrag = { pan: true, p0: [px, py], pan0: (E.vpan || [0, 0]).slice() }; return; }
+  const h = E.view !== '3d' ? viewPick(px, py, v) : null;
+  if (h) { E.sel = h.ref.k === 'b' ? { k: 'b', i: h.ref.i } : { ...h.ref }; renderProps(); vdrag = { grp: viewGroup(h.p), p: h.p.slice(), p0: [px, py], start: JSON.stringify(S), moved: false, k: v.k }; draw(); return; }
+  if (E.view === '3d') vdrag = { rot: true, p0: [px, py], yaw: E.yaw, pitch: E.pitch };
+  else { if (E.sel) { E.sel = null; renderProps(); } vdrag = { pan: true, p0: [px, py], pan0: (E.vpan || [0, 0]).slice() }; draw(); }
+}
+function viewMove(e) {
+  if (!vdrag) return; const [px, py] = evPt(e), dx = px - vdrag.p0[0], dy = py - vdrag.p0[1];
+  if (vdrag.rot) { E.yaw = vdrag.yaw + dx * 0.5; E.pitch = Math.max(-89, Math.min(89, vdrag.pitch + dy * 0.5)); draw(); return; }
+  if (vdrag.pan) { E.vpan = [vdrag.pan0[0] + dx, vdrag.pan0[1] + dy]; draw(); return; }
+  if (!vdrag.moved && Math.hypot(dx, dy) < 3) return;
+  if (!vdrag.moved) { hist.push(vdrag.start); vdrag.moved = true; }
+  const R = camR(), a = dx / vdrag.k, b = -dy / vdrag.k, st = e.shiftKey ? 0.1 : 0.5;
+  const np = [0, 1, 2].map(c => Math.round((vdrag.p[c] + a * R[0][c] + b * R[1][c]) / st) * st);
+  vdrag.grp.forEach(r => viewSet(r, np)); draw();
+  $('#cv-coord').textContent = `x ${fmt(np[0], 1)}  y ${fmt(np[1], 1)}  z ${fmt(np[2], 1)} mm`;
+}
 $('#cv-undo').addEventListener('click', undo);
 $('#cv-grid').addEventListener('change', e => { E.grid = e.target.checked; draw(); });
 $('#cv-cons').addEventListener('change', e => { S.showC = e.target.checked; if (!S.showC && E.sel && E.sel.k === 'b' && (S.barres[E.sel.i] || {}).cons) { E.sel = null; renderProps(); } save(); draw(); });
@@ -1711,6 +1830,7 @@ function renderProps() {
       <label for="p-b">Solide b</label><select class="in" id="p-b" data-p="b">${solOpts(j.b)}</select>
       <span class="l"></span><span><button type="button" class="btn ghost sq" data-swap="1" title="Échanger les solides a et b de la liaison">⇄ Inverser les solides</button></span>
       <span class="l">Centre (mm)</span><span class="xy"><input class="in" data-p="x" value="${fmt(j.x, 2)}" aria-label="x"><input class="in" data-p="y" value="${fmt(j.y, 2)}" aria-label="y"></span>
+      <label for="p-z">Profondeur z (mm)</label><input class="in" id="p-z" data-p="z" value="${fmt(+j.z || 0, 2)}" title="Position selon z (vers l'observateur) : sert aux vues de dessus, de gauche, 3D et au calcul des fermetures">
       ${planAx ? `<span class="l">${esc(T.dir)}</span><span class="seg" role="radiogroup" data-seg="perp"><button type="button" role="radio" data-v="0" aria-checked="${!j.perp}">dans le plan</button><button type="button" role="radio" data-v="1" aria-checked="${j.perp}">selon z</button></span>` : ''}
       <label for="p-ang">${!planAx ? esc(T.dir) + ' (°)' : j.perp ? (j.t === 'rectiligne' ? 'Ligne de contact (°)' : 'Orientation du symbole (°)') : 'Angle avec x (°)'}</label><input class="in" id="p-ang" data-p="ang" value="${fmt(j.ang, 2)}">
       ${j.t === 'rectiligne' && !j.perp ? `<span class="l">Ligne de contact</span><span class="seg" role="radiogroup" data-seg="ligne"><button type="button" role="radio" data-v="perp" aria-checked="${j.ligne !== 'plan'}">selon z</button><button type="button" role="radio" data-v="plan" aria-checked="${j.ligne === 'plan'}">dans le plan</button></span>` : ''}
@@ -1730,7 +1850,7 @@ function renderProps() {
     b.innerHTML = `<div class="prop">
       <label for="p-s">Solide</label><select class="in" id="p-s" data-p="s">${solOpts(br.s)}</select>
       <span class="l">Type</span><span><label class="chk"><input type="checkbox" data-p="cons" ${br.cons ? 'checked' : ''}> trait de construction</label></span>
-      ${br.pts.map((q, k) => `<span class="l">${k === 0 ? 'Début' : k === br.pts.length - 1 ? 'Fin' : 'Cassure ' + k}${isAttached(q, sel.i) ? ' 🔗' : ''}</span><span class="xy"><input class="in" data-v="${k}" data-c="0" value="${fmt(q[0], 2)}" aria-label="x"><input class="in" data-v="${k}" data-c="1" value="${fmt(q[1], 2)}" aria-label="y">${k > 0 && k < br.pts.length - 1 ? `<button type="button" class="btn ghost sq" data-vdel="${k}" title="Supprimer cette cassure">×</button>` : ''}</span>`).join('')}
+      ${br.pts.map((q, k) => `<span class="l">${k === 0 ? 'Début' : k === br.pts.length - 1 ? 'Fin' : 'Cassure ' + k}${isAttached(q, sel.i) ? ' 🔗' : ''}</span><span class="xy"><input class="in" data-v="${k}" data-c="0" value="${fmt(q[0], 2)}" aria-label="x"><input class="in" data-v="${k}" data-c="1" value="${fmt(q[1], 2)}" aria-label="y"><input class="in" data-v="${k}" data-c="2" value="${fmt(bz(br, k), 2)}" aria-label="z (profondeur)" title="z : profondeur (vers l'observateur)">${k > 0 && k < br.pts.length - 1 ? `<button type="button" class="btn ghost sq" data-vdel="${k}" title="Supprimer cette cassure">×</button>` : ''}</span>`).join('')}
       <span class="l">Longueur</span><span>${fmt(Lt, 2)} mm</span></div>
       <div class="btns"><button type="button" class="btn ghost sq" data-brk="1">+ Cassure</button></div>
       <p class="sub">🔗 : extrémité accrochée (liaison, bâti ou autre barre) ; elle suit quand on déplace ce point. Double-clic sur la barre : cassure à cet endroit.</p>`;
@@ -1774,7 +1894,8 @@ function renderProps() {
     h.textContent = 'Symbole de bâti';
     b.innerHTML = `<div class="prop">
       <span class="l">Position (mm)</span><span class="xy"><input class="in" data-p="x" value="${fmt(t.x, 2)}" aria-label="x"><input class="in" data-p="y" value="${fmt(t.y, 2)}" aria-label="y"></span>
-      <label for="p-ang">Angle (°)</label><input class="in" id="p-ang" data-p="ang" value="${fmt(t.ang, 2)}"></div>
+      <label for="p-ang">Angle (°)</label><input class="in" id="p-ang" data-p="ang" value="${fmt(t.ang, 2)}">
+      <label for="p-tz">Profondeur z (mm)</label><input class="in" id="p-tz" data-p="z" value="${fmt(+t.z || 0, 2)}"></div>
       <div class="btns"><button type="button" class="btn ghost sq" data-rot="90">↻ 90°</button><button type="button" class="btn ghost sq" data-rot="180">180°</button></div>`;
   }
 }
@@ -1786,6 +1907,7 @@ function torsHTML(j, i) {
 function curItem() { const s = E.sel; if (!s) return null; if (s.k === 'p') return S.points[s.i]; if (s.k === 'm') return S.marks[s.i]; return s.k === 'j' ? S.liaisons[s.i] : s.k === 'b' ? S.barres[s.i] : s.k === 'r' ? S.solides[s.i] : s.k === 'c' ? S.cotes[s.i] : S.batis[s.i]; }
 $('#props-b').addEventListener('change', e => {
   const t = e.target, p = t.dataset.p, it = curItem(); if (!it) return;
+  if (t.dataset.v != null && +t.dataset.c === 2) { snap(); const k = +t.dataset.v; it.zs = it.zs || it.pts.map(() => 0); it.zs[k] = parseNum(t.value) || 0; update({ props: true }); return; }
   if (t.dataset.v != null) { snap(); const k = +t.dataset.v, c = +t.dataset.c, old = it.pts[k].slice(), np = old.slice(); np[c] = parseNum(t.value); attachedAt(old, { k: 'b', i: E.sel.i, v: k }).forEach(r => setP(r, np)); it.pts[k] = np; update({ props: true }); return; }
   if (!p) return;
   snap();
@@ -1796,6 +1918,7 @@ $('#props-b').addEventListener('change', e => {
     update({ props: true }); return;
   }
   if (E.sel.k === 'c') { if (p === 'cn') it.nom = t.value.trim() || it.nom; else if (p === 'cv') it.val = t.checked; else if (/^cs\d$/.test(p)) it.s[+p[2]] = +t.value; else if (p === 'co') it.off = parseNum(t.value); update({ props: true }); return; }
+  if (p === 'z' && (E.sel.k === 'j' || E.sel.k === 't')) { const z = parseNum(t.value) || 0; if (E.sel.k === 'j') attachedAt([it.x, it.y], { k: 'j', i: E.sel.i }).forEach(r => { if (r.k === 'b') { const b = S.barres[r.i]; b.zs = b.zs || b.pts.map(() => 0); b.zs[r.v] = z; } else if (r.k === 't') S.batis[r.i].z = z; }); if (z) it.z = z; else delete it.z; update({ props: true }); return; }
   if (p === 'nom') it.nom = t.value.trim() || it.nom;
   else if (p === 't') { it.t = t.value; delete it.ea; delete it.aa; if (['pivot', 'pivglis', 'helico', 'glissiere'].includes(it.t) === false && it.t !== 'encastrement' && it.t !== 'rotule') { /* garde l'orientation */ } }
   else if (['a', 'b', 's'].includes(p)) it[p] = +t.value;
@@ -1819,8 +1942,8 @@ $('#props-b').addEventListener('click', e => {
   if (e.target.closest('[data-swap]') && it && E.sel.k === 'j' && isTrans(it)) { snap(); const G = transGeom(it); [it.a, it.b] = [it.b, it.a]; [it.pa, it.pb] = [it.pb, it.pa]; if (G) { it.ra = G.rb; it.rb = G.ra; } it.int = false; update({ props: true }); toast('Roues inversées.'); return; }
   if (e.target.closest('[data-swap]') && it && E.sel.k === 'j') { snap(); [it.a, it.b] = [it.b, it.a]; if (it.t === 'appui') { const A = aaOf(it), Bt = EA_A.appui + eaOf(it); it.aa = ((Bt % 360) + 360) % 360; it.ea = ((A - EA_A.appui) % 360 + 360) % 360; } update({ props: true }); toast('Solides inversés : ' + it.b + '/' + it.a + '.'); return; }
   const r = e.target.closest('[data-rot]'); if (r && it) { snap(); it.ang = ((+it.ang || 0) + +r.dataset.rot) % 360; update({ props: true }); return; }
-  const vd = e.target.closest('[data-vdel]'); if (vd && it && it.pts) { snap(); it.pts.splice(+vd.dataset.vdel, 1); update({ props: true }); return; }
-  const bk = e.target.closest('[data-brk]'); if (bk && it && it.pts) { snap(); const n = it.pts.length, A = it.pts[n - 2], B = it.pts[n - 1]; it.pts.splice(n - 1, 0, [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]); update({ props: true }); toast('Cassure ajoutée au milieu du dernier segment : glissez-la.'); }
+  const vd = e.target.closest('[data-vdel]'); if (vd && it && it.pts) { snap(); it.pts.splice(+vd.dataset.vdel, 1); zSplice(it, +vd.dataset.vdel, 1); update({ props: true }); return; }
+  const bk = e.target.closest('[data-brk]'); if (bk && it && it.pts) { snap(); const n = it.pts.length, A = it.pts[n - 2], B = it.pts[n - 1]; zSplice(it, n - 1, 0, (bz(it, n - 2) + bz(it, n - 1)) / 2); it.pts.splice(n - 1, 0, [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]); update({ props: true }); toast('Cassure ajoutée au milieu du dernier segment : glissez-la.'); }
 });
 $('#props-del').addEventListener('click', () => { if (!E.sel) return; snap(); removeItem(E.sel); update({ props: true }); });
 
@@ -1837,11 +1960,34 @@ function graphSVG(W, H, r) {
     const qx = mx - dy / L * off * 2, qy = my + dx / L * off * 2, lx = mx - dy / L * off, ly = my + dx / L * off;
     const inTree = r && r.cycles.length && !r.cycles.some(c => c.ed[0].e === ji);
     edges += `<path d="M${fmtn(x1)} ${fmtn(y1)}Q${fmtn(qx)} ${fmtn(qy)} ${fmtn(x2)} ${fmtn(y2)}" fill="none" stroke="${inTree || !r ? '#5d6470' : '#E5007D'}" stroke-width="2" ${inTree || !r || !r.cycles.length ? '' : 'stroke-dasharray="6 4"'}/>`;
-    const txt = j.nom + ' · ' + TYPES[j.t].nom + (TYPES[j.t].dir === 'Axe' || TYPES[j.t].dir === 'Direction' || TYPES[j.t].dir === 'Normale' ? ' ' + axLabel(j) : '');
+    const txt = j.nom + ' · ' + TYPES[j.t].nom + (lienDesc(j) ? ' ' + lienDesc(j) : '');
     labels += `<g font-family="IBM Plex Sans, sans-serif" font-size="12"><rect x="${fmtn(lx - txt.length * 3.3 - 5)}" y="${fmtn(ly - 9)}" width="${fmtn(txt.length * 6.6 + 10)}" height="18" rx="9" fill="#fff" stroke="#cfd8e3"/><text x="${fmtn(lx)}" y="${fmtn(ly + 4)}" text-anchor="middle" fill="#231F20">${esc(txt)}</text></g>`;
   }));
   const nodes = S.solides.map((s, i) => `<g font-family="Poppins, sans-serif" data-node="${i}" style="cursor:grab"><circle cx="${fmtn(P[i][0])}" cy="${fmtn(P[i][1])}" r="22" fill="#fff" stroke="${esc(s.c)}" stroke-width="4"/><text x="${fmtn(P[i][0])}" y="${fmtn(P[i][1] + 6)}" text-anchor="middle" font-size="17" font-weight="700" fill="${esc(s.c)}">${i}</text><text x="${fmtn(P[i][0])}" y="${fmtn(P[i][1] + (P[i][1] < cy - 1 ? -30 : 40))}" text-anchor="middle" font-size="12.5" font-weight="500" fill="#231F20">${esc(s.nom)}</text></g>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${edges}${labels}${nodes}</svg>`;
+}
+function vecName(u) { // nom d'un vecteur unitaire : x, y, z (signe si besoin) ou u à θ° dans le plan
+  const t = 1e-6, A = [['x', 0], ['y', 1], ['z', 2]];
+  for (const [n, c] of A) if (Math.abs(Math.abs(u[c]) - 1) < t) return n; // une droite : le sens ne compte pas
+  if (Math.abs(u[2]) < t) return 'u (' + fmt(((Math.atan2(u[1], u[0]) / D2R) % 180 + 180) % 180, 1) + '°)';
+  return 'u';
+}
+function lienDesc(j) { // définition géométrique de la liaison, comme dans le cours (axe (A, x), direction x, centre C, normale z…)
+  const f = frame(j), P = j.nom, v = vecName;
+  switch (j.t) {
+    case 'pivot': case 'pivglis': return `d'axe (${P}, ${v(f.d)})`;
+    case 'helico': return `d'axe (${P}, ${v(f.d)}), de pas ${fmt(+j.pas || 0, 2)} mm`;
+    case 'glissiere': return `de direction ${v(f.d)}`;
+    case 'doigt': return `de centre ${P}, d'axe doigt (${P}, ${v(f.b)}) et de normale ${v(f.c)}`;
+    case 'rotule': return `de centre ${P}`;
+    case 'appui': return `de normale ${v(f.d)}`;
+    case 'annulaire': return `de centre ${P} et de direction ${v(f.d)}`;
+    case 'rectiligne': { const L = j.perp ? f.b : (j.ligne === 'plan' ? f.b : f.c); return `de normale ${v(f.d)} et de droite de contact (${P}, ${v(L)})`; }
+    case 'ponctuelle': return `de normale ${v(f.d)} et de point de contact ${P}`;
+    case 'engrenage': case 'poulie': case 'came': return `de point de contact ${P} et de normale ${v(f.d)}`;
+    case 'roue': return `de point de contact ${P}, sans glissement`;
+    default: return '';
+  }
 }
 function axLabel(j) {
   if (j.perp) return '(z)';
@@ -1870,7 +2016,7 @@ function renderAnalyse() {
   const gEl = $('#graph'), W = gEl.clientWidth || 520, H = Math.max(380, Math.min(560, W * 0.75)); gEl.style.minHeight = H + 'px';
   gEl.innerHTML = graphSVG(W, H, r);
   // tableau des liaisons
-  $('#an-lt').innerHTML = `<thead><tr><th>Liaison</th><th>Symbole</th><th>Solides</th><th>Orientation</th><th>Inconnues cinématiques</th></tr></thead><tbody>${S.liaisons.map((j, i) => `<tr><td><b>${esc(j.nom)}</b> ${esc(TYPES[j.t].nom)}</td><td class="symcell"><svg viewBox="-26 -19 52 38">${symbol(j, col(j.a), col(j.b))}</svg></td><td class="tc">${j.b}/${j.a}</td><td class="tc">${['rotule', 'encastrement'].includes(j.t) ? '—' : axLabel(j)}</td><td style="font-family:var(--font-mono);font-size:12.5px">${subH(r.names[i].join(', ') || '—')}</td></tr>`).join('') || '<tr><td colspan="5">Aucune liaison.</td></tr>'}</tbody>`;
+  $('#an-lt').innerHTML = `<thead><tr><th>Liaison</th><th>Symbole</th><th>Solides</th><th>Définition (cours)</th><th>Inconnues cinématiques</th></tr></thead><tbody>${S.liaisons.map((j, i) => `<tr><td><b>${esc(j.nom)}</b> ${esc(TYPES[j.t].nom)}</td><td class="symcell"><svg viewBox="-26 -19 52 38">${symbol(j, col(j.a), col(j.b))}</svg></td><td class="tc">${j.b}/${j.a}</td><td>${esc(lienDesc(j) || '—')}</td><td style="font-family:var(--font-mono);font-size:12.5px">${subH(r.names[i].join(', ') || '—')}</td></tr>`).join('') || '<tr><td colspan="5">Aucune liaison.</td></tr>'}</tbody>`;
   // calcul
   const md = E.mode === 'plan';
   $('#an-calc').innerHTML = `<div class="formula">γ = L − N + ${r.comps > 1 ? r.comps : 1} = ${r.L} − ${r.N} + ${r.comps} = ${r.gamma}<br>I<sub>c</sub> = ${M.Ic} ${md ? '(mobilités dans le plan)' : ''} ; E<sub>c</sub> = ${md ? 3 : 6}γ = ${M.Ec} ; r<sub>c</sub> = ${M.rc}<br><span class="r">m = I<sub>c</sub> − r<sub>c</sub> = ${M.Ic} − ${M.rc} = ${M.m}</span><br><span class="r">h = E<sub>c</sub> − r<sub>c</sub> = ${M.Ec} − ${M.rc} = ${M.h}</span></div>
@@ -2396,7 +2542,7 @@ $('#btn-rep').addEventListener('click', () => {
 <h1><img src="${APP_ICON_SVG}" alt="">${esc(S.titre || 'Schéma cinématique')}</h1><p class="sub">CinematiqueLab v1.1 — ${d.toLocaleDateString('fr-FR')}</p>
 <h2>Schéma cinématique</h2><div class="fig">${exportSVG()}</div>
 <h2>Graphe des liaisons</h2><div class="fig">${graphSVG(640, 420, r)}</div>
-<h2>Liaisons</h2><table><tr><th>Liaison</th><th>Type</th><th>Solides b/a</th><th>Orientation</th><th>Inconnues</th></tr>${S.liaisons.map((j, i) => `<tr><th>${esc(j.nom)}</th><td>${esc(TYPES[j.t].nom)}</td><td>${j.b}/${j.a}</td><td>${['rotule', 'encastrement'].includes(j.t) ? '—' : axLabel(j)}</td><td>${subH(r.names[i].join(', '))}</td></tr>`).join('')}</table>
+<h2>Liaisons</h2><table><tr><th>Liaison</th><th>Type</th><th>Solides b/a</th><th>Définition</th><th>Inconnues</th></tr>${S.liaisons.map((j, i) => `<tr><th>${esc(j.nom)}</th><td>${esc(TYPES[j.t].nom)}</td><td>${j.b}/${j.a}</td><td>${esc(lienDesc(j) || '—')}</td><td>${subH(r.names[i].join(', '))}</td></tr>`).join('')}</table>
 <h2>Mobilité et hyperstatisme</h2><div class="k"><div><b>γ = ${r.gamma}</b>cycles</div><div><b>m = ${r.s.m}</b>spatial</div><div><b>h = ${r.s.h}</b>spatial</div><div><b>m = ${r.p.m}</b>plan</div><div><b>h = ${r.p.h}</b>plan</div></div>
 <p>Spatial : I<sub>c</sub> = ${r.s.Ic}, E<sub>c</sub> = 6γ = ${r.s.Ec}, r<sub>c</sub> = ${r.s.rc}, m = I<sub>c</sub> − r<sub>c</sub> = ${r.s.m}, h = E<sub>c</sub> − r<sub>c</sub> = ${r.s.h}.<br>Plan : I<sub>c</sub> = ${r.p.Ic}, E<sub>c</sub> = 3γ = ${r.p.Ec}, r<sub>c</sub> = ${r.p.rc}, m = ${r.p.m}, h = ${r.p.h}.</p>
 <h2>Fermetures cinématiques (spatial)</h2>${eq(r.s, [0, 1, 2, 3, 4, 5]) || '<p>Aucun cycle.</p>'}
@@ -2420,7 +2566,7 @@ $('#g-tikz').addEventListener('click', () => {
   const groups = {}; S.liaisons.forEach((j, i) => { if (j.a === j.b) return; const k = Math.min(j.a, j.b) + '-' + Math.max(j.a, j.b); (groups[k] = groups[k] || []).push(i); });
   Object.values(groups).forEach(list => list.forEach((ji, n) => {
     const j = S.liaisons[ji], lo = Math.min(j.a, j.b), hi = Math.max(j.a, j.b), bend = Math.round((n - (list.length - 1) / 2) * 30);
-    t += `  \\draw[thick] (S${lo}) to[bend left=${bend}] node[lia] {${texEsc(j.nom + ' : ' + TYPES[j.t].nom + (['Axe', 'Direction', 'Normale'].includes(TYPES[j.t].dir) ? ' ' + axLabel(j) : ''))}} (S${hi});\n`;
+    t += `  \\draw[thick] (S${lo}) to[bend left=${bend}] node[lia] {${texEsc(j.nom + ' : ' + TYPES[j.t].nom + (lienDesc(j) ? ' ' + lienDesc(j) : ''))}} (S${hi});\n`;
   }));
   t += '\\end{tikzpicture}\n';
   saveFile('graphe-' + slug(S.titre) + '.tex', t, 'Le code TikZ a été copié dans le presse-papiers.', 'Graphe exporté (TikZ)');
@@ -2521,7 +2667,7 @@ let start = null;
 try { const j = JSON.parse(localStorage.getItem('cinematiquelab') || 'null'); if (j && Array.isArray(j.liaisons)) start = j; } catch (e) {}
 S = normalize(start || JSON.parse(JSON.stringify(EXAMPLES[0].s))); $("#cv-cons").checked = S.showC !== false;
 update();
-window.__CL = { SIM, simCompute, simOutputs, jointCoord, analyse, get S() { return S; }, load, EXAMPLES, hm, exportSVG, svgToTikz };
+window.__CL = { viewScene, E, SIM, simCompute, simOutputs, jointCoord, analyse, get S() { return S; }, load, EXAMPLES, hm, exportSVG, svgToTikz };
 
 /* ================= export TikZ du schéma ================= */
 function svgToTikz(svgStr, title) {
