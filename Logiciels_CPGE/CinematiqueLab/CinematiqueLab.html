@@ -529,6 +529,9 @@ table.lt thead th { white-space: nowrap; }
           <button type="button" class="btn" id="sim-play">▶ Lecture</button>
           <button type="button" class="btn ghost" id="sim-fit" title="Cadrer tout le mouvement">Ajuster</button>
           <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="sim-traj" checked> Trajectoires</label>
+          <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="sim-showL" checked> Longueurs</label>
+          <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="sim-showA" checked> Angles</label>
+          <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="sim-showP" checked> Points</label>
         </div>
         <svg class="cv" id="sim-cv" xmlns="http://www.w3.org/2000/svg"></svg>
         <div class="cv-tip" id="sim-tip">Lecture : ▶. Le curseur choisit la position. Glisser le fond : déplacer la vue ; molette : zoom.</div>
@@ -927,7 +930,7 @@ function renderScene(v, o) {
     });
   });
   S.solides.forEach((s, i) => { g += repArrows(v, i, PZ, { sel: o.sel && o.sel.k === 'r' && o.sel.i === i }); });
-  if (o.cotes !== false) (S.cotes || []).forEach((c, i) => { const sl = o.sel && o.sel.k === 'c' && o.sel.i === i; g += coteSVG(c, v, PZ, sl); if (sl && o.edit) c.pts.forEach(q => { const [x, y] = toS(...q, v); g += `<rect x="${fmtn(x - 4)}" y="${fmtn(y - 4)}" width="8" height="8" fill="#fff" stroke="#E5007D" stroke-width="1.6"/>`; }); });
+  if (o.cotes !== false) (S.cotes || []).forEach((c, i) => { if ((c.t === 'L' && o.hideL) || (c.t === 'A' && o.hideA)) return; const sl = o.sel && o.sel.k === 'c' && o.sel.i === i; g += coteSVG(c, v, PZ, sl); if (sl && o.edit) c.pts.forEach(q => { const [x, y] = toS(...q, v); g += `<rect x="${fmtn(x - 4)}" y="${fmtn(y - 4)}" width="8" height="8" fill="#fff" stroke="#E5007D" stroke-width="1.6"/>`; }); });
   if (o.edit) (S.points || []).forEach((q, i) => { const [x, y] = toS(q.x, q.y, v), c = PTCOL[i % PTCOL.length], sl = o.sel && o.sel.k === 'p' && o.sel.i === i; g += `${sl ? `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="10" fill="#E5007D" fill-opacity=".16"/>` : ''}<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="4.5" fill="${c}" stroke="#fff" stroke-width="1.5"/><text x="${fmtn(x + 7)}" y="${fmtn(y + 14)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(q.nom)}</text>`; });
   if (o.preview) g += o.preview;
   if (o.over) g += o.over(v);
@@ -1698,12 +1701,13 @@ function simDraw() {
     if (P) S.points.forEach((p, i) => {
       const c = PTCOL[i % PTCOL.length];
       if (S.sim.traj !== false) { const pts = SIM.frames.map(F => toS(...WP(F[p.s] || [0, 0, 0], [p.x, p.y]), vv)); g += `<polyline points="${pts.map(q => fmtn(q[0]) + ',' + fmtn(q[1])).join(' ')}" fill="none" stroke="${c}" stroke-width="1.6" stroke-dasharray="5 3" opacity=".9"/>`; }
+      if (S.sim.showP === false) return;
       const [x, y] = toS(...WP(P[p.s] || [0, 0, 0], [p.x, p.y]), vv);
       g += `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="4.5" fill="${c}" stroke="#fff" stroke-width="1.5"/><text x="${fmtn(x + 7)}" y="${fmtn(y + 14)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(p.nom)}</text>`;
     });
     return g;
   };
-  svg.innerHTML = renderScene(v, { grid: true, names: E.names, pose: P || undefined, over });
+  svg.innerHTML = renderScene(v, { grid: true, names: E.names, pose: P || undefined, over, hideL: S.sim.showL === false, hideA: S.sim.showA === false });
   const s = S.sim, mi = S.liaisons.findIndex(j => j.nom === s.motor);
   $('#sim-read').textContent = SIM.frames.length ? `${s.forRot ? 'θ' : 'λ'} ${s.motor} = ${fmt(SIM.qs[SIM.k], 1)} ${s.forRot ? '°' : 'mm'}  ·  position ${SIM.k + 1} / ${SIM.frames.length}` : '';
   const sl = $('#sim-k'); sl.max = Math.max(0, SIM.frames.length - 1); if (+sl.value !== SIM.k) sl.value = SIM.k;
@@ -1757,7 +1761,7 @@ function simPanel() {
   $('#sim-motor').innerHTML = mot || '<option value="">aucune</option>';
   $('#sim-min').value = fmt(s.min, 2); $('#sim-max').value = fmt(s.max, 2); $('#sim-n').value = s.n;
   $$('.sim-u').forEach(x => x.textContent = s.forRot ? '°' : 'mm');
-  $('#sim-traj').checked = s.traj !== false;
+  $('#sim-traj').checked = s.traj !== false; $('#sim-showL').checked = s.showL !== false; $('#sim-showA').checked = s.showA !== false; $('#sim-showP').checked = s.showP !== false;
   $$('#sim-speed button').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.v === s.speed)));
   $('#sim-pts').innerHTML = S.points.map((p, i) => `<div class="sol"><span class="num" style="color:${PTCOL[i % PTCOL.length]}">●</span><input class="in" value="${esc(p.nom)}" data-pn="${i}" autocomplete="off"><select class="in" data-ps="${i}" style="flex:0 1 auto;width:auto;min-height:26px;padding:1px 4px;font-size:12.5px">${solOpts(p.s)}</select><button type="button" class="x" data-pdel="${i}" title="Supprimer ce point">×</button></div>`).join('') || '<p class="sub">Aucun point tracé.</p>';
   $('#sim-addpt').setAttribute('aria-pressed', String(SIM.addPt));
@@ -1786,6 +1790,7 @@ $('#sim-motor').addEventListener('change', e => { S.sim.motor = e.target.value; 
 ['min', 'max', 'n'].forEach(k => $('#sim-' + k).addEventListener('change', e => { S.sim[k] = parseNum(e.target.value); save(); simRefresh(true); }));
 $('#sim-speed').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; S.sim.speed = +b.dataset.v; simPanel(); save(); });
 $('#sim-traj').addEventListener('change', e => { S.sim.traj = e.target.checked; save(); simDraw(); });
+[['L', 'showL'], ['A', 'showA'], ['P', 'showP']].forEach(([k, f]) => $('#sim-show' + k).addEventListener('change', e => { S.sim[f] = e.target.checked; save(); simDraw(); }));
 $('#sim-out').addEventListener('change', e => { S.sim.out = e.target.value; save(); simChart(); });
 $('#sim-der').addEventListener('change', simChart);
 $('#sim-fit').addEventListener('click', () => { simFit(); simDraw(); });
@@ -1820,7 +1825,7 @@ const TIP_SIM = 'Lecture : ▶. Le curseur choisit la position. Glisser le fond 
       SIM.addPt = false; $('#sim-tip').textContent = TIP_SIM; S.sim.out = 'py:P' + i; save(); simPanel(); simDraw(); return;
     }
     const P0 = SIM.frames[SIM.k];
-    if (P0) { const k = S.points.findIndex(q => { const w = toS(...WP(P0[q.s] || [0, 0, 0], [q.x, q.y]), SV); return Math.hypot(w[0] - px, w[1] - py) < 9; }); if (k >= 0) { simPlay(false); ptDrag = k; snap(); sv.setPointerCapture(e.pointerId); return; } }
+    if (P0 && S.sim.showP !== false) { const k = S.points.findIndex(q => { const w = toS(...WP(P0[q.s] || [0, 0, 0], [q.x, q.y]), SV); return Math.hypot(w[0] - px, w[1] - py) < 9; }); if (k >= 0) { simPlay(false); ptDrag = k; snap(); sv.setPointerCapture(e.pointerId); return; } }
     pan = { p: [px, py], c: [SV.cx, SV.cy] }; sv.setPointerCapture(e.pointerId);
   });
   sv.addEventListener('pointermove', e => {
