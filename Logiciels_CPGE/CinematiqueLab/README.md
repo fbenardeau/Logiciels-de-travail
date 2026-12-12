@@ -1,6 +1,6 @@
 # CinematiqueLab — v1.0
 
-**Rôle** : dessin de schémas cinématiques plans (11 liaisons normalisées), graphe des liaisons, calcul de la mobilité et du degré d'hyperstatisme, simulation du mouvement et tracé de trajectoires.
+**Rôle** : dessin de schémas cinématiques plans (11 liaisons normalisées, symboles et noms du cours), barres cassées, cotes (longueurs, angles) et repères liés aux pièces, graphe des liaisons, calcul de la mobilité et du degré d'hyperstatisme, simulation du mouvement, trajectoires et courbes (exports PNG, TikZ, TXT).
 
 **Auteur** : Florian Benardeau (Sciences de l'ingénieur, lycée Henri Loritz, Nancy), réalisé avec l'aide de Claude (IA), 2026.
 **Origine** : fonctions inspirées de https://schema-cinematique.com/ ; réécriture indépendante.
