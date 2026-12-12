@@ -425,6 +425,7 @@ table.lt thead th { white-space: nowrap; }
             <li><b>Barres cassées</b> : avec l'outil Barre, cliquez point par point (double-clic ou Entrée pour finir) ; la barre forme un seul bloc. Double-clic sur une barre existante : ajoute une cassure. Une extrémité accrochée à une liaison, un bâti ou une autre barre suit quand on déplace ce point.</li>
             <li><b>Cotes</b> : longueurs (a, b, L…) et angles (α, β…) entre points du schéma, avec ou sans valeur.</li>
             <li><b>Points</b> : outil Point pour poser des points nommés liés à une pièce ; les points et les noms (liaisons comprises) se déplacent à la souris.</li>
+            <li><b>Rotation</b> : l'élément sélectionné (liaison, bâti, repère) porte une poignée bleue à faire tourner (pas de 5°, Maj : 1°) ; l'encastrement a une poignée orange pour l'angle entre ses pièces.</li>
             <li><b>Exports du schéma</b> : boutons PNG et TikZ au-dessus de la zone de dessin.</li>
             <li><b>Repères</b> : le bouton R<sub>i</sub> d'un solide lui attache un repère (A, x<sub>i</sub>, y<sub>i</sub>, z<sub>i</sub>) pour le paramétrage ; en simulation, les angles entre repères et les cotes peuvent être tracés.</li>
             <li>Outil <b>Sélection</b> : cliquez pour modifier, glissez pour déplacer (les barres attachées suivent). Molette : zoom ; glisser le fond : déplacer la vue. <code>Suppr</code> efface, <code>Ctrl+Z</code> annule.</li>
@@ -822,13 +823,13 @@ function symbol(j, ca, cb, opt = {}) {
             : Rc(-10, -7, 20, 14, ca) + L(-24, 0, 24, 0, cb) + L(-13.5, -5.5, -13.5, 5.5, cb) + L(13.5, -5.5, 13.5, 5.5, cb); break;
     case 'pivglis':    // rectangle traversé par l'axe ; vu de bout : cercle et point
       g = p ? C(0, 0, 8, ca) + C(0, 0, 1.9, cb, cb)
-            : Rc(-10, -7, 20, 14, ca) + L(-24, 0, 24, 0, cb); break;
+            : L(-24, 0, 24, 0, rodB(j, cb)) + Rc(-10, -7, 20, 14, ca); break;
     case 'glissiere':  // tige cachée par le rectangle ; vu de bout : carré barré d'une croix
       g = p ? Rc(-8, -8, 16, 16, ca) + L(-8, -8, 8, 8, cb) + L(-8, 8, 8, -8, cb)
-            : L(-24, 0, 24, 0, cb) + Rc(-10, -7, 20, 14, ca); break; // la tige passe derrière le rectangle
+            : L(-24, 0, 24, 0, rodB(j, cb)) + Rc(-10, -7, 20, 14, ca); break; // la tige passe derrière le rectangle
     case 'helico':     // rectangle avec filet sinusoïdal ; vu de bout : cercle et arc
       g = p ? C(0, 0, 8.5, ca) + Pt('M3.2 -3.6A4.8 4.8 0 1 0 3.9 2.8', cb, 'none', 2.6)
-            : Rc(-11, -7, 22, 14, ca) + L(-24, 0, -11, 0, cb) + L(11, 0, 24, 0, cb) + Pt('M-9 0Q-6.75 -9 -4.5 0T0 0T4.5 0T9 0', cb); break;
+            : Rc(-11, -7, 22, 14, ca) + L(-24, 0, -11, 0, rodB(j, cb)) + L(11, 0, 24, 0, rodB(j, cb)) + Pt('M-9 0Q-6.75 -9 -4.5 0T0 0T4.5 0T9 0', cb); break;
     case 'rotule':     // sphérique : boule (côté b) dans une calotte (côté a)
       g = Pt(arc(10.5, -10, 280), ca) + C(0, 0, 6, cb) + L(4.3, -4.3, 15, -15, cb); break;
     case 'doigt':      // sphérique à doigt : idem avec le doigt
@@ -854,6 +855,11 @@ function symbol(j, ca, cb, opt = {}) {
   return `<g transform="translate(${opt.x || 0} ${opt.y || 0}) rotate(${fmtn(ang)}) scale(${opt.s || 1})">${g}</g>`;
 }
 const fmtn = v => Math.round(v * 100) / 100;
+function rodB(j, cb) { // la tige du symbole est masquée quand une barre du solide b traverse la liaison : la pièce garde sa longueur
+  if (cb === 'none' || !S || !S.barres || j.b == null) return cb;
+  const p = [j.x, j.y], on = S.barres.some(b => b.s === j.b && b.pts.some((A, k) => { const B = b.pts[k + 1]; if (near(p, A)) return true; if (!B) return false; const dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy || 1, t = ((p[0] - A[0]) * dx + (p[1] - A[1]) * dy) / L2; return t >= 0 && t <= 1 && Math.hypot(p[0] - A[0] - t * dx, p[1] - A[1] - t * dy) < 0.6; }));
+  return on ? 'none' : cb;
+}
 function batiSym(x, y, ang, c = '#231F20', s = 1) {
   let h = `<line x1="-15" y1="0" x2="15" y2="0" stroke="${c}" stroke-width="${SW}" stroke-linecap="round" ${NS}/>`;
   for (let i = -12; i <= 12; i += 6) h += `<line x1="${i}" y1="0" x2="${i - 5}" y2="7" stroke="${c}" stroke-width="1.5" stroke-linecap="round" ${NS}/>`;
@@ -908,15 +914,10 @@ function renderScene(v, o) {
     g += batiSym(px, py, b.ang, col(0), ss);
   });
   S.liaisons.forEach((j, i) => {
-    const lo = j.lo || [15, -15], lab = (x, y) => o.names ? `<text x="${fmtn(x + lo[0] * ss)}" y="${fmtn(y + lo[1] * ss)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="#5d6470" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(j.nom)}</text>` : '';
+    const lo = j.lo || [9, -9], lab = (x, y) => o.names ? `<text x="${fmtn(x + lo[0] * ss)}" y="${fmtn(y + lo[1] * ss)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="#5d6470" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(j.nom)}</text>` : '';
     if (PZ) {
       const pa = PZ[j.a] || [0, 0, 0], pb = PZ[j.b] || [0, 0, 0], [ax, ay] = toS(...WP(pa, [j.x, j.y]), v), [bx, by] = toS(...WP(pb, [j.x, j.y]), v);
       const k = planarKind(j).k;
-      if (k === 'slide') { // la tige (b) suit son solide : trait prolongé du symbole jusqu'à la position de b, derrière le corps (a)
-        const dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy);
-        if (d > 0.5) { const ux = dx / d, uy = dy / d, h = 24 * ss, t0 = Math.min(-h, d - h), t1 = Math.max(h, d + h);
-          g += `<line x1="${fmtn(ax + ux * t0)}" y1="${fmtn(ay + uy * t0)}" x2="${fmtn(ax + ux * t1)}" y2="${fmtn(ay + uy * t1)}" stroke="${col(j.b)}" stroke-width="${SW}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`; }
-      }
       if (k === 'slide' || k === 'fix') g += symbol(j, col(j.a), col(j.b), { x: fmtn(ax), y: fmtn(ay), s: fmtn(ss), rot: pa[0] / D2R }) + lab(ax, ay); // la tige glisse sur son propre axe : symbole complet lié à a
       else g += symbol(j, col(j.a), 'none', { x: fmtn(ax), y: fmtn(ay), s: fmtn(ss), rot: pa[0] / D2R }) + symbol(j, 'none', col(j.b), { x: fmtn(bx), y: fmtn(by), s: fmtn(ss), rot: pb[0] / D2R }) + lab(bx, by);
       return;
@@ -940,10 +941,11 @@ function renderScene(v, o) {
   if (!o.hideM) (S.marks || []).forEach((m, i) => { const [x, y] = toS(...(PZ ? WP(PZ[m.s] || [0, 0, 0], [m.x, m.y]) : [m.x, m.y]), v), lo = m.lo || [8, -8], c = col(m.s), sl = o.sel && o.sel.k === 'm' && o.sel.i === i;
     g += (sl ? `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="9" fill="#E5007D" fill-opacity=".16"/>` : '') + `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="3.4" fill="${c}"/><text x="${fmtn(x + lo[0] * ss)}" y="${fmtn(y + lo[1] * ss)}" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" font-style="italic" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(m.nom)}</text>`; });
   if (false && o.edit) (S.points || []).forEach((q, i) => { const [x, y] = toS(q.x, q.y, v), c = PTCOL[i % PTCOL.length], sl = o.sel && o.sel.k === 'p' && o.sel.i === i; g += `${sl ? `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="10" fill="#E5007D" fill-opacity=".16"/>` : ''}<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="4.5" fill="${c}" stroke="#fff" stroke-width="1.5"/><text x="${fmtn(x + 7)}" y="${fmtn(y + 14)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(q.nom)}</text>`; });
+  if (o.edit) rotHandles(v).forEach(h => { const c = h.k === 'ea' ? '#E8541A' : '#2BAAE2'; g += `<line x1="${fmtn(h.cx)}" y1="${fmtn(h.cy)}" x2="${fmtn(h.hx)}" y2="${fmtn(h.hy)}" stroke="${c}" stroke-width="1" stroke-dasharray="3 2"/><circle cx="${fmtn(h.hx)}" cy="${fmtn(h.hy)}" r="5.5" fill="#fff" stroke="${c}" stroke-width="2"><title>${h.k === 'ea' ? 'Angle de l\'encastrement' : 'Rotation'} (glisser)</title></circle>`; });
   if (o.preview) g += o.preview;
   if (o.over) g += o.over(v);
   if (o.triad !== false) {
-    const x0 = 26, y0 = v.H - 34;
+    const x0 = 26, y0 = v.H - 34 - (o.edit ? 44 : 0);
     g += `<g font-family="IBM Plex Mono, monospace" font-size="12" font-weight="600"><line x1="${x0}" y1="${y0}" x2="${x0 + 30}" y2="${y0}" stroke="#231F20" stroke-width="1.6"/><path d="M${x0 + 34} ${y0}l-6 -3v6z" fill="#231F20"/><text x="${x0 + 37}" y="${y0 + 4}" fill="#231F20">x</text>`
       + `<line x1="${x0}" y1="${y0}" x2="${x0}" y2="${y0 - 30}" stroke="#231F20" stroke-width="1.6"/><path d="M${x0} ${y0 - 34}l-3 6h6z" fill="#231F20"/><text x="${x0 - 4}" y="${y0 - 38}" fill="#231F20">y</text>`
       + `<circle cx="${x0}" cy="${y0}" r="4.5" fill="#fff" stroke="#231F20" stroke-width="1.4"/><circle cx="${x0}" cy="${y0}" r="1.4" fill="#231F20"/><text x="${x0 - 16}" y="${y0 + 15}" fill="#231F20">z</text></g>`;
@@ -1056,6 +1058,15 @@ function renderTools() {
 }
 function defB() { return S.act > 0 ? S.act : Math.min(1, S.solides.length - 1); }
 function defA() { return S.act > 0 ? (E.lastA != null && E.lastA !== S.act && E.lastA < S.solides.length ? E.lastA : 0) : 0; }
+function rotHandles(v) { // poignées de rotation de l'élément sélectionné (et angle de l'encastrement)
+  const sl = E.sel; if (!sl) return [];
+  const ss = symScale(v), H = [], mk = (k, x, y, a, r) => { const [cx, cy] = toS(x, y, v); H.push({ k, cx, cy, a, hx: cx + r * Math.cos(a * D2R), hy: cy - r * Math.sin(a * D2R) }); };
+  if (sl.k === 'j') { const j = S.liaisons[sl.i]; if (!j) return H; mk('ang', j.x, j.y, +j.ang || 0, 34 * ss); if (j.t === 'encastrement') mk('ea', j.x, j.y, (+j.ang || 0) + (j.ea == null ? 90 : +j.ea), 22 * ss); }
+  else if (sl.k === 't') { const b = S.batis[sl.i]; if (b) mk('ang', b.x, b.y, +b.ang || 0, 26 * ss); }
+  else if (sl.k === 'r') { const r = (S.solides[sl.i] || {}).rep; if (r && r.on) mk('ang', r.x, r.y, +r.ang || 0, 54); }
+  return H;
+}
+function backSel() { E.tool = 'sel'; E.cote = null; preview = ''; renderTools(); }
 function setTool(t, lt) { if (E.poly) finishPoly(); E.cote = null; preview = ''; E.tool = t; if (lt) E.lt = lt; renderTools(); draw(); }
 
 /* glisser-déposer depuis la palette */
@@ -1095,9 +1106,9 @@ function placeJoint(t, p) {
   snap();
   const perpDef = ['pivot', 'pivglis', 'helico'].includes(t);
   S.liaisons.push({ t, a: defA(), b: defB(), x: p[0], y: p[1], perp: perpDef, ang: ['appui', 'rectiligne', 'ponctuelle'].includes(t) ? 90 : 0, pas: 5, sens: 'd', ligne: 'perp', r: 0, nom: nextName() });
-  E.sel = { k: 'j', i: S.liaisons.length - 1 }; update({ props: true });
+  E.sel = { k: 'j', i: S.liaisons.length - 1 }; backSel(); update({ props: true });
 }
-function placeBati(p) { snap(); S.batis.push({ x: p[0], y: p[1], ang: 0 }); E.sel = { k: 't', i: S.batis.length - 1 }; update({ props: true }); }
+function placeBati(p) { snap(); S.batis.push({ x: p[0], y: p[1], ang: 0 }); E.sel = { k: 't', i: S.batis.length - 1 }; backSel(); update({ props: true }); }
 
 function evPt(e) { const r = $('#cv').getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
 function snapPt(px, py, excl) {
@@ -1117,13 +1128,14 @@ function snapPt(px, py, excl) {
 }
 function hit(px, py) {
   const ss = symScale(V);
+  for (const h of rotHandles(V)) if (Math.hypot(h.hx - px, h.hy - py) < 8) return { k: 'rot', w: h.k, sel: { ...E.sel } };
   let best = null, bd = 14 * ss;
   S.liaisons.forEach((j, i) => { const [x, y] = toS(j.x, j.y); const d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = { k: 'j', i }; } });
   if (best) return best;
   (S.marks || []).forEach((m, i) => { const [x, y] = toS(m.x, m.y); const d = Math.hypot(x - px, y - py); if (d < 8 && d < bd) { bd = d; best = { k: 'm', i }; } });
   if (best) return best;
   const inLab = (x, y, lo, txt, fs) => { const lx = x + lo[0] * ss, ly = y + lo[1] * ss; return px >= lx - 3 && px <= lx + txt.length * fs * 0.62 + 3 && py >= ly - fs && py <= ly + 4; };
-  for (let i = S.liaisons.length - 1; i >= 0; i--) { const j = S.liaisons[i], [x, y] = toS(j.x, j.y); if (E.names && inLab(x, y, j.lo || [15, -15], j.nom, 12)) return { k: 'lab', of: 'j', i }; }
+  for (let i = S.liaisons.length - 1; i >= 0; i--) { const j = S.liaisons[i], [x, y] = toS(j.x, j.y); if (E.names && inLab(x, y, j.lo || [9, -9], j.nom, 12)) return { k: 'lab', of: 'j', i }; }
   for (let i = (S.marks || []).length - 1; i >= 0; i--) { const m = S.marks[i], [x, y] = toS(m.x, m.y); if (inLab(x, y, m.lo || [8, -8], m.nom, 13)) return { k: 'lab', of: 'm', i }; }
   if (E.sel && E.sel.k === 'c' && S.cotes[E.sel.i]) S.cotes[E.sel.i].pts.forEach((q, v) => { const [x, y] = toS(...q); const d = Math.hypot(x - px, y - py); if (d < 9 && d < bd) { bd = d; best = { k: 'c', i: E.sel.i, v }; } });
   if (best) return best;
@@ -1179,7 +1191,7 @@ function polyPreview() {
 function finishPoly() {
   const P = E.poly; E.poly = null; if (!P) return;
   const pts = P.pts.slice(0, -1).filter((q, k, a) => !k || !near(q, a[k - 1]));
-  if (pts.length >= 2) { snap(); S.barres.push({ s: P.s, pts }); E.sel = { k: 'b', i: S.barres.length - 1 }; }
+  if (pts.length >= 2) { snap(); S.barres.push({ s: P.s, pts }); E.sel = { k: 'b', i: S.barres.length - 1 }; E.tool = 'sel'; renderTools(); }
   update({ props: true });
 }
 cv.addEventListener('pointerdown', e => {
@@ -1191,7 +1203,8 @@ cv.addEventListener('pointerdown', e => {
   if (E.tool === 'sel') {
     const h = hit(px, py);
     if (!h) { E.sel = null; drag = { pan: true, p: [px, py], c: [V.cx, V.cy] }; update({ quiet: true, props: true }); }
-    else if (h.k === 'lab') { const it = h.of === 'j' ? S.liaisons[h.i] : S.marks[h.i]; E.sel = { k: h.of, i: h.i }; drag = { lab: h, it, start: JSON.stringify(S), moved: false, p0: [px, py], lo0: (it.lo || (h.of === 'j' ? [15, -15] : [8, -8])).slice() }; update({ quiet: true, props: true }); }
+    else if (h.k === 'rot') { drag = { rot: h, start: JSON.stringify(S), moved: false }; }
+    else if (h.k === 'lab') { const it = h.of === 'j' ? S.liaisons[h.i] : S.marks[h.i]; E.sel = { k: h.of, i: h.i }; drag = { lab: h, it, start: JSON.stringify(S), moved: false, p0: [px, py], lo0: (it.lo || (h.of === 'j' ? [9, -9] : [8, -8])).slice() }; update({ quiet: true, props: true }); }
     else if (h.k === 'c' && h.v == null) { E.sel = { k: 'c', i: h.i }; drag = { cote: h.i, start: JSON.stringify(S), moved: false, p0: [px, py] }; update({ quiet: true, props: true }); }
     else {
       E.sel = { k: h.k, i: h.i };
@@ -1222,12 +1235,12 @@ cv.addEventListener('pointerdown', e => {
     if (E.cote.pts.length >= need) {
       snap(); const c = { t, pts: E.cote.pts, s: E.cote.pts.map(solidAt), nom: nextCoteName(t), val: false, off: t === 'L' ? 18 : 30 };
       if (t === 'A') { const w = c.pts.map(q => toS(...q)), o = Math.hypot(w[1][0] - w[0][0], w[1][1] - w[0][1]); c.off = Math.max(18, Math.min(60, o * 0.5)); }
-      S.cotes.push(c); E.cote = null; E.sel = { k: 'c', i: S.cotes.length - 1 }; update({ props: true });
+      S.cotes.push(c); E.cote = null; E.sel = { k: 'c', i: S.cotes.length - 1 }; backSel(); update({ props: true });
     } else { preview = E.cote.pts.map(q => { const [x, y] = toS(...q); return `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="4" fill="#E5007D"/>`; }).join(''); draw(); }
   } else if (E.tool === 'point') {
     const p = snapPt(px, py, null), used = new Set([...S.liaisons.map(j => j.nom), ...S.marks.map(m => m.nom)]);
     const nom = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].find(c => !used.has(c)) || (() => { let i = 1; while (used.has('P' + i)) i++; return 'P' + i; })();
-    snap(); S.marks.push({ nom, x: p[0], y: p[1], s: solidAt(p) }); E.sel = { k: 'm', i: S.marks.length - 1 }; update({ props: true });
+    snap(); S.marks.push({ nom, x: p[0], y: p[1], s: solidAt(p) }); E.sel = { k: 'm', i: S.marks.length - 1 }; backSel(); update({ props: true });
   } else if (E.tool === 'bati') {
     placeBati(snapPt(px, py));
   } else if (E.tool === 'lia') {
@@ -1244,6 +1257,14 @@ cv.addEventListener('pointermove', e => {
   if (!drag) return;
   if (drag.pan) { V.cx = drag.c[0] - (px - drag.p[0]) / V.k; V.cy = drag.c[1] + (py - drag.p[1]) / V.k; draw(); return; }
   if (drag.poly) { if (Math.hypot(px - drag.p0[0], py - drag.p0[1]) > 6) drag.dragged = true; return; }
+  if (drag.rot) { // rotation à la souris (pas de 5°, Maj : 1°)
+    if (!drag.moved) { hist.push(drag.start); drag.moved = true; }
+    const r = drag.rot, sl = r.sel, it = sl.k === 'j' ? S.liaisons[sl.i] : sl.k === 't' ? S.batis[sl.i] : S.solides[sl.i].rep;
+    const [cx, cy] = toS(it.x, it.y), st = e.shiftKey ? 1 : 5; let a = Math.round(Math.atan2(-(py - cy), px - cx) / D2R / st) * st;
+    if (r.w === 'ea') { a -= +it.ang || 0; while (a > 180) a -= 360; while (a <= -180) a += 360; it.ea = a; }
+    else { while (a > 180) a -= 360; while (a <= -180) a += 360; it.ang = a; }
+    draw(); return;
+  }
   if (drag.lab) { // nom déplacé à la souris
     if (!drag.moved && Math.hypot(px - drag.p0[0], py - drag.p0[1]) < 3) return;
     if (!drag.moved) { hist.push(drag.start); drag.moved = true; }
@@ -1277,7 +1298,7 @@ function endDrag(e) {
   if (drag.poly) { const dr = drag.dragged; drag = null; if (dr) { E.poly.pts.push(E.poly.pts[E.poly.pts.length - 1].slice()); finishPoly(); } else { E.poly.pts.push(E.poly.pts[0].slice()); E.poly.pts.splice(1, 1); } return; }
   if (drag.item && drag.moved && drag.item.k === 'c') { const c = S.cotes[drag.item.i]; c.s[drag.item.v] = solidAt(c.pts[drag.item.v]); }
   if (drag.item && drag.moved && drag.item.k === 'm') { const q = S.marks[drag.item.i]; q.s = solidAt([q.x, q.y]); }
-  const m = (drag.item || drag.cote != null || drag.lab) && drag.moved; drag = null;
+  const m = (drag.item || drag.cote != null || drag.lab || drag.rot) && drag.moved; drag = null;
   if (m) update({ props: true }); else draw();
 }
 cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
