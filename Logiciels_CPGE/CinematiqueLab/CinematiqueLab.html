@@ -788,7 +788,7 @@ function normalize(st) {
   const s = Object.assign(blank(), st || {});
   s.solides = (s.solides && s.solides.length ? s.solides : blank().solides).map((x, i) => {
     const o = { nom: String(x.nom ?? (i ? 'Solide ' + i : 'Bâti')), c: x.c || (i ? PALETTE[(i - 1) % PALETTE.length] : '#231F20') };
-    if (x.rep && typeof x.rep === 'object') o.rep = { on: x.rep.on !== false, x: +x.rep.x || 0, y: +x.rep.y || 0, ang: +x.rep.ang || 0, o: String(x.rep.o || '') };
+    if (x.rep && typeof x.rep === 'object') o.rep = { on: x.rep.on !== false, x: +x.rep.x || 0, y: +x.rep.y || 0, ang: +x.rep.ang || 0, o: String(x.rep.o || ''), lx: +x.rep.lx || 42, ly: +x.rep.ly || 42 };
     return o;
   });
   s.liaisons = (s.liaisons || []).map((j, i) => ({ t: TYPES[j.t] ? j.t : 'pivot', a: +j.a || 0, b: +j.b || 0, x: +j.x || 0, y: +j.y || 0, perp: !!j.perp, ang: +j.ang || 0, pas: j.pas == null ? 5 : +j.pas, sens: j.sens === 'g' ? 'g' : 'd', ligne: j.ligne === 'plan' ? 'plan' : 'perp', r: +j.r || 0, nom: String(j.nom || 'L' + (i + 1)), ...(Array.isArray(j.lo) ? { lo: [+j.lo[0] || 0, +j.lo[1] || 0] } : {}), ...(j.ea != null ? { ea: +j.ea || 0 } : {}), ...(j.aa != null ? { aa: +j.aa || 0 } : {}) }));
@@ -894,14 +894,14 @@ function isAttached(p, bi) { // extrémité de barre accrochée à une liaison, 
 function repArrows(v, si, P, o = {}) { // repère (O, x_i, y_i, z_i) d'un solide
   const s = S.solides[si]; if (!s || !s.rep || !s.rep.on) return '';
   const ps = P ? (P[si] || [0, 0, 0]) : [0, 0, 0], O = WP(ps, [s.rep.x, s.rep.y]), a = (s.rep.ang * D2R + ps[0]);
-  const [ox, oy] = toS(...O, v), Lp = 42, c = s.c, ux = Math.cos(a), uy = -Math.sin(a), vx = -Math.sin(a), vy = -Math.cos(a);
-  const arr = (dx, dy, lab) => {
+  const [ox, oy] = toS(...O, v), c = s.c, ux = Math.cos(a), uy = -Math.sin(a), vx = -Math.sin(a), vy = -Math.cos(a);
+  const arr = (dx, dy, lab, Lp) => {
     const ex = ox + dx * Lp, ey = oy + dy * Lp, hx = -dx * 8, hy = -dy * 8, px = -dy * 3.5, py = dx * 3.5;
-    return `<line x1="${fmtn(ox)}" y1="${fmtn(oy)}" x2="${fmtn(ex)}" y2="${fmtn(ey)}" stroke="${c}" stroke-width="1.6"/><path d="M${fmtn(ex)} ${fmtn(ey)}l${fmtn(hx + px)} ${fmtn(hy + py)}l${fmtn(-2 * px)} ${fmtn(-2 * py)}z" fill="${c}"/>`
+    return `<line x1="${fmtn(ox)}" y1="${fmtn(oy)}" x2="${fmtn(ex)}" y2="${fmtn(ey)}" stroke="${c}" stroke-width="1.6" stroke-dasharray="5 3"/><path d="M${fmtn(ex)} ${fmtn(ey)}l${fmtn(hx + px)} ${fmtn(hy + py)}l${fmtn(-2 * px)} ${fmtn(-2 * py)}z" fill="${c}"/>`
       + `<text x="${fmtn(ex + dx * 9)}" y="${fmtn(ey + dy * 9 + 4)}" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="13" font-style="italic" font-weight="600" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${lab}<tspan font-size="9.5" dy="3">${si}</tspan></text>`;
   };
   const sel = o.sel ? `<circle cx="${fmtn(ox)}" cy="${fmtn(oy)}" r="12" fill="#E5007D" fill-opacity=".16"/>` : '';
-  return `<g>${sel}${arr(ux, uy, 'x')}${arr(vx, vy, 'y')}<circle cx="${fmtn(ox)}" cy="${fmtn(oy)}" r="4.2" fill="#fff" stroke="${c}" stroke-width="1.4"/><circle cx="${fmtn(ox)}" cy="${fmtn(oy)}" r="1.3" fill="${c}"/>`
+  return `<g>${sel}${arr(ux, uy, 'x', +s.rep.lx || 42)}${arr(vx, vy, 'y', +s.rep.ly || 42)}<circle cx="${fmtn(ox)}" cy="${fmtn(oy)}" r="4.2" fill="#fff" stroke="${c}" stroke-width="1.4"/><circle cx="${fmtn(ox)}" cy="${fmtn(oy)}" r="1.3" fill="${c}"/>`
     + `<text x="${fmtn(ox - 13)}" y="${fmtn(oy + 15)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-style="italic" font-weight="600" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">z<tspan font-size="9" dy="3">${si}</tspan></text></g>`;
 }
 function renderScene(v, o) {
@@ -956,7 +956,8 @@ function renderScene(v, o) {
   if (!o.hideM) (S.marks || []).forEach((m, i) => { const [x, y] = toS(...(PZ ? WP(PZ[m.s] || [0, 0, 0], [m.x, m.y]) : [m.x, m.y]), v), lo = m.lo || [8, -8], c = col(m.s), sl = o.sel && o.sel.k === 'm' && o.sel.i === i;
     g += (sl ? `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="9" fill="#E5007D" fill-opacity=".16"/>` : '') + `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="3.4" fill="${c}"/><text x="${fmtn(x + lo[0] * ss)}" y="${fmtn(y + lo[1] * ss)}" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" font-style="italic" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(m.nom)}</text>`; });
   if (false && o.edit) (S.points || []).forEach((q, i) => { const [x, y] = toS(q.x, q.y, v), c = PTCOL[i % PTCOL.length], sl = o.sel && o.sel.k === 'p' && o.sel.i === i; g += `${sl ? `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="10" fill="#E5007D" fill-opacity=".16"/>` : ''}<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="4.5" fill="${c}" stroke="#fff" stroke-width="1.5"/><text x="${fmtn(x + 7)}" y="${fmtn(y + 14)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(q.nom)}</text>`; });
-  if (o.edit) rotHandles(v).forEach(h => { const c = h.k === 'ea' ? '#E8541A' : h.k === 'aa' ? '#73C832' : '#2BAAE2'; g += `<line x1="${fmtn(h.cx)}" y1="${fmtn(h.cy)}" x2="${fmtn(h.hx)}" y2="${fmtn(h.hy)}" stroke="${c}" stroke-width="1" stroke-dasharray="3 2"/><circle cx="${fmtn(h.hx)}" cy="${fmtn(h.hy)}" r="5.5" fill="#fff" stroke="${c}" stroke-width="2"><title>${h.k === 'ea' ? 'Orientation de la pièce b' : h.k === 'aa' ? 'Orientation de la pièce a' : 'Rotation'} (glisser)</title></circle>`; });
+  if (o.edit) rotHandles(v).forEach(h => { if (h.k === 'lx' || h.k === 'ly') { g += `<rect x="${fmtn(h.hx - 4.5)}" y="${fmtn(h.hy - 4.5)}" width="9" height="9" fill="#fff" stroke="#E5007D" stroke-width="1.8"><title>Longueur de l'axe (glisser)</title></rect>`; return; }
+    const c = h.k === 'ea' ? '#E8541A' : h.k === 'aa' ? '#73C832' : '#2BAAE2'; g += `<line x1="${fmtn(h.cx)}" y1="${fmtn(h.cy)}" x2="${fmtn(h.hx)}" y2="${fmtn(h.hy)}" stroke="${c}" stroke-width="1" stroke-dasharray="3 2"/><circle cx="${fmtn(h.hx)}" cy="${fmtn(h.hy)}" r="5.5" fill="#fff" stroke="${c}" stroke-width="2"><title>${h.k === 'ea' ? 'Orientation de la pièce b' : h.k === 'aa' ? 'Orientation de la pièce a' : 'Rotation'} (glisser)</title></circle>`; });
   if (o.preview) g += o.preview;
   if (o.over) g += o.over(v);
   if (o.triad !== false) {
@@ -1078,7 +1079,7 @@ function rotHandles(v) { // poignées de rotation de l'élément sélectionné (
   const ss = symScale(v), H = [], mk = (k, x, y, a, r) => { const [cx, cy] = toS(x, y, v); H.push({ k, cx, cy, a, hx: cx + r * Math.cos(a * D2R), hy: cy - r * Math.sin(a * D2R) }); };
   if (sl.k === 'j') { const j = S.liaisons[sl.i]; if (!j) return H; mk('ang', j.x, j.y, +j.ang || 0, 34 * ss); if (hasEa(j)) mk('ea', j.x, j.y, (+j.ang || 0) + EA_A[j.t] + eaOf(j), 26 * ss); if (j.t === 'appui' && !j.perp) mk('aa', j.x, j.y, (+j.ang || 0) + aaOf(j), 26 * ss); }
   else if (sl.k === 't') { const b = S.batis[sl.i]; if (b) mk('ang', b.x, b.y, +b.ang || 0, 26 * ss); }
-  else if (sl.k === 'r') { const r = (S.solides[sl.i] || {}).rep; if (r && r.on) mk('ang', r.x, r.y, +r.ang || 0, 54); }
+  else if (sl.k === 'r') { const r = (S.solides[sl.i] || {}).rep; if (r && r.on) { mk('ang', r.x, r.y, +r.ang || 0, (+r.lx || 42) + 22); mk('lx', r.x, r.y, +r.ang || 0, +r.lx || 42); mk('ly', r.x, r.y, (+r.ang || 0) + 90, +r.ly || 42); } }
   return H;
 }
 function backSel() { E.tool = 'sel'; E.cote = null; preview = ''; renderTools(); }
@@ -1277,6 +1278,7 @@ cv.addEventListener('pointermove', e => {
     if (!drag.moved) { hist.push(drag.start); drag.moved = true; }
     const r = drag.rot, sl = r.sel, it = sl.k === 'j' ? S.liaisons[sl.i] : sl.k === 't' ? S.batis[sl.i] : S.solides[sl.i].rep;
     const [cx, cy] = toS(it.x, it.y), st = e.shiftKey ? 1 : 5; let a = Math.round(Math.atan2(-(py - cy), px - cx) / D2R / st) * st;
+    if (r.w === 'lx' || r.w === 'ly') { const b = ((+it.ang || 0) + (r.w === 'ly' ? 90 : 0)) * D2R; it[r.w] = Math.max(10, Math.round((px - cx) * Math.cos(b) - (py - cy) * Math.sin(b))); draw(); return; }
     if (r.w === 'aa') { it.aa = (((a - (+it.ang || 0)) % 360) + 360) % 360; }
     else if (r.w === 'ea') { a -= (+it.ang || 0) + EA_A[it.t]; if (it.t === 'encastrement') { while (a > 180) a -= 360; while (a <= -180) a += 360; } else a = ((a % 360) + 360) % 360; it.ea = a; }
     else { while (a > 180) a -= 360; while (a <= -180) a += 360; it.ang = a; }
@@ -1472,7 +1474,9 @@ function renderProps() {
       <label for="p-ro">Nom de l'origine</label><input class="in" id="p-ro" data-p="ro" value="${esc(so.rep.o)}" placeholder="A, O, B…">
       <span class="l">Origine (mm)</span><span class="xy"><input class="in" data-p="rx" value="${fmt(so.rep.x, 2)}" aria-label="x"><input class="in" data-p="ry" value="${fmt(so.rep.y, 2)}" aria-label="y"></span>
       ${js.length ? `<label for="p-rj">Placer sur</label><select class="in" id="p-rj" data-p="rj"><option value="">—</option>${js.map(j => `<option value="${esc(j.nom)}">liaison ${esc(j.nom)}</option>`).join('')}</select>` : ''}
-      <label for="p-ra">Angle (x<sub>0</sub>, x<sub>${sel.i}</sub>) initial (°)</label><input class="in" id="p-ra" data-p="ra" value="${fmt(so.rep.ang, 2)}"></div>
+      <label for="p-ra">Angle (x<sub>0</sub>, x<sub>${sel.i}</sub>) initial (°)</label><input class="in" id="p-ra" data-p="ra" value="${fmt(so.rep.ang, 2)}">
+      <label for="p-rlx">Longueur de x<sub>${sel.i}</sub> (px)</label><input class="in" id="p-rlx" data-p="rlx" value="${fmt(so.rep.lx || 42, 0)}">
+      <label for="p-rly">Longueur de y<sub>${sel.i}</sub> (px)</label><input class="in" id="p-rly" data-p="rly" value="${fmt(so.rep.ly || 42, 0)}"></div>
       <p class="sub">Repère R<sub>${sel.i}</sub> = (${esc(so.rep.o || 'O')}, x<sub>${sel.i}</sub>, y<sub>${sel.i}</sub>, z<sub>${sel.i}</sub>) lié au solide ${sel.i}, z vers l'observateur. En simulation il suit le solide : les angles entre repères et la position de l'origine peuvent être tracés.</p>`;
   } else if (sel.k === 't') {
     const t = S.batis[sel.i]; if (!t) return;
@@ -1496,7 +1500,7 @@ $('#props-b').addEventListener('change', e => {
   snap();
   if (E.sel.k === 'r') {
     const R = it.rep;
-    if (p === 'ro') R.o = t.value.trim(); else if (p === 'rx') R.x = parseNum(t.value); else if (p === 'ry') R.y = parseNum(t.value); else if (p === 'ra') R.ang = parseNum(t.value);
+    if (p === 'ro') R.o = t.value.trim(); else if (p === 'rx') R.x = parseNum(t.value); else if (p === 'ry') R.y = parseNum(t.value); else if (p === 'ra') R.ang = parseNum(t.value); else if (p === 'rlx') R.lx = Math.max(10, parseNum(t.value) || 42); else if (p === 'rly') R.ly = Math.max(10, parseNum(t.value) || 42);
     else if (p === 'rj') { const j = S.liaisons.find(q => q.nom === t.value); if (j) { R.x = j.x; R.y = j.y; if (!R.o) R.o = j.nom; } }
     update({ props: true }); return;
   }
