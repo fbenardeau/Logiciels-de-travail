@@ -836,17 +836,17 @@ function symbol(j, ca, cb, opt = {}) {
       g = Pt(arc(10.5, 5, 255), ca) + C(0, 0, 6, cb) + L(4.3, -4.3, 15, -15, cb) + L(0, -6, 0, -14, cb); break;
     case 'appui':      // deux plans parallèles
       g = p ? Rc(-11, -11, 15, 15, ca) + Rc(-4, -4, 15, 15, cb, 'none')
-            : L(-2.5, -15, -2.5, 15, ca) + L(-2.5, 0, -11, 7, ca) + L(2.5, -15, 2.5, 15, cb) + L(2.5, 0, 11, -7, cb); break;
+            : L(-2.5, -15, -2.5, 15, ca) + L(-2.5, 0, -11, 7, ca) + L(2.5, -15, 2.5, 15, cb) + tailB(j, 2.5, 0, 0, 11, cb); break;
     case 'annulaire':  // sphère-cylindre : boule dans une gorge (axe dans le plan) ou dans un demi-cercle (axe vers l'observateur)
-      g = p ? Pt(arc(10, 0, 180), ca) + L(0, 10, 0, 17, ca) + C(0, 0, 6.5, cb) + L(4.6, -4.6, 14, -14, cb)
-            : Pt('M-14 -3L-14 7L14 7L14 -3', ca) + L(0, 7, 0, 15, ca) + C(0, 0, 7, cb) + L(5, -5, 14, -14, cb); break;
+      g = p ? Pt(arc(10, 0, 180), ca) + L(0, 10, 0, 17, ca) + tailB(j, 0, 0, 0, 19.8, cb) + C(0, 0, 6.5, cb)
+            : Rc(-14, -7, 28, 14, ca, 'none') + L(0, 7, 0, 15, ca) + tailB(j, 0, 0, 0, 19.8, cb) + C(0, 0, 7, cb); break; // rectangle fermé, caché derrière la boule
     case 'rectiligne': // cylindre-plan : plan (a) et arête (b) vue de bout (triangle) ou de face (trapèze)
       if (p) g = Rc(-11, -11, 22, 22, ca) + L(-8, 0, 8, 0, cb, 3) + L(0, 0, 0, -14, cb);
-      else if (j.ligne === 'plan') g = L(0, -16, 0, 16, ca) + L(0, 0, -10, 0, ca) + Pt('M0 -8L0 8L11 12L11 -12Z', cb, '#fff') + L(11, 0, 20, 0, cb);
-      else g = L(0, -14, 0, 14, ca) + L(0, 0, -10, 0, ca) + Pt('M0 0L12 -7L12 7Z', cb, '#fff') + L(12, 0, 21, 0, cb); break;
+      else if (j.ligne === 'plan') g = L(0, -16, 0, 16, ca) + L(0, 0, -10, 0, ca) + tailB(j, 5.5, 0, 0, 14.5, cb) + Pt('M0 -8L0 8L11 12L11 -12Z', cb, '#fff');
+      else g = L(0, -14, 0, 14, ca) + L(0, 0, -10, 0, ca) + tailB(j, 8, 0, 0, 13, cb) + Pt('M0 0L12 -7L12 7Z', cb, '#fff'); break;
     case 'ponctuelle': // sphère-plan : plan (a) et boule (b)
       g = p ? Rc(-11, -11, 22, 22, ca) + C(0, 0, 5, cb) + C(0, 0, 1.4, cb, cb)
-            : L(0, -14, 0, 14, ca) + L(0, 0, -10, 0, ca) + C(7, 0, 7, cb) + L(12, -5, 19, -12, cb); break;
+            : L(0, -14, 0, 14, ca) + L(0, 0, -10, 0, ca) + tailB(j, 7, 0, 0, 17, cb) + C(7, 0, 7, cb); break;
     case 'encastrement': // les deux traits liés par un triangle plein
       { const e = (j.ea == null ? 90 : +j.ea) * D2R, c = Math.cos(e), s = -Math.sin(e), sd = c <= 1e-9 ? -1 : 1; // angle de la pièce b par rapport à a (90° par défaut)
         g = L(-16, 0, 16, 0, ca) + L(0, 0, fmtn(15 * c), fmtn(15 * s), cb) + Pt(`M0 0L${fmtn(sd * 8.5)} 0L${fmtn(9 * c)} ${fmtn(9 * s)}Z`, cb, 'c', 1); } break;
@@ -855,6 +855,15 @@ function symbol(j, ca, cb, opt = {}) {
   return `<g transform="translate(${opt.x || 0} ${opt.y || 0}) rotate(${fmtn(ang)}) scale(${opt.s || 1})">${g}</g>`;
 }
 const fmtn = v => Math.round(v * 100) / 100;
+// orientation de la pièce b par rapport à la pièce a (traits d'attache) : angle ea mesuré de l'attache de a vers celle de b
+const EA_A = { appui: 219.5, annulaire: 270, rectiligne: 180, ponctuelle: 180, encastrement: 0 }, EA_DEF = { appui: 180, annulaire: 135, rectiligne: 180, ponctuelle: 225, encastrement: 90 };
+const hasEa = j => j.t === 'encastrement' || j.t === 'annulaire' || (!j.perp && (j.t === 'appui' || j.t === 'rectiligne' || j.t === 'ponctuelle'));
+const eaOf = j => j.ea == null ? EA_DEF[j.t] : +j.ea;
+function tailB(j, cx, cy, r0, r1, cb) {
+  if (cb === 'none') return '';
+  const a = (EA_A[j.t] + eaOf(j)) * D2R, ux = Math.cos(a), uy = -Math.sin(a);
+  return `<line x1="${fmtn(cx + r0 * ux)}" y1="${fmtn(cy + r0 * uy)}" x2="${fmtn(cx + r1 * ux)}" y2="${fmtn(cy + r1 * uy)}" stroke="${cb}" stroke-width="${SW}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+}
 function rodB(j, cb) { // la tige du symbole est masquée quand une barre du solide b traverse la liaison : la pièce garde sa longueur
   if (cb === 'none' || !S || !S.barres || j.b == null) return cb;
   const p = [j.x, j.y], on = S.barres.some(b => b.s === j.b && b.pts.some((A, k) => { const B = b.pts[k + 1]; if (near(p, A)) return true; if (!B) return false; const dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy || 1, t = ((p[0] - A[0]) * dx + (p[1] - A[1]) * dy) / L2; return t >= 0 && t <= 1 && Math.hypot(p[0] - A[0] - t * dx, p[1] - A[1] - t * dy) < 0.6; }));
@@ -1061,7 +1070,7 @@ function defA() { return S.act > 0 ? (E.lastA != null && E.lastA !== S.act && E.
 function rotHandles(v) { // poignées de rotation de l'élément sélectionné (et angle de l'encastrement)
   const sl = E.sel; if (!sl) return [];
   const ss = symScale(v), H = [], mk = (k, x, y, a, r) => { const [cx, cy] = toS(x, y, v); H.push({ k, cx, cy, a, hx: cx + r * Math.cos(a * D2R), hy: cy - r * Math.sin(a * D2R) }); };
-  if (sl.k === 'j') { const j = S.liaisons[sl.i]; if (!j) return H; mk('ang', j.x, j.y, +j.ang || 0, 34 * ss); if (j.t === 'encastrement') mk('ea', j.x, j.y, (+j.ang || 0) + (j.ea == null ? 90 : +j.ea), 22 * ss); }
+  if (sl.k === 'j') { const j = S.liaisons[sl.i]; if (!j) return H; mk('ang', j.x, j.y, +j.ang || 0, 34 * ss); if (hasEa(j)) mk('ea', j.x, j.y, (+j.ang || 0) + EA_A[j.t] + eaOf(j), 26 * ss); }
   else if (sl.k === 't') { const b = S.batis[sl.i]; if (b) mk('ang', b.x, b.y, +b.ang || 0, 26 * ss); }
   else if (sl.k === 'r') { const r = (S.solides[sl.i] || {}).rep; if (r && r.on) mk('ang', r.x, r.y, +r.ang || 0, 54); }
   return H;
@@ -1261,7 +1270,7 @@ cv.addEventListener('pointermove', e => {
     if (!drag.moved) { hist.push(drag.start); drag.moved = true; }
     const r = drag.rot, sl = r.sel, it = sl.k === 'j' ? S.liaisons[sl.i] : sl.k === 't' ? S.batis[sl.i] : S.solides[sl.i].rep;
     const [cx, cy] = toS(it.x, it.y), st = e.shiftKey ? 1 : 5; let a = Math.round(Math.atan2(-(py - cy), px - cx) / D2R / st) * st;
-    if (r.w === 'ea') { a -= +it.ang || 0; while (a > 180) a -= 360; while (a <= -180) a += 360; it.ea = a; }
+    if (r.w === 'ea') { a -= (+it.ang || 0) + EA_A[it.t]; if (it.t === 'encastrement') { while (a > 180) a -= 360; while (a <= -180) a += 360; } else a = ((a % 360) + 360) % 360; it.ea = a; }
     else { while (a > 180) a -= 360; while (a <= -180) a += 360; it.ang = a; }
     draw(); return;
   }
@@ -1406,7 +1415,7 @@ function renderProps() {
       <label for="p-ang">${!planAx ? esc(T.dir) + ' (°)' : j.perp ? (j.t === 'rectiligne' ? 'Ligne de contact (°)' : 'Orientation du symbole (°)') : 'Angle avec x (°)'}</label><input class="in" id="p-ang" data-p="ang" value="${fmt(j.ang, 2)}">
       ${j.t === 'rectiligne' && !j.perp ? `<span class="l">Ligne de contact</span><span class="seg" role="radiogroup" data-seg="ligne"><button type="button" role="radio" data-v="perp" aria-checked="${j.ligne !== 'plan'}">selon z</button><button type="button" role="radio" data-v="plan" aria-checked="${j.ligne === 'plan'}">dans le plan</button></span>` : ''}
       ${(j.t === 'ponctuelle' || (j.t === 'rectiligne' && j.ligne !== 'plan')) && !j.perp ? `<label for="p-r">Rayon côté b (mm)</label><input class="in" id="p-r" data-p="r" value="${fmt(j.r || 0, 3)}" title="Rayon de courbure de la surface du solide b au contact (galet, came circulaire) ; 0 pour une pointe. Sert à la simulation.">` : ''}
-      ${j.t === 'encastrement' ? `<label for="p-ea">Angle de b par rapport à a (°)</label><input class="in" id="p-ea" data-p="ea" value="${fmt(j.ea == null ? 90 : j.ea, 2)}">` : ''}
+      ${hasEa(j) ? `<label for="p-ea">Angle de b par rapport à a (°)</label><input class="in" id="p-ea" data-p="ea" value="${fmt(eaOf(j), 2)}">` : ''}
       ${j.t === 'helico' ? `<label for="p-pas">Pas (mm/tour)</label><input class="in" id="p-pas" data-p="pas" value="${fmt(j.pas, 3)}"><span class="l">Hélice</span><span class="seg" role="radiogroup" data-seg="sens"><button type="button" role="radio" data-v="d" aria-checked="${j.sens !== 'g'}">à droite</button><button type="button" role="radio" data-v="g" aria-checked="${j.sens === 'g'}">à gauche</button></span>` : ''}
     </div>
     <div><div class="sub" style="margin-bottom:4px">Torseur cinématique {V<sub>${j.b}/${j.a}</sub>} en ${esc(j.nom)}, base (x, y, z) :</div>${torsHTML(j, sel.i)}</div>
@@ -1483,7 +1492,7 @@ $('#props-b').addEventListener('change', e => {
   }
   if (E.sel.k === 'c') { if (p === 'cn') it.nom = t.value.trim() || it.nom; else if (p === 'cv') it.val = t.checked; else if (/^cs\d$/.test(p)) it.s[+p[2]] = +t.value; else if (p === 'co') it.off = parseNum(t.value); update({ props: true }); return; }
   if (p === 'nom') it.nom = t.value.trim() || it.nom;
-  else if (p === 't') { it.t = t.value; if (['pivot', 'pivglis', 'helico', 'glissiere'].includes(it.t) === false && it.t !== 'encastrement' && it.t !== 'rotule') { /* garde l'orientation */ } }
+  else if (p === 't') { it.t = t.value; delete it.ea; if (['pivot', 'pivglis', 'helico', 'glissiere'].includes(it.t) === false && it.t !== 'encastrement' && it.t !== 'rotule') { /* garde l'orientation */ } }
   else if (['a', 'b', 's'].includes(p)) it[p] = +t.value;
   else it[p] = parseNum(t.value);
   update({ props: true });
