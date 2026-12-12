@@ -521,7 +521,7 @@ table.lt thead th { white-space: nowrap; }
       </div>
       <div class="anal">
         <div class="col">
-          <div class="card"><div class="card-top"><h2>Graphe des liaisons</h2><div class="btns"><button type="button" class="btn ghost sq" id="g-png" title="Exporter le graphe en image PNG">PNG</button><button type="button" class="btn ghost sq" id="g-tikz" title="Exporter le graphe en code TikZ (LaTeX)">TikZ</button></div></div><div class="graph" id="graph"></div></div>
+          <div class="card"><div class="card-top"><h2>Graphe des liaisons</h2><div class="btns"><button type="button" class="btn ghost sq" id="g-auto" title="Remettre les solides en cercle (les solides se déplacent à la souris)">Disposition auto</button><button type="button" class="btn ghost sq" id="g-png" title="Exporter le graphe en image PNG">PNG</button><button type="button" class="btn ghost sq" id="g-tikz" title="Exporter le graphe en code TikZ (LaTeX)">TikZ</button></div></div><div class="graph" id="graph"></div></div>
           <div class="card"><div class="card-top"><h2>Liaisons du mécanisme</h2></div><div class="card-b"><div class="scroll"><table class="t lt" id="an-lt"></table></div></div></div>
         </div>
         <div class="col">
@@ -875,12 +875,13 @@ function normalize(st) {
     if (x.rep && typeof x.rep === 'object') o.rep = { on: x.rep.on !== false, x: +x.rep.x || 0, y: +x.rep.y || 0, ang: +x.rep.ang || 0, o: String(x.rep.o || ''), lx: +x.rep.lx || 42, ly: +x.rep.ly || 42 };
     return o;
   });
-  s.liaisons = (s.liaisons || []).map((j, i) => ({ t: TYPES[j.t] ? j.t : 'pivot', a: +j.a || 0, b: +j.b || 0, x: +j.x || 0, y: +j.y || 0, perp: !!j.perp, ang: +j.ang || 0, pas: j.pas == null ? 5 : +j.pas, sens: j.sens === 'g' ? 'g' : 'd', ligne: j.ligne === 'plan' ? 'plan' : 'perp', r: +j.r || 0, nom: String(j.nom || 'L' + (i + 1)), ...(Array.isArray(j.lo) ? { lo: [+j.lo[0] || 0, +j.lo[1] || 0] } : {}), ...(j.ea != null ? { ea: +j.ea || 0 } : {}), ...(j.aa != null ? { aa: +j.aa || 0 } : {}), ...(j.vr ? { vr: true } : {}), ...(TYPES[j.t] && TYPES[j.t].trans ? { pa: String(j.pa || ''), pb: String(j.pb || ''), ra: +j.ra || 0, rb: +j.rb || 0, int: !!j.int } : {}), ...(j.t === 'roue' ? { fp: Array.isArray(j.fp) ? [+j.fp[0] || 0, +j.fp[1] || 0] : [0, 0], lin: !!j.lin } : {}), ...(j.t === 'came' ? { fp: Array.isArray(j.fp) ? [+j.fp[0] || 0, +j.fp[1] || 0] : [0, 0], sv: ['plat', 'galet', 'pointe'].includes(j.sv) ? j.sv : 'plat', rg: j.rg == null ? 8 : +j.rg, loi: CAM_LOIS[j.loi] ? j.loi : 'harm', h: j.h == null ? 10 : +j.h, b1: j.b1 == null ? 120 : +j.b1, b2: j.b2 == null ? 60 : +j.b2, b3: j.b3 == null ? 120 : +j.b3 } : {}) }));
+  s.liaisons = (s.liaisons || []).map((j, i) => ({ t: TYPES[j.t] ? j.t : 'pivot', a: +j.a || 0, b: +j.b || 0, x: +j.x || 0, y: +j.y || 0, perp: !!j.perp, ang: +j.ang || 0, pas: j.pas == null ? 5 : +j.pas, sens: j.sens === 'g' ? 'g' : 'd', ligne: j.ligne === 'plan' ? 'plan' : 'perp', r: +j.r || 0, nom: String(j.nom || 'L' + (i + 1)), ...(Array.isArray(j.lo) ? { lo: [+j.lo[0] || 0, +j.lo[1] || 0] } : {}), ...(j.ea != null ? { ea: +j.ea || 0 } : {}), ...(j.aa != null ? { aa: +j.aa || 0 } : {}), ...(j.vr ? { vr: true } : {}), ...(TYPES[j.t] && TYPES[j.t].trans ? { pa: String(j.pa || ''), pb: String(j.pb || ''), ra: +j.ra || 0, rb: +j.rb || 0, int: !!j.int } : {}), ...(j.t === 'roue' ? { fp: Array.isArray(j.fp) ? [+j.fp[0] || 0, +j.fp[1] || 0] : [0, 0], lin: !!j.lin, ...(j.lg ? { lg: +j.lg } : {}) } : {}), ...(j.t === 'came' ? { fp: Array.isArray(j.fp) ? [+j.fp[0] || 0, +j.fp[1] || 0] : [0, 0], sv: ['plat', 'galet', 'pointe'].includes(j.sv) ? j.sv : 'plat', rg: j.rg == null ? 8 : +j.rg, loi: CAM_LOIS[j.loi] ? j.loi : 'harm', h: j.h == null ? 10 : +j.h, b1: j.b1 == null ? 120 : +j.b1, b2: j.b2 == null ? 60 : +j.b2, b3: j.b3 == null ? 120 : +j.b3 } : {}) }));
   s.points = (s.points || []).map((p, i) => ({ nom: String(p.nom || 'P' + (i + 1)), s: Math.min(Math.max(0, +p.s || 0), s.solides.length - 1), x: +p.x || 0, y: +p.y || 0 }));
   s.sim = (s.sim && typeof s.sim === 'object') ? s.sim : {};
   // barres : lignes brisées d'un seul bloc ; ancien format (x1, y1, x2, y2) converti
   s.barres = (s.barres || []).map(b => ({ s: +b.s || 0, pts: Array.isArray(b.pts) && b.pts.length >= 2 ? b.pts.map(p => [+p[0] || 0, +p[1] || 0]) : [[+b.x1 || 0, +b.y1 || 0], [+b.x2 || 0, +b.y2 || 0]] }));
   s.batis = (s.batis || []).map(b => ({ x: +b.x || 0, y: +b.y || 0, ang: +b.ang || 0 }));
+  s.gpos = {}; if (st && st.gpos && typeof st.gpos === 'object') Object.keys(st.gpos).forEach(k => { const v = st.gpos[k]; if (Array.isArray(v) && +k < s.solides.length) s.gpos[k] = [Math.min(0.97, Math.max(0.03, +v[0] || 0.5)), Math.min(0.97, Math.max(0.03, +v[1] || 0.5))]; });
   s.marks = (s.marks || []).map((m, i) => ({ nom: String(m.nom || 'P' + (i + 1)), x: +m.x || 0, y: +m.y || 0, s: Math.min(Math.max(0, +m.s || 0), s.solides.length - 1), ...(Array.isArray(m.lo) ? { lo: [+m.lo[0] || 0, +m.lo[1] || 0] } : {}) }));
   s.cotes = (s.cotes || []).filter(c => Array.isArray(c.pts) && c.pts.length === (c.t === 'A' ? 3 : 2)).map(c => ({ t: c.t === 'A' ? 'A' : 'L', pts: c.pts.map(p => [+p[0] || 0, +p[1] || 0]), s: c.pts.map((p, k) => Math.min(Math.max(0, +(c.s || [])[k] || 0), s.solides.length - 1)), nom: String(c.nom || (c.t === 'A' ? 'α' : 'a')), val: !!c.val, off: +c.off || (c.t === 'A' ? 30 : 18) }));
   s.act = Math.min(Math.max(0, +s.act || 0), s.solides.length - 1);
@@ -893,6 +894,7 @@ function load(st) { S = normalize(st); hist = []; E.sel = null; E.poly = null; f
 const SW = 2.4; // épaisseur unique des traits (barres, symboles, bâti), indépendante du zoom
 const NS = 'vector-effect="non-scaling-stroke"';
 function symbol(j, ca, cb, opt = {}) {
+  const lib = !!opt.lib; // bibliothèque (palette, tableau) : avec les traits d'attache ; schéma : sans (les barres les font)
   const W = `stroke-width="${SW}" ${NS}`;
   const L = (x1, y1, x2, y2, c, w = SW) => c === 'none' ? '' : `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="${w}" stroke-linecap="round" ${NS}/>`;
   const Rc = (x, y, w, h, c, fill = '#fff') => c === 'none' ? '' : `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}" stroke="${c}" ${W}/>`;
@@ -915,22 +917,22 @@ function symbol(j, ca, cb, opt = {}) {
       g = p ? C(0, 0, 8.5, ca) + Pt('M3.2 -3.6A4.8 4.8 0 1 0 3.9 2.8', cb, 'none', 2.6)
             : Rc(-11, -7, 22, 14, ca) + L(-24, 0, -11, 0, rodB(j, cb)) + L(11, 0, 24, 0, rodB(j, cb)) + Pt('M-9 0Q-6.75 -9 -4.5 0T0 0T4.5 0T9 0', cb); break;
     case 'rotule':     // sphérique : boule (côté b) dans une calotte (côté a)
-      g = Pt(arc(10.5, -10, 280), ca) + C(0, 0, 6, cb); break;
+      g = Pt(arc(10.5, -10, 280), ca) + C(0, 0, 6, cb) + (lib ? L(4.3, -4.3, 15, -15, cb) : ''); break;
     case 'doigt':      // sphérique à doigt : idem avec le doigt
-      g = Pt(arc(10.5, 5, 255), ca) + C(0, 0, 6, cb) + L(0, -6, 0, -14, cb); break;
+      g = Pt(arc(10.5, 5, 255), ca) + C(0, 0, 6, cb) + (lib ? L(4.3, -4.3, 15, -15, cb) : '') + L(0, -6, 0, -14, cb); break;
     case 'appui':      // deux plans parallèles
       g = p ? Rc(-11, -11, 15, 15, ca) + Rc(-4, -4, 15, 15, cb, 'none')
-            : L(-2.5, -15, -2.5, 15, ca) + L(2.5, -15, 2.5, 15, cb); break;
+            : L(-2.5, -15, -2.5, 15, ca) + L(2.5, -15, 2.5, 15, cb) + (lib ? L(-2.5, 0, -11, 0, ca) + L(2.5, 0, 11, 0, cb) : ''); break;
     case 'annulaire':  // sphère-cylindre : boule dans une gorge (axe dans le plan) ou dans un demi-cercle (axe vers l'observateur)
-      g = p ? Pt(arc(10, 0, 180), ca) + C(0, 0, 6.5, cb)
-            : Rc(-15, -2.33, 30, 9.33, ca, 'none') + C(0, 0, 7, cb); break; // rectangle fermé, caché derrière la boule
+      g = p ? Pt(arc(10, 0, 180), ca) + C(0, 0, 6.5, cb) + (lib ? L(0, 10, 0, 17, ca) + L(-4.6, -4.6, -14, -14, cb) : '')
+            : Rc(-15, -2.33, 30, 9.33, ca, 'none') + C(0, 0, 7, cb) + (lib ? L(0, 7, 0, 15, ca) + L(0, -7, 0, -15, cb) : ''); break; // rectangle fermé, caché derrière la boule
     case 'rectiligne': // cylindre-plan : plan (a) et arête (b) vue de bout (triangle) ou de face (trapèze)
-      if (p) g = Rc(-11, -11, 22, 22, ca) + L(-8, 0, 8, 0, cb, 3);
-      else if (j.ligne === 'plan') g = L(0, -16, 0, 16, ca) + rotB(j, Pt('M0 -8L0 8L11 12L11 -12Z', cb, '#fff'));
-      else g = L(0, -14, 0, 14, ca) + rotB(j, Pt('M0 0L12 -7L12 7Z', cb, '#fff')); break; // le triangle tourne avec son trait autour du contact
+      if (p) g = Rc(-11, -11, 22, 22, ca) + L(-8, 0, 8, 0, cb, 3) + (lib ? L(0, 0, 0, -14, cb) : '');
+      else if (j.ligne === 'plan') g = L(0, -16, 0, 16, ca) + (lib ? L(0, 0, -10, 0, ca) : '') + rotB(j, (lib ? L(5.5, 0, 20, 0, cb) : '') + Pt('M0 -8L0 8L11 12L11 -12Z', cb, '#fff'));
+      else g = L(0, -14, 0, 14, ca) + (lib ? L(0, 0, -10, 0, ca) : '') + rotB(j, (lib ? L(8, 0, 21, 0, cb) : '') + Pt('M0 0L12 -7L12 7Z', cb, '#fff')); break; // le triangle tourne avec son trait autour du contact
     case 'ponctuelle': // sphère-plan : plan (a) et boule (b)
       g = p ? Rc(-11, -11, 22, 22, ca) + C(0, 0, 5, cb) + C(0, 0, 1.4, cb, cb)
-            : L(0, -14, 0, 14, ca) + C(7, 0, 7, cb); break;
+            : L(0, -14, 0, 14, ca) + C(7, 0, 7, cb) + (lib ? L(0, 0, -10, 0, ca) + L(14, 0, 21, 0, cb) : ''); break;
     case 'encastrement': // les deux traits liés par un triangle plein
       { const e = (j.ea == null ? 90 : +j.ea) * D2R, c = Math.cos(e), s = -Math.sin(e), sd = c <= 1e-9 ? -1 : 1; // angle de la pièce b par rapport à a (90° par défaut)
         g = L(-16, 0, 16, 0, ca) + L(0, 0, fmtn(15 * c), fmtn(15 * s), cb) + Pt(`M0 0L${fmtn(sd * 8.5)} 0L${fmtn(9 * c)} ${fmtn(9 * s)}Z`, cb, 'c', 1); } break;
@@ -1018,10 +1020,9 @@ function renderScene(v, o) {
     if (j.t === 'roue') {
       const G = roueGeom(j, S, PZ); if (!G) return;
       const lo = j.lo || [9, -9], [ox, oy] = toS(...G.Ow, v), t = [-G.nw[1], G.nw[0]], Lg = 1.6 * G.R, ca = col(j.a), cb = col(j.b);
-      const cc = (G.Ow[0] - G.Iw[0]) * t[0] + (G.Ow[1] - G.Iw[1]) * t[1], st = Lg / 4, c0 = Math.floor(Math.min(-Lg, cc - Lg) / st) * st, c1 = Math.ceil(Math.max(Lg, cc + Lg) / st) * st; // le sol s'allonge quand la roue roule
+      const c1 = (+j.lg || 2 * Lg) / 2, c0 = -c1;
       const E1 = toS(G.Iw[0] + c0 * t[0], G.Iw[1] + c0 * t[1], v), E2 = toS(G.Iw[0] + c1 * t[0], G.Iw[1] + c1 * t[1], v);
       let h = `<line x1="${fmtn(E1[0])}" y1="${fmtn(E1[1])}" x2="${fmtn(E2[0])}" y2="${fmtn(E2[1])}" stroke="${ca}" stroke-width="${SW}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
-      for (let c = c0; c <= c1 + 1e-9; c += st) { const P1 = [G.Iw[0] + c * t[0], G.Iw[1] + c * t[1]], P2 = [P1[0] - 0.18 * G.R * (G.nw[0] + t[0]), P1[1] - 0.18 * G.R * (G.nw[1] + t[1])], a1 = toS(...P1, v), a2 = toS(...P2, v); h += `<line x1="${fmtn(a1[0])}" y1="${fmtn(a1[1])}" x2="${fmtn(a2[0])}" y2="${fmtn(a2[1])}" stroke="${ca}" stroke-width="1.4" vector-effect="non-scaling-stroke"/>`; }
       const th = G.pb[0], tk = a => `<line x1="${fmtn(ox + 0.7 * G.R * v.k * Math.cos(a))}" y1="${fmtn(oy - 0.7 * G.R * v.k * Math.sin(a))}" x2="${fmtn(ox + G.R * v.k * Math.cos(a))}" y2="${fmtn(oy - G.R * v.k * Math.sin(a))}" stroke="${cb}" stroke-width="${SW}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
       h += `<circle cx="${fmtn(ox)}" cy="${fmtn(oy)}" r="${fmtn(G.R * v.k)}" fill="none" stroke="${cb}" stroke-width="${SW}" vector-effect="non-scaling-stroke"/>` + tk(Math.PI / 2 + th) + tk(Math.PI / 2 + th + 2 * Math.PI / 3) + tk(Math.PI / 2 + th - 2 * Math.PI / 3);
       const [px, py] = PZ ? toS(G.Ow[0] - G.R * G.nw[0], G.Ow[1] - G.R * G.nw[1], v) : toS(...dispPt(j), v);
@@ -1110,7 +1111,7 @@ function draw() {
 }
 function allPts() {
   const P = [];
-  S.barres.forEach(b => b.pts.forEach(p => P.push(p))); S.liaisons.forEach(j => { if (j.t === 'roue') { const G = roueGeom(j); if (G) P.push([G.O0[0] - 1.7 * G.R, G.O0[1] - 1.7 * G.R], [G.O0[0] + 1.7 * G.R, G.O0[1] + 1.7 * G.R]); } else if (j.t === 'came') { const G = camGeom(j); if (G) { const R = G.R0 + (+j.h || 0) + G.rg; P.push([G.O0[0] - R, G.O0[1] - R], [G.O0[0] + R, G.O0[1] + R]); } } else if (isTrans(j)) { const G = transGeom(j); if (G) { P.push([G.Oa[0] - G.ra, G.Oa[1] - G.ra], [G.Oa[0] + G.ra, G.Oa[1] + G.ra], [G.Ob[0] - G.rb, G.Ob[1] - G.rb], [G.Ob[0] + G.rb, G.Ob[1] + G.rb]); } } else P.push([j.x, j.y]); }); S.batis.forEach(b => P.push([b.x, b.y]));
+  S.barres.forEach(b => b.pts.forEach(p => P.push(p))); S.liaisons.forEach(j => { if (j.t === 'roue') { const G = roueGeom(j); if (G) { const e = Math.max(1.1 * G.R, (+j.lg || 3.2 * G.R) / 2); P.push([G.O0[0] - e, G.O0[1] - e], [G.O0[0] + e, G.O0[1] + e]); } } else if (j.t === 'came') { const G = camGeom(j); if (G) { const R = G.R0 + (+j.h || 0) + G.rg; P.push([G.O0[0] - R, G.O0[1] - R], [G.O0[0] + R, G.O0[1] + R]); } } else if (isTrans(j)) { const G = transGeom(j); if (G) { P.push([G.Oa[0] - G.ra, G.Oa[1] - G.ra], [G.Oa[0] + G.ra, G.Oa[1] + G.ra], [G.Ob[0] - G.rb, G.Ob[1] - G.rb], [G.Ob[0] + G.rb, G.Ob[1] + G.rb]); } } else P.push([j.x, j.y]); }); S.batis.forEach(b => P.push([b.x, b.y]));
   S.solides.forEach(s => { if (s.rep && s.rep.on) P.push([s.rep.x, s.rep.y]); });
   (S.cotes || []).forEach(c => c.pts.forEach(p => P.push(p)));
   (S.marks || []).forEach(m => P.push([m.x, m.y]));
@@ -1212,7 +1213,7 @@ function renderTools() {
   $('#tools-trans').innerHTML = TRANS_ICONS();
   $('#tools-lia').innerHTML = Object.keys(TYPES).filter(t => !TYPES[t].trans).map(t => {
     const j = { t, perp: false, ang: ['appui', 'rectiligne', 'ponctuelle'].includes(t) ? 90 : 0, ligne: 'perp' };
-    return `<button type="button" class="tbtn" data-lt="${t}" aria-pressed="${E.tool === 'lia' && E.lt === t}" title="${esc(TYPES[t].nom)} : ${esc(TYPES[t].ex)} (cliquez puis cliquez sur le dessin, ou glissez-déposez)"><svg viewBox="-27 -19 54 38" aria-hidden="true">${symbol(j, '#2C7FBF', '#E5007D')}</svg>${esc(TYPES[t].nom)}</button>`;
+    return `<button type="button" class="tbtn" data-lt="${t}" aria-pressed="${E.tool === 'lia' && E.lt === t}" title="${esc(TYPES[t].nom)} : ${esc(TYPES[t].ex)} (cliquez puis cliquez sur le dessin, ou glissez-déposez)"><svg viewBox="-27 -19 54 38" aria-hidden="true">${symbol(j, '#2C7FBF', '#E5007D', { lib: 1 })}</svg>${esc(TYPES[t].nom)}</button>`;
   }).join('');
   const tip = E.tool === 'lia' && E.lt === 'roue' ? (E.gear ? `Roue-sol : cliquez sur le point de contact de la roue avec le sol (pivot de la roue : ${E.gear.pa}).` : 'Roue-sol : cliquez sur le pivot (axe selon z) de la roue.') : E.tool === 'verin' ? (E.vr ? 'Vérin : cliquez le point d\'attache de la tige.' : 'Vérin : cliquez le point d\'attache du corps (sur une barre, une liaison ou le bâti).') : E.tool === 'lia' && E.lt === 'came' ? (E.gear ? `Came : cliquez sur le point du suiveur qui touche la came (pivot de la came : ${E.gear.pa}).` : 'Came : cliquez sur le pivot (axe selon z) de la came.') : E.tool === 'lia' && TYPES[E.lt].trans ? (E.gear ? `${TYPES[E.lt].nom} : cliquez sur le pivot de la 2e roue (1re roue : pivot ${E.gear.pa}).` : `${TYPES[E.lt].nom} : cliquez sur le pivot (axe selon z) de la 1re roue.`) : E.tool === 'lia' ? `Cliquez pour poser une liaison ${TYPES[E.lt].nom.toLowerCase()} entre « ${S.solides[defA()]?.nom} » et le solide actif « ${S.solides[defB()]?.nom} ».` : (TOOLS.find(x => x[0] === E.tool) || [])[3];
   $('#cv-tip').textContent = tip || '';
@@ -1229,6 +1230,7 @@ function defA() { return S.act > 0 ? (E.lastA != null && E.lastA !== S.act && E.
 function rotHandles(v) { // poignées de rotation de l'élément sélectionné (et angle de l'encastrement)
   const sl = E.sel; if (!sl) return [];
   const ss = symScale(v), H = [], mk = (k, x, y, a, r) => { const [cx, cy] = toS(x, y, v); H.push({ k, cx, cy, a, hx: cx + r * Math.cos(a * D2R), hy: cy - r * Math.sin(a * D2R) }); };
+  if (sl.k === 'j' && S.liaisons[sl.i] && S.liaisons[sl.i].t === 'roue') { const j = S.liaisons[sl.i], G = roueGeom(j); if (G) mk('rs', G.O0[0], G.O0[1], Math.atan2(-G.n0[1], -G.n0[0]) / D2R, G.R * v.k + 22 * ss); return H; }
   if (sl.k === 'j') { const j = S.liaisons[sl.i]; if (!j || isTrans(j)) return H; mk('ang', j.x, j.y, +j.ang || 0, 34 * ss); if (hasEa(j)) mk('ea', j.x, j.y, (+j.ang || 0) + EA_A[j.t] + eaOf(j), 26 * ss); if (false) mk('aa', j.x, j.y, (+j.ang || 0) + aaOf(j), 26 * ss); }
   else if (sl.k === 't') { const b = S.batis[sl.i]; if (b) mk('ang', b.x, b.y, +b.ang || 0, 26 * ss); }
   else if (sl.k === 'r') { const r = (S.solides[sl.i] || {}).rep; if (r && r.on) { mk('ang', r.x, r.y, +r.ang || 0, (+r.lx || 42) + 22); mk('lx', r.x, r.y, +r.ang || 0, +r.lx || 42); mk('ly', r.x, r.y, (+r.ang || 0) + 90, +r.ly || 42); } }
@@ -1249,7 +1251,7 @@ function moveDnd(e) {
     dnd.on = true;
     const gh = document.createElement('div'); gh.className = 'dnd-ghost';
     const j = { t: dnd.lt, perp: dnd.lt === 'pivot' || dnd.lt === 'pivglis' || dnd.lt === 'helico', ang: ['appui', 'rectiligne', 'ponctuelle'].includes(dnd.lt) ? 90 : 0, ligne: 'perp' };
-    gh.innerHTML = `<svg viewBox="-27 -27 54 54">${dnd.kind === 'lia' ? symbol(j, col(defA()), col(defB())) : batiSym(0, 0, 0)}</svg>`;
+    gh.innerHTML = `<svg viewBox="-27 -27 54 54">${dnd.kind === 'lia' ? symbol(j, col(defA()), col(defB()), { lib: 1 }) : batiSym(0, 0, 0)}</svg>`;
     document.body.appendChild(gh); dnd.ghost = gh;
   }
   if (dnd.on) { dnd.ghost.style.left = e.clientX + 'px'; dnd.ghost.style.top = e.clientY + 'px'; }
@@ -1476,6 +1478,7 @@ cv.addEventListener('pointermove', e => {
   if (drag.rot) { // rotation à la souris (pas de 5°, Maj : 1°)
     if (!drag.moved) { hist.push(drag.start); drag.moved = true; }
     const r = drag.rot, sl = r.sel, it = sl.k === 'j' ? S.liaisons[sl.i] : sl.k === 't' ? S.batis[sl.i] : S.solides[sl.i].rep;
+    if (r.w === 'rs') { const G = roueGeom(it); if (G) { const [ox, oy] = toS(...G.O0), st = e.shiftKey ? 1 : 5, a = Math.round(Math.atan2(-(py - oy), px - ox) / D2R / st) * st * D2R; it.fp = [+(G.O0[0] + G.R * Math.cos(a)).toFixed(3), +(G.O0[1] + G.R * Math.sin(a)).toFixed(3)]; } draw(); return; }
     const [cx, cy] = toS(it.x, it.y), st = e.shiftKey ? 1 : 5; let a = Math.round(Math.atan2(-(py - cy), px - cx) / D2R / st) * st;
     if (r.w === 'lx' || r.w === 'ly') { const b = ((+it.ang || 0) + (r.w === 'ly' ? 90 : 0)) * D2R; it[r.w] = Math.max(10, Math.round((px - cx) * Math.cos(b) - (py - cy) * Math.sin(b))); draw(); return; }
     if (r.w === 'aa') { it.aa = (((a - (+it.ang || 0)) % 360) + 360) % 360; }
@@ -1625,10 +1628,12 @@ function renderProps() {
       <label for="p-a">Sol (solide)</label><select class="in" id="p-a" data-p="a">${solOpts(j.a)}</select>
       <span class="l">Point de contact I (mm)</span><span class="xy"><input class="in" data-p="fpx" value="${fmt(j.fp[0], 2)}" aria-label="x"><input class="in" data-p="fpy" value="${fmt(j.fp[1], 2)}" aria-label="y"></span>
       <span class="l">Rayon de la roue</span><span>${G ? fmt(G.R, 2) + ' mm' : '—'}</span>
+      <label for="p-rso">Orientation du sol (°)</label><input class="in" id="p-rso" data-p="rso" value="${G ? fmt(((G.ang - 180) % 360 + 540) % 360 - 180, 1) : 0}" title="Angle de la normale au sol (de I vers le centre de la roue) avec x, moins 90° : 0 = sol horizontal sous la roue">
+      <label for="p-lg">Longueur du sol (mm)</label><input class="in" id="p-lg" data-p="lg" value="${fmt(+j.lg || (G ? 3.2 * G.R : 0), 1)}">
       <span class="l">Contact</span><span class="seg" role="radiogroup" data-seg="lin"><button type="button" role="radio" data-v="0" aria-checked="${!j.lin}">ponctuel</button><button type="button" role="radio" data-v="1" aria-checked="${!!j.lin}">linéique</button></span>
     </div>
     <div><div class="sub" style="margin-bottom:4px">Roulement sans glissement : la vitesse de glissement en I est nulle. Torseur {V<sub>${j.b}/${j.a}</sub>} en I :</div>${torsHTML(j, sel.i)}</div>
-    <p class="sub">${j.lin ? 'Contact linéique (roue cylindrique) : seule la rotation autour de la ligne de contact reste.' : 'Contact ponctuel (roue torique, pneu) : les trois rotations en I restent (sphère-plan sans glissement).'} Dans le plan, le centre de la roue reste à la distance R du sol et avance de R·Δθ quand la roue tourne de Δθ. La liaison suit le pivot de la roue.</p>
+    <p class="sub">${j.lin ? 'Contact linéique (roue cylindrique) : seule la rotation autour de la ligne de contact reste.' : 'Contact ponctuel (roue torique, pneu) : les trois rotations en I restent (sphère-plan sans glissement).'} Dans le plan, le centre de la roue reste à la distance R du sol et avance de R·Δθ quand la roue tourne de Δθ. La liaison suit le pivot de la roue ; la poignée bleue tourne le sol autour de la roue.</p>
     ${j.a === j.b ? '<p class="note ko">La roue et le sol doivent être deux solides différents.</p>' : ''}${!G ? '<p class="note ko">Choisissez le pivot (axe z) de la roue.</p>' : ''}`;
       return;
     }
@@ -1775,6 +1780,8 @@ $('#props-b').addEventListener('change', e => {
   else if (p === 't') { it.t = t.value; delete it.ea; delete it.aa; if (['pivot', 'pivglis', 'helico', 'glissiere'].includes(it.t) === false && it.t !== 'encastrement' && it.t !== 'rotule') { /* garde l'orientation */ } }
   else if (['a', 'b', 's'].includes(p)) it[p] = +t.value;
   else if (p === 'pa' || p === 'pb' || p === 'loi') it[p] = t.value;
+  else if (p === 'rso' && it.t === 'roue') { const G = roueGeom(it); if (G) { const a = (parseNum(t.value) - 90) * D2R; it.fp = [+(G.O0[0] + G.R * Math.cos(a)).toFixed(3), +(G.O0[1] + G.R * Math.sin(a)).toFixed(3)]; } }
+  else if (p === 'lg' && it.t === 'roue') it.lg = Math.max(1, parseNum(t.value) || 1);
   else if (p === 'fpx' || p === 'fpy') it.fp[p === 'fpx' ? 0 : 1] = parseNum(t.value);
   else if (['h', 'b1', 'b2', 'b3', 'rg'].includes(p) && it.t === 'came') it[p] = Math.max(0, parseNum(t.value) || 0);
   else if (p === 'int') it.int = t.checked;
@@ -1798,7 +1805,7 @@ $('#props-del').addEventListener('click', () => { if (!E.sel) return; snap(); re
 /* ================= graphe et analyse ================= */
 function graphSVG(W, H, r) {
   const N = S.solides.length, R = Math.max(40, Math.min(W, H) / 2 - 48), cx = W / 2, cy = H / 2;
-  const P = S.solides.map((s, i) => N === 1 ? [cx, cy] : [cx + R * Math.cos(-Math.PI / 2 + 2 * Math.PI * i / N), cy + R * Math.sin(-Math.PI / 2 + 2 * Math.PI * i / N)]);
+  const gp = S.gpos || {}, P = S.solides.map((s, i) => gp[i] ? [gp[i][0] * W, gp[i][1] * H] : N === 1 ? [cx, cy] : [cx + R * Math.cos(-Math.PI / 2 + 2 * Math.PI * i / N), cy + R * Math.sin(-Math.PI / 2 + 2 * Math.PI * i / N)]); // positions déplacées à la souris (fractions de la zone)
   const groups = {}; S.liaisons.forEach((j, i) => { const k = Math.min(j.a, j.b) + '-' + Math.max(j.a, j.b); (groups[k] = groups[k] || []).push(i); });
   let edges = '', labels = '';
   Object.values(groups).forEach(list => list.forEach((ji, n) => {
@@ -1811,7 +1818,7 @@ function graphSVG(W, H, r) {
     const txt = j.nom + ' · ' + TYPES[j.t].nom + (TYPES[j.t].dir === 'Axe' || TYPES[j.t].dir === 'Direction' || TYPES[j.t].dir === 'Normale' ? ' ' + axLabel(j) : '');
     labels += `<g font-family="IBM Plex Sans, sans-serif" font-size="12"><rect x="${fmtn(lx - txt.length * 3.3 - 5)}" y="${fmtn(ly - 9)}" width="${fmtn(txt.length * 6.6 + 10)}" height="18" rx="9" fill="#fff" stroke="#cfd8e3"/><text x="${fmtn(lx)}" y="${fmtn(ly + 4)}" text-anchor="middle" fill="#231F20">${esc(txt)}</text></g>`;
   }));
-  const nodes = S.solides.map((s, i) => `<g font-family="Poppins, sans-serif"><circle cx="${fmtn(P[i][0])}" cy="${fmtn(P[i][1])}" r="22" fill="#fff" stroke="${esc(s.c)}" stroke-width="4"/><text x="${fmtn(P[i][0])}" y="${fmtn(P[i][1] + 6)}" text-anchor="middle" font-size="17" font-weight="700" fill="${esc(s.c)}">${i}</text><text x="${fmtn(P[i][0])}" y="${fmtn(P[i][1] + (P[i][1] < cy - 1 ? -30 : 40))}" text-anchor="middle" font-size="12.5" font-weight="500" fill="#231F20">${esc(s.nom)}</text></g>`).join('');
+  const nodes = S.solides.map((s, i) => `<g font-family="Poppins, sans-serif" data-node="${i}" style="cursor:grab"><circle cx="${fmtn(P[i][0])}" cy="${fmtn(P[i][1])}" r="22" fill="#fff" stroke="${esc(s.c)}" stroke-width="4"/><text x="${fmtn(P[i][0])}" y="${fmtn(P[i][1] + 6)}" text-anchor="middle" font-size="17" font-weight="700" fill="${esc(s.c)}">${i}</text><text x="${fmtn(P[i][0])}" y="${fmtn(P[i][1] + (P[i][1] < cy - 1 ? -30 : 40))}" text-anchor="middle" font-size="12.5" font-weight="500" fill="#231F20">${esc(s.nom)}</text></g>`).join('');
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${edges}${labels}${nodes}</svg>`;
 }
 function axLabel(j) {
@@ -1908,7 +1915,7 @@ function refTable() {
   const tors = (rows, cols) => `<span class="tors"><span class="br"></span><span class="g">${rows.map(r => `<span class="${r[cols[0]] === '0' ? 'z' : 'u'}">${r[cols[0]]}</span><span class="${r[cols[1]] === '0' ? 'z' : 'u'}">${r[cols[1]]}</span>`).join('')}</span><span class="br r"></span></span>`;
   $('#ref-lt').innerHTML = `<thead><tr><th>Liaison</th><th>ddl</th><th>Axe dans le plan</th><th>Axe vers l'observateur</th><th>{V<sub>2/1</sub>}</th><th>{T<sub>1→2</sub>}</th><th>Exemples</th></tr></thead><tbody>${Object.keys(TYPES).filter(t => !TYPES[t].trans).map(t => {
     const T = TYPES[t], R = TORS[t];
-    const s1 = symbol({ t, perp: false, ang: 0, ligne: 'perp' }, '#2C7FBF', '#E5007D'), s2 = symbol({ t, perp: true, ang: 0, ligne: 'perp' }, '#2C7FBF', '#E5007D');
+    const s1 = symbol({ t, perp: false, ang: 0, ligne: 'perp' }, '#2C7FBF', '#E5007D', { lib: 1 }), s2 = symbol({ t, perp: true, ang: 0, ligne: 'perp' }, '#2C7FBF', '#E5007D', { lib: 1 });
     const rot = R.slice(0, 3).filter(r => r[0] !== '0').length, tr = R.slice(0, 3).filter(r => r[1] !== '0').length;
     return `<tr><td><b>${esc(T.nom)}</b><div class="sub">${esc(DESIGN[t])}</div></td><td class="tc">${T.ddl}<div class="sub">${rot} R, ${tr} T</div></td><td class="symcell"><svg viewBox="-26 -19 52 38">${s1}</svg></td><td class="symcell">${['rotule', 'doigt', 'encastrement'].includes(t) ? '<span class="sub">idem</span>' : `<svg viewBox="-26 -19 52 38">${s2}</svg>`}</td><td>${tors(R.slice(0, 3), [0, 1])}</td><td>${tors(R.slice(3), [0, 1])}</td><td class="sub">${esc(T.ex)}</td></tr>`;
   }).join('')}</tbody>`;
@@ -2446,6 +2453,22 @@ function update(o = {}) {
   save();
 }
 const roSim = new ResizeObserver(() => { if (!$('#sec-simu').hidden) simDraw(); });
+/* graphe : solides déplaçables à la souris */
+(() => {
+  const gEl = $('#graph'); let gd = null;
+  gEl.addEventListener('pointerdown', e => { const n = e.target.closest('[data-node]'); if (!n || e.button) return; e.preventDefault(); gEl.setPointerCapture(e.pointerId); gd = { i: +n.dataset.node, start: JSON.stringify(S), moved: false }; });
+  gEl.addEventListener('pointermove', e => {
+    if (!gd) return; const sv = gEl.querySelector('svg'); if (!sv) return; const b = sv.getBoundingClientRect(), W = +sv.getAttribute('width'), H = +sv.getAttribute('height');
+    if (!gd.moved) { hist.push(gd.start); gd.moved = true; }
+    const fx = Math.min(0.97, Math.max(0.03, (e.clientX - b.left) / b.width)), fy = Math.min(0.97, Math.max(0.03, (e.clientY - b.top) / b.height));
+    const N = S.solides.length, R = Math.max(40, Math.min(W, H) / 2 - 48);
+    S.gpos = S.gpos || {}; S.solides.forEach((s, i) => { if (!S.gpos[i]) S.gpos[i] = N === 1 ? [0.5, 0.5] : [(W / 2 + R * Math.cos(-Math.PI / 2 + 2 * Math.PI * i / N)) / W, (H / 2 + R * Math.sin(-Math.PI / 2 + 2 * Math.PI * i / N)) / H]; });
+    S.gpos[gd.i] = [fx, fy]; sv.outerHTML = graphSVG(W, H, lastR);
+  });
+  const end = () => { if (gd && gd.moved) save(); gd = null; };
+  gEl.addEventListener('pointerup', end); gEl.addEventListener('pointercancel', end);
+  $('#g-auto').addEventListener('click', () => { snap(); S.gpos = {}; save(); renderAnalyse(); });
+})();
 const ro = new ResizeObserver(() => { draw(); if (!$('#sec-analyse').hidden) { const g = $('#graph'); if (g.clientWidth && lastR) g.innerHTML = graphSVG(g.clientWidth, Math.max(380, Math.min(560, g.clientWidth * 0.75)), lastR); } });
 ro.observe($('#cv-card')); ro.observe($('#graph')); roSim.observe($('#sim-card')); roSim.observe($('#sim-chart'));
 
