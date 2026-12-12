@@ -1018,7 +1018,11 @@ function unwrapDeg(ys) { const o = ys.slice(); for (let i = 1; i < o.length; i++
 function curveYs(O, xs, der) { // angles : de 0 à 360°, sens conservé ; dérivée calculée sans saut
   let ys = SIM.frames.map(O.f); if (O.u === '°') ys = unwrapDeg(ys);
   if (der) return ys.map((y, i) => { const a = Math.max(0, i - 1), b = Math.min(ys.length - 1, i + 1); return (ys[b] - ys[a]) / (xs[b] - xs[a]); });
-  if (O.u === '°') ys = ys.map(wrap360);
+  if (O.u === '°') { // sans tour complet : courbe continue (pas de saut à 0°/360°) ; avec tours complets : ramenée entre 0 et 360°
+    const mn = Math.min(...ys), mx = Math.max(...ys);
+    if (mx - mn >= 360 - 1e-6) ys = ys.map(wrap360);
+    else { const c = O.id.startsWith('c:') ? Math.floor(ys[0] / 360) * 360 : Math.round(ys[0] / 360) * 360; ys = ys.map(y => y - c); }
+  }
   return ys;
 }
 function coteSVG(c, v, P, sel) {
