@@ -201,6 +201,8 @@ table.vals td:not(:first-child) { text-align: right; font-family: var(--font-mon
 table.vals .lamp { display: inline-block; width: 13px; height: 13px; vertical-align: middle; }
 .lamp.off { background: #9aa3b0; }
 select.sel { padding: 2px 4px; }
+pre.mon { min-height: 140px; max-height: 260px; flex: none; font-size: 11.5px; }
+:root[data-src="ni"] .src-ard, :root[data-src="arduino"] .src-ni { display: none !important; }
 </style>
 </head>
 <body>
@@ -234,27 +236,37 @@ select.sel { padding: 2px 4px; }
       <div class="work">
         <aside class="side">
           <div class="box">
-            <h2 class="box-h">Carte d'acquisition <span class="sub">NI USB-6008 / 6009</span></h2>
-            <div class="row"><label class="l" for="carte">Nom de la carte</label><input id="carte" class="txt" value="Dev1" spellcheck="false" style="max-width:110px"></div>
-            <label class="chk"><input type="checkbox" id="simu"> Mode simulation (sans carte)</label>
+            <h2 class="box-h">Source des mesures</h2>
+            <select id="source" class="sel" aria-label="Source des mesures"><option value="arduino">Arduino Leonardo du berceau (port COM)</option><option value="ni">Carte NI USB-6008 / 6009 (bornier DB15)</option></select>
+            <div class="row src-ard"><label class="l" for="port-com">Port</label><select id="port-com" class="sel" style="flex:1;min-width:0"><option value="">Automatique (premier Arduino vu)</option></select><button type="button" class="btn ghost small" id="btn-ports" title="Relire la liste des ports">↻</button></div>
+            <div class="row src-ard"><label class="l" for="baud">Débit</label><select id="baud" class="sel"><option>115200</option><option>57600</option><option>38400</option><option>19200</option><option>9600</option></select><span class="unit">bauds</span></div>
+            <div class="row src-ni"><label class="l" for="carte">Nom de la carte</label><input id="carte" class="txt" value="Dev1" spellcheck="false" style="max-width:110px"></div>
+            <label class="chk"><input type="checkbox" id="simu"> Mode simulation (sans matériel)</label>
             <div class="row"><button class="btn init" id="btn-init">Initialisation</button><span class="lamp" id="lamp-init" title="Carte initialisée"></span></div>
-            <p class="hint">Connexion à la carte puis lecture des capteurs pendant 0,5 s : <b>berceau à l'arrêt</b> (le zéro des courants est pris à ce moment). Une seule initialisation sert à tous les onglets.</p>
-            <dl class="kv" id="init-kv" hidden>
+            <p class="hint src-ard">Ouverture du port de l'Arduino en <b>lecture seule</b> : rien ne lui est envoyé, il continue de piloter le berceau depuis le pupitre. Les lignes reçues s'affichent dans le moniteur ci-dessous.</p>
+            <p class="hint src-ni">Connexion à la carte puis lecture des capteurs pendant 0,5 s : <b>berceau à l'arrêt</b> (le zéro des courants est pris à ce moment). Une seule initialisation sert à tous les onglets.</p>
+            <dl class="kv src-ni" id="init-kv" hidden>
               <dt>Carte</dt><dd id="i-carte">–</dd>
               <dt>Position X</dt><dd id="i-x">–</dd><dt>Position Y</dt><dd id="i-y">–</dd>
               <dt>Courants</dt><dd id="i-i">–</dd><dt>Tensions moteurs</dt><dd id="i-u">–</dd>
               <dt>Codeurs</dt><dd id="i-cod">–</dd><dt>Butées</dt><dd id="i-but">–</dd>
             </dl>
-            <button class="btn ghost small" id="btn-zero-xy" disabled title="Le berceau étant au milieu de sa course, prend la position lue comme zéro de X et de Y">Prendre cette position comme zéro de X et Y</button>
+            <button class="btn ghost small src-ni" id="btn-zero-xy" disabled title="Le berceau étant au milieu de sa course, prend la position lue comme zéro de X et de Y">Prendre cette position comme zéro de X et Y</button>
           </div>
           <div class="status" id="status-init" role="status" aria-live="polite">Attente initialisation</div>
+          <div class="box src-ard" id="moniteur-box" hidden>
+            <h2 class="box-h">Moniteur série <span class="sub" id="mon-info"></span></h2>
+            <pre class="preview mon" id="moniteur">–</pre>
+            <div class="row"><button type="button" class="btn ghost small" id="btn-mon-pause">Pause</button><button type="button" class="btn ghost small" id="btn-mon-save">Enregistrer les lignes</button></div>
+            <p class="hint">Les nombres de chaque ligne sont numérotés de gauche à droite (colonne 1, 2…) : choisir dans Réglages quelle colonne correspond à quelle grandeur.</p>
+          </div>
         </aside>
         <div class="stage">
           <div class="note accueil">
             <div class="accueil-haut"><div class="txt-intro">
             <h3>BerceBBLab : acquisition sur le berceau bébé</h3>
             <p>Le berceau (transat berceur Moby-CREA didactisé, instrumenté au lycée Loritz) est animé par deux motoréducteurs : un <b>mouvement horizontal</b> (excentrique et bielle sur un chariot) et un <b>mouvement vertical</b> (manivelle, bielle et pantographe compensé par ressorts). Les mouvements se lancent depuis le <b>pupitre</b> du berceau ; le logiciel ne commande rien, il mesure.</p>
-            <p>Avec la carte NI USB-6008 / 6009 câblée sur le bornier DB15 du boîtier de mesure, il relève pour chaque axe : la <b>position</b> (potentiomètres ajoutés au lycée), la <b>vitesse du moteur</b> (codeur à 6 ou 8 impulsions par tour), le <b>courant</b> et la <b>tension</b> du moteur, et les <b>butées</b>. Il trace aussi la <b>trajectoire XY</b> du plateau.</p>
+            <p>Il relève pour chaque axe la <b>position</b> (potentiomètres ajoutés au lycée), la <b>vitesse du moteur</b>, le <b>courant</b> et la <b>tension</b> du moteur, et les <b>butées</b>, puis trace la <b>trajectoire XY</b> du plateau. Les mesures arrivent par l'<b>Arduino Leonardo</b> de la carte du berceau (câble USB, port COM), comme avec l'ancien logiciel, ou par une carte NI USB-6008 / 6009 câblée sur le bornier DB15.</p>
             <h4>Déroulement d'une séance</h4>
             <ol>
               <li>Berceau <b>à l'arrêt</b>, cliquer sur <b>Initialisation</b> (cadre de gauche). Le voyant passe au vert quand la carte répond ; les valeurs lues permettent de vérifier le câblage.</li>
@@ -271,15 +283,16 @@ select.sel { padding: 2px 4px; }
               <div class="box"><h4>Export</h4><p>Enregistre les mesures en .txt (11 colonnes) ou les tensions brutes. <b>Rejouer un fichier</b> retrace un ancien essai, même sans la carte.</p></div>
               <div class="box"><h4>Réglages</h4><p>Câblage des voies, fréquence, étalonnage des potentiomètres, des capteurs de courant et des codeurs, filtres.</p></div>
             </div>
-            <h4>Câblage par défaut : bornier DB15 du berceau vers la carte NI</h4>
+            <h4>Avec l'Arduino du berceau</h4>
+            <p>Brancher le câble USB du berceau, choisir « Arduino Leonardo » et le port (ou Automatique), puis <b>Initialisation</b>. Le logiciel n'envoie jamais rien à l'Arduino. Le format des lignes envoyées par l'Arduino n'étant pas documenté, chaque ligne est découpée en nombres ; l'onglet Réglages dit quelle colonne est quelle grandeur, avec un gain et un décalage. Pour faire analyser ce format : lancer <code>06-Capturer_trames_Arduino.bat</code> pendant un mouvement du berceau (20 s de trames brutes écrites dans un fichier <code>capture_arduino_….txt</code>), ou utiliser « Enregistrer les lignes » du moniteur série.</p>
+            <h4>Avec une carte NI : câblage par défaut du bornier DB15</h4>
             <table class="cab">
               <thead><tr><th>Grandeur</th><th>DB15</th><th>Carte NI</th><th>Conversion par défaut</th></tr></thead>
               <tbody id="tab-cablage"></tbody>
             </table>
             <p class="sub">Entrées analogiques en mode référencé (RSE) : relier la masse du DB15 (broche 13) à une borne GND de la carte. La carte USB-6008 / 6009 lit les 8 voies à 1 250 Hz (6008) ou 6 000 Hz (6009) au plus chacune ; les impulsions des codeurs sont repérées dans le signal échantillonné, d'où la fréquence par défaut de 2 000 Hz (USB-6009). Tout se change dans l'onglet Réglages.</p>
-            <h4>Et l'Arduino d'origine ?</h4>
-            <p>D'origine, le berceau envoie ses mesures au PC par l'Arduino Leonardo de sa carte (port COM, logiciel MobyCreaXY). Le format de ces trames n'est pas documenté : BerceBBLab passe donc par la carte NI. Les potentiomètres X et Y restent branchés sur l'Arduino (entrées A1 et A0) ; la carte NI les lit en parallèle sans les perturber.</p>
-            <p class="sub">Sans carte : cocher « Mode simulation » avant l'initialisation pour préparer un TP (berceau fictif).</p>
+            <p class="sub">Les potentiomètres X et Y restent branchés sur l'Arduino (entrées A1 et A0) ; une carte NI les lit en parallèle sans les perturber.</p>
+            <p class="sub">Sans matériel : cocher « Mode simulation » avant l'initialisation pour préparer un TP (berceau fictif ; en mode Arduino, il envoie des lignes au format d'essai X;Y;Ih;Iv;Uh;Uv;Nh;Nv;Bh;Bv).</p>
           </div>
         </div>
       </div>
@@ -391,6 +404,8 @@ select.sel { padding: 2px 4px; }
           </div>
           <div class="note warn">
             <h3>Points à vérifier sur le berceau</h3>
+            <h4>0. Format des lignes de l'Arduino</h4>
+            <p>Inconnu à ce jour : les colonnes proposées par défaut (1 à 10 dans l'ordre X, Y, Ih, Iv, Uh, Uv, Nh, Nv, Bh, Bv avec un gain de 1) sont celles du simulateur. À régler d'après le moniteur série ou une capture.</p>
             <h4>1. Sensibilité des capteurs de courant</h4>
             <p>Le dossier technique donne 1,85 V/A pour le courant horizontal et 0,185 V/A pour le vertical sur le DB15, mais 185 mV/A pour les deux côté Arduino. Les valeurs du DB15 sont prises par défaut ; à confirmer avec un ampèremètre.</p>
             <h4>2. Étalonnage des positions</h4>
@@ -517,11 +532,16 @@ const DEFAUT = {
   ch_n: 6, cv_n: 8, rap_h: 1, rap_v: 1, cod_seuil: 2.5, cod_hyst: 0.5, cod_2fronts: false, cod_tour: true,
   bh_inv: false, bv_inv: false,
   f_aller_retour: true,
+  // Arduino : colonne (0 = aucune), gain et décalage de chaque grandeur ; grandeur = gain × (valeur − décalage)
+  a_temps: 0, a_temps_k: 0.001,
   f_pos_on: false, f_pos_n: 2, f_pos_fc: 20,
   f_vit_on: false, f_vit_n: 2, f_vit_fc: 5,
   f_cou_on: true, f_cou_n: 2, f_cou_fc: 20,
   f_ten_on: false, f_ten_n: 2, f_ten_fc: 20,
 };
+const AGR = [['x', 'Position X', 'mm'], ['y', 'Position Y', 'mm'], ['ih', 'Courant H', 'A'], ['iv', 'Courant V', 'A'], ['uh', 'Tension H', 'V'], ['uv', 'Tension V', 'V'],
+  ['vh', 'Vitesse moteur H', 'tr/min'], ['vv', 'Vitesse moteur V', 'tr/min'], ['bh', 'Butée H', '0/1'], ['bv', 'Butée V', '0/1']];
+AGR.forEach(([k], i) => { DEFAUT['a_' + k + '_c'] = i + 1; DEFAUT['a_' + k + '_g'] = 1; DEFAUT['a_' + k + '_o'] = 0; });
 const CLE = CLEF + 'reglages.v1';
 let R = Object.assign({}, DEFAUT);
 try { Object.assign(R, JSON.parse(localStorage.getItem(CLE) || '{}')); } catch (e) {}
@@ -579,9 +599,24 @@ const POSITIFS = /frequence|gamme|_s$|_n$|rap_|cod_seuil/;
 function construireReglages() {
   const side = $('reg-side');
   side.innerHTML = '';
+  // Arduino : colonnes
+  const ba = document.createElement('div'); ba.className = 'box';
+  ba.innerHTML = '<h2 class="box-h">Arduino <span class="sub">colonnes des lignes reçues</span></h2><p class="hint">Grandeur = gain × (valeur − décalage). Colonne 0 = grandeur absente.</p>';
+  const ga = document.createElement('div'); ga.className = 'grid2'; ga.style.gridTemplateColumns = 'auto auto auto auto';
+  ga.innerHTML = '<span class="sub">Grandeur</span><span class="sub">Col.</span><span class="sub">Gain</span><span class="sub">Décalage</span>';
+  const champA = (cle, larg, entier) => { const i = document.createElement('input'); i.className = 'num'; i.type = 'number'; i.step = entier ? 1 : 'any'; i.min = entier ? 0 : ''; i.id = 'r-' + cle; i.value = R[cle]; i.style.width = larg;
+    i.addEventListener('input', () => { const v = parseFloat(i.value); const ok = isFinite(v) && (!entier || (Number.isInteger(v) && v >= 0 && v <= 64)); i.classList.toggle('bad', !ok); if (ok) { R[cle] = v; sauverR(); recalculer(); } }); return i; };
+  for (const [k, nom, u] of AGR) {
+    const l = document.createElement('label'); l.textContent = nom + ' (' + u + ')'; l.htmlFor = 'r-a_' + k + '_c';
+    ga.append(l, champA('a_' + k + '_c', '48px', true), champA('a_' + k + '_g', '70px'), champA('a_' + k + '_o', '64px'));
+  }
+  const lt = document.createElement('label'); lt.textContent = 'Temps de l\'Arduino'; lt.title = 'Colonne donnant le temps mesuré par l\'Arduino (0 = heure de réception par le PC) et son unité en s';
+  ga.append(lt, champA('a_temps', '48px', true), champA('a_temps_k', '70px'), Object.assign(document.createElement('span'), { className: 'unit', textContent: 's/unité' }));
+  ba.appendChild(ga);
+  side.appendChild(ba);
   // câblage
   const bc = document.createElement('div'); bc.className = 'box';
-  bc.innerHTML = '<h2 class="box-h">Câblage <span class="sub">voies de la carte NI</span></h2>';
+  bc.innerHTML = '<h2 class="box-h">Câblage <span class="sub">carte NI seulement</span></h2>';
   const gc = document.createElement('div'); gc.className = 'grid2'; gc.style.gridTemplateColumns = 'auto auto';
   for (const [cle, nom] of CABLAGE) {
     if (!cle) continue;
@@ -750,7 +785,34 @@ function vitesseCodeur(s, dt, n) {
   }
   return { v: out, fronts: e.length };
 }
+function calculerArduino(brut, filtre) {
+  const L = brut.lignes, n = L.length, alertes = [];
+  const t = R.a_temps > 0 ? L.map((l) => { const v = l[1][R.a_temps - 1]; return isFinite(v) ? v * R.a_temps_k : NaN; }) : L.map((l) => l[0]);
+  if (R.a_temps > 0) { const t0 = t.find((v) => isFinite(v)) || 0; for (let i = 0; i < n; i++) t[i] = isFinite(t[i]) ? t[i] - t0 : (i ? t[i - 1] : 0); }
+  const res = { t, alertes };
+  let nc = 0; for (const l of L) nc = Math.max(nc, l[1].length);
+  res.nbCol = nc;
+  for (const [k, nom] of AGR) {
+    const c = R['a_' + k + '_c'], g = R['a_' + k + '_g'], o = R['a_' + k + '_o'];
+    let prec = 0;
+    res[k] = L.map((l) => { const v = c > 0 ? l[1][c - 1] : undefined; if (v !== undefined && isFinite(v)) prec = g * (v - o); return prec; });
+    if (c > nc) alertes.push(nom + ' : colonne ' + c + ' absente (' + nc + ' nombres par ligne)');
+  }
+  res.bh = res.bh.map((v) => (v > 0.5 ? 1 : 0)); res.bv = res.bv.map((v) => (v > 0.5 ? 1 : 0));
+  if (R.bh_inv) res.bh = res.bh.map((v) => 1 - v); if (R.bv_inv) res.bv = res.bv.map((v) => 1 - v);
+  const duree = n > 1 ? t[n - 1] - t[0] : 0, fs = duree > 0 ? (n - 1) / duree : 0;
+  res.fs = fs;
+  const filt = (grp, cles, nom) => {
+    if (!filtre || !R['f_' + grp + '_on'] || !fs) return;
+    try { const { b, a } = DSP.butter(R['f_' + grp + '_n'], R['f_' + grp + '_fc'] / (fs / 2)); for (const k of cles) res[k] = filtrer(b, a, res[k]); }
+    catch (e) { alertes.push(nom + ' non filtrés : ' + e.message); }
+  };
+  filt('pos', ['x', 'y'], 'Positions'); filt('vit', ['vh', 'vv'], 'Vitesses'); filt('cou', ['ih', 'iv'], 'Courants'); filt('ten', ['uh', 'uv'], 'Tensions');
+  res.ph = res.uh.map((u, i) => u * res.ih[i]); res.pv = res.uv.map((u, i) => u * res.iv[i]);
+  return res;
+}
 function calculer(brut, filtre) {
+  if (brut.mode === 'arduino') return calculerArduino(brut, filtre);
   const n = brut.u[0].length, alertes = [];
   const t = Array.from({ length: n }, (_, i) => +(i * brut.dt).toFixed(10));
   const [ux, uy, uih, uiv, umh, umv, ch, cv] = brut.u;
@@ -988,7 +1050,7 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') fermerModa
 
 
 /* ================= État de l'application ================= */
-const S = { initOk: false, simulation: false, brut: null, res: null, src: '', enCours: false, nVise: 0, dt: 1 / R.frequence, i0: null, axe: 'H', derU: null };
+const S = { source: 'arduino', initOk: false, simulation: false, brut: null, res: null, src: '', enCours: false, nVise: 0, dt: 1 / R.frequence, i0: null, axe: 'H', derU: null };
 const VARS = [
   { nom: 'Temps', lab: 'Temps (s)', k: 't', u: 's' },
   { nom: 'Position horizontale X', lab: 'X (mm)', k: 'x', u: 'mm' },
@@ -1005,7 +1067,7 @@ const VARS = [
   { nom: 'Butée verticale', lab: 'Butée V', k: 'bv', u: '' },
 ];
 let ix = 1, iy = 2;   // trajectoire XY par défaut
-const xmaxCycle = () => (S.enCours ? S.nVise * S.dt : 0);
+const xmaxCycle = () => (S.enCours ? (S.source === 'arduino' ? S.duree : S.nVise * S.dt) : 0);
 const P = {
   pos: new Plot($('p-pos'), { title: 'Position', color: '--s1', xmax: xmaxCycle }),
   vit: new Plot($('p-vit'), { title: 'Vitesse moteur', color: '--s1', xmax: xmaxCycle }),
@@ -1137,8 +1199,11 @@ async function sonderRelais() {
   if (!RELAIS_OK) { pill('ko', 'Hors relais', 'Page ouverte sans le relais : seule la relecture de fichiers fonctionne. Lancer « 02-Lancer_BerceBBLab.bat ».'); return null; }
   try {
     const e = await api('/api/etat');
-    pill(e.ni ? 'ok' : 'sim', e.ni ? 'Relais prêt' : 'Relais (sans NI)', e.ni ? 'Cartes vues : ' + (e.cartes.map((c) => c[0] + ' (' + c[1] + ')').join(', ') || 'aucune') : 'nidaqmx indisponible : ' + e.ni_erreur);
-    if ((!e.ni || e.simulation_forcee) && !S.initOk) $('simu').checked = true;
+    const okSrc = S.source === 'arduino' ? e.serie : e.ni;
+    pill(okSrc ? 'ok' : 'sim', okSrc ? 'Relais prêt' : (S.source === 'arduino' ? 'Relais (sans pyserial)' : 'Relais (sans NI)'),
+      'Ports série : ' + ((e.ports || []).map((p) => p.port + (p.arduino ? ' (Arduino)' : '')).join(', ') || 'aucun') + (e.serie ? '' : ' (pyserial absent : ' + e.serie_erreur + ')') + ' · Cartes NI : ' + (e.ni ? (e.cartes.map((c) => c[0] + ' (' + c[1] + ')').join(', ') || 'aucune') : 'nidaqmx absent'));
+    if (e.simulation_forcee && !S.initOk) $('simu').checked = true;
+    if (!S.initOk) majPorts(e.ports);
     return e;
   } catch (err) { pill('ko', 'Relais absent', 'Le relais Python ne répond pas : relancer « 02-Lancer_BerceBBLab.bat » ou « BerceBBLab.exe » (il s\'arrête quand on ferme la page).'); return null; }
 }
@@ -1156,14 +1221,28 @@ $('btn-init').addEventListener('click', () => initialiser());
 async function initialiser() {
   if (!RELAIS_OK) { statutInit('Page ouverte sans le relais : lancer « 02-Lancer_BerceBBLab.bat »', 'err'); return; }
   if (S.enCours) return;
-  if (!verifierCablage()) { statutInit('Câblage incohérent (onglet Réglages) : une voie est utilisée deux fois', 'err'); return; }
+  if (S.source === 'ni' && !verifierCablage()) { statutInit('Câblage incohérent (onglet Réglages) : une voie est utilisée deux fois', 'err'); return; }
   S.initOk = false; majBoutons(); lampesInit('busy'); $('btn-init').disabled = true;
   statutInit('Initialisation de la carte d\'acquisition. Patientez.');
   try {
     localStorage.setItem(CLEF + 'carte', $('carte').value.trim());
-    const r = await api('/api/init', { carte: $('carte').value.trim() || 'Dev1', simulation: $('simu').checked, frequence: R.frequence,
+    if (S.source === 'arduino') {
+      localStorage.setItem(CLEF + 'port', $('port-com').value); localStorage.setItem(CLEF + 'baud', $('baud').value);
+      const r = await api('/api/init', { source: 'arduino', port_com: $('port-com').value, baud: +$('baud').value, simulation: $('simu').checked });
+      S.simulation = r.simulation;
+      statutInit('Port ' + r.port + ' ouvert (lecture seule). Écoute de l\'Arduino pendant 1,5 s.');
+      monRecu = 0; monLignes = []; $('moniteur-box').hidden = false; S.initOk = true; lampesInit('on'); majBoutons();
+      await new Promise((ok) => setTimeout(ok, 1500));
+      const m = await api('/api/moniteur?depuis=0');
+      const nums = m.lignes.map((l) => (l[2].match(/[-+]?(?:\d+[.,]?\d*|[.,]\d+)(?:[eE][-+]?\d+)?/g) || []).length).filter((x) => x);
+      const nc = nums.length ? Math.max(...nums) : 0;
+      if (!m.total) statutInit('Port ' + r.port + ' ouvert, mais rien reçu en 1,5 s. L\'Arduino n\'émet peut-être qu\'avec un autre débit, ou à la demande : essayer un autre débit, lancer un mouvement au pupitre, puis faire une capture (06-Capturer_trames_Arduino.bat).', 'warn');
+      else statutInit('Arduino prêt sur ' + r.port + (S.simulation ? ' (simulation)' : '') + ' : ' + fr(m.total / 1.5, 0) + ' lignes/s, ' + nc + ' nombre' + (nc > 1 ? 's' : '') + ' par ligne.' + (nc && nc < Math.max(...AGR.map(([k]) => R['a_' + k + '_c'])) ? ' Régler les colonnes dans Réglages.' : ''), nc ? 'ok' : 'warn');
+      sonderRelais(); majBoutons(); return;
+    }
+    const r = await api('/api/init', { source: 'ni', carte: $('carte').value.trim() || 'Dev1', simulation: $('simu').checked, frequence: R.frequence,
       voies: VOIES.map((k) => R[k]), lignes: [R.l_bh, R.l_bv], gamme: R.gamme, rse: R.rse });
-    S.simulation = r.simulation; S.dt = 1 / R.frequence;
+    S.simulation = r.simulation; S.dt = 1 / R.frequence; $('moniteur-box').hidden = true;
     statutInit('Carte détectée. Vérification des capteurs en cours.');
     const nb = Math.max(20, Math.round(0.5 / S.dt));
     const d = await api('/api/lire', { n: nb });
@@ -1202,18 +1281,60 @@ $('btn-zero-xy').addEventListener('click', () => {
   toast('Zéro de X et Y pris à la position actuelle');
 });
 
+/* ---- Source, ports COM, moniteur série ---- */
+function majSource() {
+  document.documentElement.dataset.src = S.source;
+  $('source').value = S.source;
+}
+$('source').addEventListener('change', () => {
+  if (S.enCours) { $('source').value = S.source; return; }
+  S.source = $('source').value; localStorage.setItem(CLEF + 'source', S.source);
+  S.initOk = false; lampesInit(''); majBoutons(); majSource(); statutInit('Source changée : refaire l\'initialisation');
+});
+function majPorts(ports) {
+  const sel = $('port-com'), garde = sel.value || localStorage.getItem(CLEF + 'port') || '';
+  sel.innerHTML = '<option value="">Automatique (premier Arduino vu)</option>' + (ports || []).map((p) => '<option value="' + p.port + '">' + p.port + ' · ' + (p.description || '') + (p.arduino ? ' (Arduino)' : '') + '</option>').join('');
+  if ([...sel.options].some((o) => o.value === garde)) sel.value = garde;
+}
+$('btn-ports').addEventListener('click', async () => { const e = await sonderRelais(); if (e) toast((e.ports || []).length ? 'Ports : ' + e.ports.map((p) => p.port + (p.arduino ? ' (Arduino)' : '')).join(', ') : 'Aucun port COM vu'); });
+let monRecu = 0, monLignes = [], monPause = false;
+async function sonderMoniteur() {
+  if (!RELAIS_OK || S.source !== 'arduino' || !S.initOk || monPause) return;
+  try {
+    const m = await api('/api/moniteur?depuis=' + monRecu);
+    for (const l of m.lignes) monLignes.push(l);
+    if (monLignes.length > 400) monLignes.splice(0, monLignes.length - 400);
+    if (m.lignes.length) monRecu = m.lignes[m.lignes.length - 1][0];
+    $('moniteur').textContent = monLignes.slice(-40).map((l) => fr(l[1], 2).padStart(8) + '  ' + l[2]).join('\n') || '(rien reçu)';
+    $('moniteur').scrollTop = $('moniteur').scrollHeight;
+    const der = monLignes.length ? (monLignes[monLignes.length - 1][2].match(/[-+]?(?:\d+[.,]?\d*|[.,]\d+)(?:[eE][-+]?\d+)?/g) || []).length : 0;
+    $('mon-info').textContent = m.total + ' lignes · ' + m.octets + ' octets' + (der ? ' · ' + der + ' nombres' : '');
+    if (m.erreur) statutInit(m.erreur, 'err');
+  } catch (e) { /* relais occupé ou arrêté */ }
+}
+setInterval(sonderMoniteur, 400);
+$('btn-mon-pause').addEventListener('click', () => { monPause = !monPause; $('btn-mon-pause').textContent = monPause ? 'Reprendre' : 'Pause'; });
+$('btn-mon-save').addEventListener('click', async () => {
+  if (!monLignes.length) { toast('Aucune ligne reçue'); return; }
+  const d = new Date(), z = (v) => String(v).padStart(2, '0');
+  const txt = '% BerceBBLab - lignes recues de l\'Arduino (' + $('baud').value + ' bauds)\r\n' + monLignes.map((l) => l[1].toFixed(3) + '\t' + l[2]).join('\r\n') + '\r\n';
+  const r = await enregistrer(txt, 'moniteur_arduino_' + z(d.getFullYear() % 100) + z(d.getMonth() + 1) + z(d.getDate()) + '_' + z(d.getHours()) + '-' + z(d.getMinutes()) + '.txt');
+  if (r) toast('Fichier ' + r + ' enregistré');
+});
+
 /* ---- Départ mesure ---- */
 let poll = null, recu = 0, echecs = 0;
 $('btn-go').addEventListener('click', async () => {
   if (!S.initOk) { statut('Veuillez d\'abord initialiser la carte (onglet Accueil)', 'err'); return; }
   if (S.enCours) { statut('Acquisition déjà en cours'); return; }
-  const T = parseFloat($('duree').value);
-  const nb = Math.round((isFinite(T) ? Math.min(120, Math.max(0, T)) : 0) / S.dt);
-  if (nb < 30) { statut('Durée trop courte', 'err'); return; }
-  S.brut = { u: [[], [], [], [], [], [], [], []], d: [[], []], dt: S.dt, i0: S.i0 ? S.i0.slice() : null };
-  S.res = null; S.nVise = nb; recu = 0; echecs = 0;
-  S.src = 'Acquisition du ' + new Date().toLocaleString('fr-FR') + (S.simulation ? ' (simulation)' : '');
-  try { await api('/api/depart', { n: nb }); } catch (e) { statut(e.message, 'err'); return; }
+  const T = parseFloat($('duree').value), Tc = isFinite(T) ? Math.min(120, Math.max(0, T)) : 0;
+  const ard = S.source === 'arduino';
+  const nb = Math.round(Tc / S.dt);
+  if (Tc < 0.5 || (!ard && nb < 30)) { statut('Durée trop courte', 'err'); return; }
+  S.brut = ard ? { mode: 'arduino', lignes: [] } : { u: [[], [], [], [], [], [], [], []], d: [[], []], dt: S.dt, i0: S.i0 ? S.i0.slice() : null };
+  S.res = null; S.nVise = ard ? Tc : nb; S.duree = Tc; recu = 0; echecs = 0;
+  S.src = 'Acquisition du ' + new Date().toLocaleString('fr-FR') + (ard ? ' (Arduino' + (S.simulation ? ', simulation)' : ')') : (S.simulation ? ' (simulation)' : ''));
+  try { await api('/api/depart', { n: nb, duree: Tc }); } catch (e) { statut(e.message, 'err'); return; }
   S.enCours = true; majBoutons(); lampe('lamp-cy', 'on');
   statut('Mesure en cours : lancer le mouvement au pupitre');
   afficher(null);
@@ -1223,21 +1344,29 @@ async function sonder() {
   let j;
   try { j = await api('/api/donnees?depuis=' + recu); echecs = 0; }
   catch (e) { if (++echecs >= 5) { finCycle('erreur', 'Relais injoignable : ' + e.message); return; } poll = setTimeout(sonder, 300); return; }
-  j.donnees.slice(0, 8).forEach((c, i) => { for (const v of c) S.brut.u[i].push(v); });
-  j.donnees.slice(8, 10).forEach((c, i) => { for (const v of c) S.brut.d[i].push(v); });
-  recu = S.brut.u[0].length;
-  $('prog').style.width = (100 * recu / S.nVise).toFixed(1) + '%';
+  if (j.serie) {
+    for (const l of j.lignes) S.brut.lignes.push(l);
+    recu = S.brut.lignes.length;
+    const tl = recu ? S.brut.lignes[recu - 1][0] : 0;
+    $('prog').style.width = Math.min(100, 100 * tl / S.duree).toFixed(1) + '%';
+  } else {
+    j.donnees.slice(0, 8).forEach((c, i) => { for (const v of c) S.brut.u[i].push(v); });
+    j.donnees.slice(8, 10).forEach((c, i) => { for (const v of c) S.brut.d[i].push(v); });
+    recu = S.brut.u[0].length;
+    $('prog').style.width = (100 * recu / S.nVise).toFixed(1) + '%';
+  }
   if (recu > 1) afficher(calculer(S.brut, false), true);     // tracé en direct, non filtré
   if (j.etat === 'en_cours') { poll = setTimeout(sonder, 200); return; }
   finCycle(j.etat, j.message);
 }
 function finCycle(etat, message) {
   clearTimeout(poll); S.enCours = false; lampe('lamp-cy', '');
-  const n = S.brut.u[0].length;
-  S.brut.u.forEach((c) => { c.length = n; }); S.brut.d.forEach((c) => { c.length = n; });
+  const ard = S.brut.mode === 'arduino';
+  const n = ard ? S.brut.lignes.length : S.brut.u[0].length;
+  if (!ard) { S.brut.u.forEach((c) => { c.length = n; }); S.brut.d.forEach((c) => { c.length = n; }); }
   if (etat === 'erreur') statut(message || 'Erreur acquisition', 'err');
-  if (n < 30) {
-    if (etat !== 'erreur') statut('Acquisition interrompue : pas assez de points', 'err');
+  if (n < (ard ? 5 : 30)) {
+    if (etat !== 'erreur') statut(ard ? 'Pas assez de lignes chiffrées reçues de l\'Arduino (' + n + ') : voir le moniteur série (onglet Accueil)' : 'Acquisition interrompue : pas assez de points', 'err');
     S.brut = null; S.res = null; majBoutons(); majExport(); return;
   }
   S.res = calculer(S.brut, true);
@@ -1271,7 +1400,7 @@ if (RELAIS_OK) {
 
 /* ================= Recalcul quand un réglage change ================= */
 function recalculer() {
-  if (!S.brut || S.enCours || S.brut.u[0].length < 30) return;
+  if (!S.brut || S.enCours || (S.brut.mode === 'arduino' ? S.brut.lignes.length < 5 : S.brut.u[0].length < 30)) return;
   S.res = calculer(S.brut, true); afficher(S.res, true); majExport();
 }
 
@@ -1286,6 +1415,12 @@ function texteDonnees(res, virgule) {
 }
 function texteBrut() {
   const b = S.brut;
+  if (b.mode === 'arduino') {
+    let s = '% BerceBBLab - grandeurs brutes - ' + (S.src || '') + '\r\n% Source : arduino\r\n';
+    s += 'Temps PC (s)\tColonnes recues de l\'Arduino\r\n';
+    for (const [t, v] of b.lignes) s += t.toFixed(4) + '\t' + v.join('\t') + '\r\n';
+    return s;
+  }
   let s = '% BerceBBLab - grandeurs brutes - ' + (S.src || '') + '\r\n';
   s += '% Pas (s) : ' + b.dt + '\r\n';
   if (b.i0) s += '% Zeros courants (V) : ' + b.i0[0].toFixed(5) + ' ' + b.i0[1].toFixed(5) + '\r\n';
@@ -1339,6 +1474,15 @@ function majExport() {
 }
 function lireFichier(texte, nom) {
   const lignes = texte.split(/\r?\n/);
+  if (/^% Source : arduino/m.test(texte)) {
+    const L = [];
+    for (const l of lignes) { const s = l.trim(); if (!s || s[0] === '%' || /[a-zA-Z]/.test(s.replace(/e[-+]?\d/gi, ''))) continue; const v = s.split('\t').map(Number); if (v.length >= 2 && v.every((x) => isFinite(x))) L.push([v[0], v.slice(1)]); }
+    if (L.length < 2) throw new Error('aucune ligne Arduino reconnue');
+    S.brut = { mode: 'arduino', lignes: L }; S.res = calculer(S.brut, true);
+    S.src = 'Fichier ' + nom + ' (Arduino, recalculé avec les réglages actuels)';
+    afficher(S.res); majExport(); $('src-info').textContent = S.src;
+    statut('Fichier rejoué : ' + nom + ' (' + L.length + ' lignes)', 'ok'); return;
+  }
   let dt = null, brut = false, i0 = null, virg = false; const cols = [];
   for (const l of lignes) {
     const s = l.trim(); if (!s) continue;
@@ -1406,6 +1550,9 @@ $('btn-quit').addEventListener('click', async () => {
 /* ================= Démarrage ================= */
 theme(localStorage.getItem(CLEF + 'theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
 $('carte').value = localStorage.getItem(CLEF + 'carte') || 'Dev1';
+S.source = localStorage.getItem(CLEF + 'source') === 'ni' ? 'ni' : 'arduino';
+if (localStorage.getItem(CLEF + 'baud')) $('baud').value = localStorage.getItem(CLEF + 'baud');
+majSource();
 $('virgule').checked = !!localStorage.getItem(CLEF + 'virgule');
 S.axe = ['H', 'V', 'HV'].includes(localStorage.getItem(CLEF + 'axe')) ? localStorage.getItem(CLEF + 'axe') : 'HV';
 majAxe(); construireReglages(); afficher(null); majBoutons();

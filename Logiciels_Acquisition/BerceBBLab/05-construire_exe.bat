@@ -4,13 +4,13 @@ rem Fabrique BerceBBLab.exe (un seul fichier, page HTML et icone incluses, sans 
 rem Les PC de TP n'auront plus besoin de Python, mais toujours du pilote NI-DAQmx.
 cd /d "%~dp0"
 call "%~dp000-trouver_python.bat" || (pause & exit /b 1)
-"%PY%" -m pip install --upgrade pyinstaller nidaqmx || (pause & exit /b 1)
+"%PY%" -m pip install --upgrade pyinstaller pyserial nidaqmx || (pause & exit /b 1)
 rem --collect-all / --recursive-copy-metadata : embarque nidaqmx, nitypes et les
 rem metadonnees de leurs dependances (sinon : "No package metadata was found for nitypes").
 "%PY%" -m PyInstaller --noconfirm --clean --onefile --windowed --name BerceBBLab ^
   --icon "BerceBBLab.ico" ^
   --add-data "BerceBBLab.html;." ^
-  --collect-all nidaqmx --collect-all nitypes ^
+  --collect-all nidaqmx --collect-all nitypes --hidden-import serial.tools.list_ports ^
   --recursive-copy-metadata nidaqmx ^
   BerceBBLab_relais.py || (pause & exit /b 1)
 copy /y "dist\BerceBBLab.exe" "BerceBBLab.exe" >nul

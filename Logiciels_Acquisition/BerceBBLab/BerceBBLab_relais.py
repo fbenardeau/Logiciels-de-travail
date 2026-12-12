@@ -2,8 +2,11 @@
 """
 Relais d'acquisition « Berceau bébé » (Moby-CREA instrumenté, lycée Henri Loritz, SI CPGE).
 
-Rôle : faire le lien entre la carte NI USB-6008 / USB-6009 (pilote NI-DAQmx) et
-l'interface BerceBBLab (page HTML ouverte dans le navigateur).
+Rôle : faire le lien entre le berceau et l'interface BerceBBLab (page HTML ouverte dans le navigateur),
+par l'une de ces deux sources :
+  - l'Arduino Leonardo de la carte du berceau (port COM, lecture seule : le relais N'ENVOIE RIEN
+    à l'Arduino, qui garde son programme d'origine et continue de piloter le berceau depuis le pupitre) ;
+  - une carte NI USB-6008 / USB-6009 (pilote NI-DAQmx) câblée sur le bornier DB15.
 
 Le relais ne fait AUCUN calcul physique : il lit des tensions brutes et deux entrées
 logiques. Tout le traitement (positions, vitesses, courants, filtrage, courbes, export)
@@ -23,8 +26,13 @@ modifiable dans l'onglet Réglages de la page :
 
 Sécurité : la carte est libérée à la fermeture (fermer l'onglet ou le navigateur = Quitter).
 
+Arduino : chaque ligne reçue est découpée en nombres (séparateurs quelconques) ; la page choisit
+quelle colonne correspond à quelle grandeur (onglet Réglages). Les lignes brutes sont visibles dans le
+moniteur série de l'onglet Accueil.
+
 Lancement :   python BerceBBLab_relais.py            (ouvre le navigateur)
 Options   :   --port 8768   --simulation   --pas-de-navigateur
+              --capture [COMx]  enregistre 20 s de trames brutes de l'Arduino dans un fichier .txt (lecture seule)
 """
 
 import argparse
@@ -66,6 +74,15 @@ try:
 except Exception as exc:  # module absent ou pilote absent
     NI_DISPONIBLE = False
     NI_ERREUR = str(exc)
+
+try:
+    import serial
+    import serial.tools.list_ports
+    SERIE_DISPONIBLE = True
+    SERIE_ERREUR = ""
+except Exception as exc:
+    SERIE_DISPONIBLE = False
+    SERIE_ERREUR = str(exc)
 
 
 def chemin_ressource(nom):
@@ -337,6 +354,167 @@ class CarteSimulee:
         pass
 
 
+
+# ---------------------------------------------------------------------------
+# Arduino Leonardo du berceau (port série USB) : LECTURE SEULE
+# ---------------------------------------------------------------------------
+import re
+NOMBRE = re.compile(r"[-+]?(?:\d+[.,]?\d*|[.,]\d+)(?:[eE][-+]?\d+)?")
+VID_ARDUINO = ("2341", "2A03", "1B4F", "239A")
+
+
+def ports_serie():
+    """Ports COM présents : [{port, description, vid_pid, arduino}] (Arduino d'abord)."""
+    if not SERIE_DISPONIBLE:
+        return []
+    l = []
+    for p in serial.tools.list_ports.comports():
+        vid = f"{p.vid:04X}" if p.vid is not None else ""
+        pid = f"{p.pid:04X}" if p.pid is not None else ""
+        desc = p.description or ""
+        ard = vid in VID_ARDUINO or "arduino" in desc.lower() or "leonardo" in desc.lower()
+        l.append({"port": p.device, "description": desc, "vid_pid": (vid + ":" + pid) if vid else "", "arduino": ard})
+    l.sort(key=lambda d: (not d["arduino"], d["port"]))
+    return l
+
+
+def nombres(ligne):
+    return [float(x.replace(",", ".")) for x in NOMBRE.findall(ligne)]
+
+
+class SourceSerie:
+    """Lit en continu les lignes envoyées par l'Arduino (fil de lecture), sans jamais rien lui écrire."""
+    simulation = False
+    serie = True
+    MAX_MONITEUR = 400
+
+    def __init__(self, port, baud=115200):
+        if not SERIE_DISPONIBLE:
+            raise RuntimeError("Module Python pyserial indisponible (" + SERIE_ERREUR + "). "
+                               "Lancer « 01-installer.bat » ou : py -m pip install pyserial")
+        if not port:
+            vus = [p for p in ports_serie() if p["arduino"]]
+            if not vus:
+                raise RuntimeError("Aucun Arduino détecté : câble USB du berceau branché ? (ports vus : "
+                                   + (", ".join(p["port"] for p in ports_serie()) or "aucun") + ")")
+            port = vus[0]["port"]
+        self.port = port
+        self.produit = f"Arduino sur {port} ({int(baud)} bauds)"
+        try:
+            self.s = serial.Serial()
+            self.s.port, self.s.baudrate, self.s.timeout = port, int(baud), 0.2
+            self.s.dtr = True      # le Leonardo (USB CDC) n'émet souvent qu'avec DTR actif
+            self.s.open()
+        except Exception as exc:
+            raise RuntimeError(f"Impossible d'ouvrir {port} : {exc} (port déjà ouvert par un autre logiciel ?)")
+        self._init_commun()
+        self.fil = threading.Thread(target=self._lire, daemon=True)
+        self.fil.start()
+
+    def _init_commun(self):
+        self.verrou = threading.Lock()
+        self.moniteur = []          # [(n°, t, texte)]
+        self.n_lignes = 0
+        self.t0 = time.monotonic()
+        self.lignes = []            # pendant une acquisition : [t, [nombres]]
+        self.enregistre = False
+        self.t_dep = 0.0
+        self.octets = 0
+        self.actif = True
+        self.erreur = ""
+
+    def _ajouter(self, texte):
+        t = time.monotonic()
+        with self.verrou:
+            self.n_lignes += 1
+            self.moniteur.append((self.n_lignes, round(t - self.t0, 4), texte[:300]))
+            if len(self.moniteur) > self.MAX_MONITEUR:
+                del self.moniteur[:len(self.moniteur) - self.MAX_MONITEUR]
+            if self.enregistre:
+                v = nombres(texte)
+                if v:
+                    self.lignes.append([round(t - self.t_dep, 5), v])
+
+    def _lire(self):
+        reste = b""
+        while self.actif:
+            try:
+                b = self.s.read(self.s.in_waiting or 1)
+            except Exception as exc:
+                self.erreur = "Liaison série perdue : " + str(exc)
+                journal(self.erreur)
+                break
+            if not b:
+                continue
+            self.octets += len(b)
+            reste += b
+            while True:
+                i = min([k for k in (reste.find(b"\n"), reste.find(b"\r")) if k >= 0], default=-1)
+                if i < 0:
+                    break
+                ligne, reste = reste[:i], reste[i + 1:]
+                if ligne.strip():
+                    self._ajouter(ligne.decode("latin-1", "replace").strip())
+            if len(reste) > 4096:      # flux binaire sans fin de ligne : on le montre en hexadécimal
+                self._ajouter("hex: " + reste[:64].hex(" "))
+                reste = b""
+
+    def lignes_moniteur(self, depuis):
+        with self.verrou:
+            return [m for m in self.moniteur if m[0] > depuis], self.n_lignes, self.octets
+
+    def demarrer(self):
+        with self.verrou:
+            self.lignes = []
+            self.t_dep = time.monotonic()
+            self.enregistre = True
+
+    def extraire(self, depuis):
+        with self.verrou:
+            return self.lignes[depuis:], len(self.lignes)
+
+    def arreter(self):
+        with self.verrou:
+            self.enregistre = False
+
+    def fermer(self):
+        self.actif = False
+        self.enregistre = False
+        try:
+            self.s.close()
+        except Exception:
+            pass
+
+
+class SourceSerieSimulee(SourceSerie):
+    """Arduino fictif : 50 lignes par seconde « X;Y;Ih;Iv;Uh;Uv;Nh;Nv;Bh;Bv » (format inventé pour les essais)."""
+    simulation = True
+
+    def __init__(self, port="", baud=115200):
+        self.port = port or "COM (simulé)"
+        self.produit = "Arduino simulé (format d'essai)"
+        self._init_commun()
+        self.sim = CarteSimulee("sim", 2000.0, [], [])
+        self.sim.demarrer(0)
+        self.fil = threading.Thread(target=self._produire, daemon=True)
+        self.fil.start()
+
+    def _produire(self):
+        k = 0
+        while self.actif:
+            time.sleep(0.02)
+            for _ in range(40):                       # 40 pas de 0,5 ms = 20 ms
+                e = self.sim._echantillon()
+            wh, wv, *_ = self.sim._vitesses()
+            k += 1
+            x = (e[0] - 2.5) * 20.0
+            y = (e[1] - 2.5) * 12.5
+            ih, iv = (e[2] - 2.5) / 1.85, (e[3] - 2.5) / 0.185
+            ligne = (f"{x:.1f};{y:.1f};{ih:.3f};{iv:.3f};{e[4] * 3.3:.2f};{e[5] * 3.3:.2f};"
+                     f"{wh:.0f};{wv:.0f};{self.sim.di[0]};{self.sim.di[1]}")
+            self.octets += len(ligne) + 2
+            self._ajouter(ligne)
+
 # ---------------------------------------------------------------------------
 # Gestion de l'acquisition (un seul client : la page)
 #   données renvoyées à la page : 8 listes de tensions (une valeur par point) puis 2 listes
@@ -356,19 +534,32 @@ class Relais:
         self.dernier_signe = time.monotonic()
 
     def initialiser(self, carte="Dev1", simulation=False, frequence=2000.0, voies=None, lignes=None,
-                    gamme=10.0, rse=True):
+                    gamme=10.0, rse=True, source="ni", port_com="", baud=115200):
         self.arreter("Réinitialisation")
         with self.verrou:
             self.fermer()
             self.etat, self.message = "attente", ""
+            if source == "arduino":
+                cls = SourceSerieSimulee if (simulation or self.simulation_forcee) else SourceSerie
+                self.carte = cls(port_com, baud)
+                journal(f"Source initialisée : {self.carte.produit}")
+                return {"simulation": self.carte.simulation, "source": "arduino", "port": self.carte.port,
+                        "produit": self.carte.produit}
             voies = voies or [f"ai{k}" for k in range(NB_AI)]
             lignes = lignes if lignes is not None else ["port0/line0", "port0/line1"]
             cls = CarteSimulee if (simulation or self.simulation_forcee) else CarteNI
             self.carte = cls(carte, frequence, voies, lignes, gamme, rse)
             journal(f"Carte initialisée : {carte} ({self.carte.produit}), {frequence:g} Hz par voie, "
                     f"voies {', '.join(voies)}")
-            return {"simulation": self.carte.simulation, "carte": carte, "produit": self.carte.produit,
-                    "fmax": fmax_produit(self.carte.produit, NB_AI)}
+            return {"simulation": self.carte.simulation, "source": "ni", "carte": carte,
+                    "produit": self.carte.produit, "fmax": fmax_produit(self.carte.produit, NB_AI)}
+
+    def moniteur(self, depuis):
+        c = self.carte
+        if c is None or not getattr(c, "serie", False):
+            return {"lignes": [], "total": 0, "octets": 0, "erreur": ""}
+        l, n, o = c.lignes_moniteur(int(depuis))
+        return {"lignes": l, "total": n, "octets": o, "erreur": c.erreur}
 
     def exiger_carte(self):
         if self.carte is None:
@@ -379,14 +570,29 @@ class Relais:
             self.exiger_carte()
             if self.etat == "en_cours":
                 raise RuntimeError("Acquisition déjà en cours")
+            if getattr(self.carte, "serie", False):
+                raise RuntimeError("Lecture directe réservée à la carte NI")
             d, di = self.carte.lire_bloquant(int(nb))
             return {"tensions": d, "logiques": di}
 
-    def depart(self, nb):
+    def depart(self, nb, duree=0.0):
         with self.verrou:
             self.exiger_carte()
             if self.etat == "en_cours":
                 raise RuntimeError("Acquisition déjà en cours")
+            if getattr(self.carte, "serie", False):
+                self.duree = float(duree)
+                if self.duree < 0.2:
+                    raise RuntimeError("Durée trop courte")
+                self.donnees, self.nb_vise, self.message = [], 0, ""
+                self.stop_demande.clear()
+                self.dernier_signe = time.monotonic()
+                self.carte.demarrer()
+                self.etat = "en_cours"
+                self.fil = threading.Thread(target=self._boucle_serie, daemon=True)
+                self.fil.start()
+                journal(f"Départ mesure Arduino : {self.duree:g} s")
+                return
             nb = int(nb)
             if nb < 10:
                 raise RuntimeError("Durée trop courte")
@@ -433,7 +639,32 @@ class Relais:
             self.etat = fin
         journal(f"Fin d'acquisition ({fin}) : {len(self.donnees[0])} points")
 
+    def _boucle_serie(self):
+        t0 = time.monotonic()
+        fin = "termine"
+        while time.monotonic() - t0 < self.duree:
+            if self.stop_demande.is_set():
+                fin = "arrete"
+                break
+            if time.monotonic() - self.dernier_signe > DELAI_PAGE_MUETTE:
+                self.message = "Page fermée ou figée : acquisition arrêtée par sécurité"
+                fin = "arrete"
+                break
+            if self.carte.erreur:
+                self.message, fin = self.carte.erreur, "erreur"
+                break
+            time.sleep(0.05)
+        self.carte.arreter()
+        with self.verrou:
+            self.etat = fin
+        journal(f"Fin d'acquisition Arduino ({fin}) : {self.carte.extraire(0)[1]} lignes")
+
     def nouvelles(self, depuis):
+        if self.carte is not None and getattr(self.carte, "serie", False):
+            self.dernier_signe = time.monotonic()
+            l, n = self.carte.extraire(max(0, int(depuis)))
+            return {"etat": self.etat, "message": self.message, "total": n, "vise": 0,
+                    "serie": True, "lignes": l}
         with self.verrou:
             self.dernier_signe = time.monotonic()
             depuis = max(0, int(depuis))
@@ -510,7 +741,11 @@ class Gestionnaire(BaseHTTPRequestHandler):
                 "cartes": cartes_presentes(), "simulation_forcee": RELAIS.simulation_forcee,
                 "initialisee": RELAIS.carte is not None,
                 "simulation": bool(RELAIS.carte and RELAIS.carte.simulation),
-                "etat": RELAIS.etat})
+                "etat": RELAIS.etat, "serie": SERIE_DISPONIBLE, "serie_erreur": SERIE_ERREUR,
+                "ports": ports_serie()})
+        if url.path == "/api/moniteur":
+            q = parse_qs(url.query)
+            return self._repondre(200, dict(ok=True, **RELAIS.moniteur(q.get("depuis", ["0"])[0])))
         if url.path == "/api/ping":    # battement de cœur de la page (toutes les 2 s)
             ident = parse_qs(url.query).get("id", [""])[0][:40]
             if ident:
@@ -540,12 +775,14 @@ class Gestionnaire(BaseHTTPRequestHandler):
                                        float(p.get("frequence", 2000.0)),
                                        [str(v) for v in p.get("voies", [])][:NB_AI] or None,
                                        [str(v) for v in p.get("lignes", ["port0/line0", "port0/line1"])][:NB_DI],
-                                       float(p.get("gamme", 10.0)), bool(p.get("rse", True)))
+                                       float(p.get("gamme", 10.0)), bool(p.get("rse", True)),
+                                       str(p.get("source", "ni")), str(p.get("port_com", "")).strip(),
+                                       int(p.get("baud", 115200)))
                 return self._repondre(200, dict(ok=True, **r))
             if chemin == "/api/lire":
                 return self._repondre(200, dict(ok=True, **RELAIS.lire(p.get("n", 500))))
             if chemin == "/api/depart":
-                RELAIS.depart(p.get("n", 0))
+                RELAIS.depart(p.get("n", 0), float(p.get("duree", 0.0)))
                 return self._repondre(200, {"ok": True})
             if chemin == "/api/arret":
                 RELAIS.arreter(str(p.get("motif", "Arrêt demandé")))
@@ -631,13 +868,58 @@ def surveiller_page():
             return
 
 
+def capture(port, duree=20.0):
+    """Enregistre les trames brutes de l'Arduino (lecture seule) dans capture_arduino_AAMMJJ_HHMMSS.txt."""
+    if not SERIE_DISPONIBLE:
+        print("pyserial absent : lancer 01-installer.bat")
+        return
+    ports = ports_serie()
+    print("Ports vus : " + (", ".join(f"{p['port']} ({p['description']}, {p['vid_pid']})" for p in ports) or "aucun"))
+    if not port:
+        ard = [p for p in ports if p["arduino"]]
+        if not ard:
+            print("Aucun Arduino détecté : brancher le câble USB du berceau puis relancer.")
+            return
+        port = ard[0]["port"]
+    dossier = os.path.dirname(os.path.abspath(sys.argv[0]))
+    nom = os.path.join(dossier, time.strftime("capture_arduino_%y%m%d_%H%M%S.txt"))
+    with open(nom, "w", encoding="utf-8") as f:
+        f.write(f"% BerceBBLab - capture brute de l'Arduino sur {port} - {time.strftime('%d/%m/%Y %H:%M:%S')}\n")
+        for baud in (115200, 9600):
+            try:
+                s = serial.Serial()
+                s.port, s.baudrate, s.timeout = port, baud, 0.2
+                s.dtr = True
+                s.open()
+            except Exception as exc:
+                print(f"Impossible d'ouvrir {port} : {exc}")
+                f.write(f"% ouverture impossible : {exc}\n")
+                return
+            print(f"Lecture de {port} à {baud} bauds pendant {duree / 2:g} s (lancer un mouvement au pupitre)...")
+            f.write(f"% --- {baud} bauds ---\n")
+            t0, brut = time.monotonic(), b""
+            while time.monotonic() - t0 < duree / 2:
+                brut += s.read(s.in_waiting or 1)
+            s.close()
+            f.write(f"% {len(brut)} octets en {duree / 2:g} s\n")
+            f.write(brut.decode("latin-1", "replace").replace("\r\n", "\n").replace("\r", "\n"))
+            f.write("\n% hexadécimal des 512 premiers octets :\n" + brut[:512].hex(" ") + "\n")
+            print(f"  {len(brut)} octets reçus")
+    print("Fichier écrit : " + nom)
+
+
 def main():
     global RELAIS, SERVEUR
-    ap = argparse.ArgumentParser(description="Relais d'acquisition Berceau bébé (NI USB-6008/6009)")
+    ap = argparse.ArgumentParser(description="Relais d'acquisition Berceau bébé (Arduino Leonardo ou NI USB-6008/6009)")
+    ap.add_argument("--capture", nargs="?", const="", default=None, metavar="COMx",
+                    help="enregistrer 20 s de trames brutes de l'Arduino dans un fichier, puis quitter")
     ap.add_argument("--port", type=int, default=PORT_DEFAUT)
     ap.add_argument("--simulation", action="store_true", help="forcer la carte simulée")
     ap.add_argument("--pas-de-navigateur", action="store_true")
     args = ap.parse_args()
+    if args.capture is not None:
+        capture(args.capture)
+        return
 
     RELAIS = Relais(simulation_forcee=args.simulation)
     atexit.register(fermeture_propre)
@@ -659,14 +941,15 @@ def main():
     url = f"http://127.0.0.1:{args.port}/"
     print("=" * 64)
     print(f" Relais BerceBBLab v{VERSION}  -  interface : {url}")
+    if SERIE_DISPONIBLE:
+        print(" Ports série : " + (", ".join(p["port"] + (" (Arduino)" if p["arduino"] else "") for p in ports_serie()) or "aucun"))
+    else:
+        print(" pyserial indisponible : lancer 01-installer.bat pour lire l'Arduino.")
     if NI_DISPONIBLE:
         cartes = cartes_presentes()
         print(" Cartes NI vues : " + (", ".join(f"{n} ({p})" for n, p in cartes) or "aucune"))
     else:
-        print(" nidaqmx indisponible : seul le mode simulation fonctionnera.")
-        print(" (" + NI_ERREUR + ")")
-        alerte("nidaqmx indisponible : seul le mode simulation fonctionnera.\n(" + NI_ERREUR + ")\n\n"
-               "Pour Python : lancer 01-installer.bat. Journal : " + JOURNAL_FICHIER, bloquant=False)
+        print(" nidaqmx indisponible : carte NI inutilisable (l'Arduino reste utilisable).")
     print(" Laisser cette fenêtre ouverte pendant le TP. Ctrl+C ou fermer = arrêt.")
     print(" Fermer l'onglet ou le navigateur arrête aussi le relais (comme Quitter).")
     print("=" * 64, flush=True)
