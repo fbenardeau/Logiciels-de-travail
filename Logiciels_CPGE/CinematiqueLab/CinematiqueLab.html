@@ -454,6 +454,7 @@ table.lt thead th { white-space: nowrap; }
             <li>Choisissez la <b>liaison motrice</b> (pivot d'axe z, glissière…) et la plage de l'entrée : angle en degrés ou course en mm, comptés depuis la position dessinée.</li>
             <li>Les positions sont calculées à partir des liaisons dans le plan (Levenberg-Marquardt, de proche en proche). Si le mécanisme se bloque (point mort, position limite), la plage est réduite et un message l'indique.</li>
             <li><b>+ Point</b> puis un clic sur une barre ajoute un point tracé : sa trajectoire s'affiche, et ses coordonnées peuvent être tracées en fonction de l'entrée.</li>
+            <li><b>Construction</b> (outil) : traits fins en trait mixte, liés au solide actif (ils le suivent en simulation). Les cases « Construction » de Schéma et de Simulation les affichent ou les masquent ; une barre peut aussi devenir trait de construction dans ses propriétés.</li>
             <li><b>Vérin</b> (encadré Transmissions) : cliquez le point d'attache du corps, puis celui de la tige. Le corps et la tige sont créés avec deux pivots et un pivot glissant, qui peut piloter la simulation.</li>
             <li><b>Came à profil quelconque</b> : cliquez le pivot de la came, puis le point du suiveur qui la touche. Réglez le suiveur (plat, à galet, à pointe), la loi de levée (harmonique, cycloïdale, polynomiale, vitesse constante), la levée et les angles de montée, d'arrêt et de descente. La simulation trace la levée réelle.</li>
             <li><b>Roue-sol</b> : cliquez le pivot de la roue, puis son point de contact avec le sol. Roulement sans glissement (contact ponctuel ou linéique) ; en simulation, le centre avance de R·Δθ.</li>
@@ -491,6 +492,7 @@ table.lt thead th { white-space: nowrap; }
           <button type="button" class="btn ghost" id="cv-undo" title="Annuler (Ctrl+Z)">Annuler</button>
           <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="cv-grid" checked> Grille</label>
           <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="cv-names" checked> Noms</label>
+          <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="cv-cons" checked> Construction</label>
           <button type="button" class="btn ghost" id="cv-png" title="Exporter le schéma en image PNG">PNG</button>
           <button type="button" class="btn ghost" id="cv-tikz" title="Exporter le schéma en code TikZ (LaTeX)">TikZ</button>
         </div>
@@ -542,6 +544,7 @@ table.lt thead th { white-space: nowrap; }
           <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="sim-showL" checked> Longueurs</label>
           <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="sim-showA" checked> Angles</label>
           <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="sim-showP" checked> Points</label>
+          <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="sim-showC" checked> Construction</label>
         </div>
         <svg class="cv" id="sim-cv" xmlns="http://www.w3.org/2000/svg"></svg>
         <div class="cv-tip" id="sim-tip">Lecture : ▶. Le curseur choisit la position. Glisser le fond : déplacer la vue ; molette : zoom.</div>
@@ -880,7 +883,8 @@ function normalize(st) {
   s.points = (s.points || []).map((p, i) => ({ nom: String(p.nom || 'P' + (i + 1)), s: Math.min(Math.max(0, +p.s || 0), s.solides.length - 1), x: +p.x || 0, y: +p.y || 0 }));
   s.sim = (s.sim && typeof s.sim === 'object') ? s.sim : {};
   // barres : lignes brisées d'un seul bloc ; ancien format (x1, y1, x2, y2) converti
-  s.barres = (s.barres || []).map(b => ({ s: +b.s || 0, pts: Array.isArray(b.pts) && b.pts.length >= 2 ? b.pts.map(p => [+p[0] || 0, +p[1] || 0]) : [[+b.x1 || 0, +b.y1 || 0], [+b.x2 || 0, +b.y2 || 0]] }));
+  s.barres = (s.barres || []).map(b => ({ s: +b.s || 0, pts: Array.isArray(b.pts) && b.pts.length >= 2 ? b.pts.map(p => [+p[0] || 0, +p[1] || 0]) : [[+b.x1 || 0, +b.y1 || 0], [+b.x2 || 0, +b.y2 || 0]], ...(b.cons ? { cons: true } : {}) }));
+  s.showC = st && st.showC === false ? false : true;
   s.batis = (s.batis || []).map(b => ({ x: +b.x || 0, y: +b.y || 0, ang: +b.ang || 0 }));
   s.gpos = {}; if (st && st.gpos && typeof st.gpos === 'object') Object.keys(st.gpos).forEach(k => { const v = st.gpos[k]; if (Array.isArray(v) && +k < s.solides.length) s.gpos[k] = [Math.min(0.97, Math.max(0.03, +v[0] || 0.5)), Math.min(0.97, Math.max(0.03, +v[1] || 0.5))]; });
   s.marks = (s.marks || []).map((m, i) => ({ nom: String(m.nom || 'P' + (i + 1)), x: +m.x || 0, y: +m.y || 0, s: Math.min(Math.max(0, +m.s || 0), s.solides.length - 1), ...(Array.isArray(m.lo) ? { lo: [+m.lo[0] || 0, +m.lo[1] || 0] } : {}) }));
@@ -888,7 +892,7 @@ function normalize(st) {
   s.act = Math.min(Math.max(0, +s.act || 0), s.solides.length - 1);
   return s;
 }
-function load(st) { S = normalize(st); hist = []; E.sel = null; E.poly = null; fit(); update(); }
+function load(st) { S = normalize(st); hist = []; E.sel = null; E.poly = null; const c = document.getElementById('cv-cons'); if (c) c.checked = S.showC !== false; fit(); update(); }
 
 /* ================= symboles (cours : liaisons normalisées, schémas plans) ================= */
 // coordonnées locales en px écran : u = axe ou normale (vers la droite), y écran vers le bas
@@ -959,7 +963,7 @@ function tailB(j, cx, cy, r0, r1, cb) {
 }
 function rodB(j, cb) { // la tige du symbole est masquée quand une barre du solide b traverse la liaison : la pièce garde sa longueur
   if (cb === 'none' || !S || !S.barres || j.b == null) return cb;
-  const p = [j.x, j.y], on = S.barres.some(b => b.s === j.b && b.pts.some((A, k) => { const B = b.pts[k + 1]; if (near(p, A)) return true; if (!B) return false; const dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy || 1, t = ((p[0] - A[0]) * dx + (p[1] - A[1]) * dy) / L2; return t >= 0 && t <= 1 && Math.hypot(p[0] - A[0] - t * dx, p[1] - A[1] - t * dy) < 0.6; }));
+  const p = [j.x, j.y], on = S.barres.some(b => b.s === j.b && !b.cons && b.pts.some((A, k) => { const B = b.pts[k + 1]; if (near(p, A)) return true; if (!B) return false; const dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy || 1, t = ((p[0] - A[0]) * dx + (p[1] - A[1]) * dy) / L2; return t >= 0 && t <= 1 && Math.hypot(p[0] - A[0] - t * dx, p[1] - A[1] - t * dy) < 0.6; }));
   return on ? 'none' : cb;
 }
 function batiSym(x, y, ang, c = '#231F20', s = 1) {
@@ -1005,9 +1009,10 @@ function renderScene(v, o) {
   if (o.under) g += o.under(v);
   // barres (lignes brisées)
   S.barres.forEach((b, i) => {
+    if (b.cons && o.hideC) return;
     const pts = b.pts.map(p => toS(...tf(b.s, p), v)).map(q => fmtn(q[0]) + ',' + fmtn(q[1])).join(' ');
     if (o.sel && o.sel.k === 'b' && o.sel.i === i) g += `<polyline points="${pts}" fill="none" stroke="#E5007D" stroke-opacity=".28" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>`;
-    g += `<polyline points="${pts}" fill="none" stroke="${col(b.s)}" stroke-width="${SW}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    g += b.cons ? `<polyline points="${pts}" fill="none" stroke="${col(b.s)}" stroke-width="1.2" stroke-dasharray="7 3 1.5 3" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>` : `<polyline points="${pts}" fill="none" stroke="${col(b.s)}" stroke-width="${SW}" stroke-linecap="round" stroke-linejoin="round"/>`;
   });
   const ss = symScale(v);
   S.batis.forEach((b, i) => {
@@ -1078,6 +1083,7 @@ function renderScene(v, o) {
   });
   // extrémités et cassures des barres (édition seulement)
   if (o.edit) S.barres.forEach((b, i) => {
+    if (b.cons && o.hideC) return;
     const selB = o.sel && o.sel.k === 'b' && o.sel.i === i;
     b.pts.forEach((p, k) => {
       const end = k === 0 || k === b.pts.length - 1; if (!end && !selB) return;
@@ -1109,7 +1115,7 @@ function draw() {
   const svg = $('#cv'); if (!svg || $('#sec-schema').hidden) return;
   V.W = svg.clientWidth || 800; V.H = svg.clientHeight || 600;
   svg.setAttribute('viewBox', `0 0 ${V.W} ${V.H}`);
-  svg.innerHTML = renderScene(V, { grid: E.grid, names: E.names, sel: E.sel, preview: preview + polyPreview(), edit: true });
+  svg.innerHTML = renderScene(V, { grid: E.grid, names: E.names, sel: E.sel, preview: preview + polyPreview(), edit: true, hideC: S.showC === false });
 }
 function allPts() {
   const P = [];
@@ -1135,13 +1141,13 @@ function exportSVG(scale = 1) {
   const k = 4, pad = 50, v = { k, cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, W: Math.round((b.x1 - b.x0) * k + 2 * pad + 40), H: Math.round((b.y1 - b.y0) * k + 2 * pad + 40) };
   const t = S.titre ? `<text x="12" y="20" font-family="Poppins, sans-serif" font-size="14" font-weight="600" fill="#2C7FBF">${esc(S.titre)}</text>` : '';
   v.H += S.titre ? 20 : 0; v.cy += S.titre ? 10 / k : 0;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${v.W * scale}" height="${v.H * scale}" viewBox="0 0 ${v.W} ${v.H}"><rect width="100%" height="100%" fill="#fff"/>${t}${renderScene(v, { grid: false, names: E.names, triad: true })}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${v.W * scale}" height="${v.H * scale}" viewBox="0 0 ${v.W} ${v.H}"><rect width="100%" height="100%" fill="#fff"/>${t}${renderScene(v, { grid: false, names: E.names, triad: true, hideC: S.showC === false })}</svg>`;
 }
 
 /* ================= cotes (longueurs et angles) ================= */
 function solidAt(p) { // solide qui porte un point : barre d'un solide mobile, sinon liaison (côté b), sinon bâti
-  for (const b of S.barres) { if (b.s && b.pts.some(q => near(p, q))) return b.s; }
-  for (const b of S.barres) { if (!b.s) continue; for (let k = 0; k < b.pts.length - 1; k++) { const A = b.pts[k], B = b.pts[k + 1], dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy || 1, t = ((p[0] - A[0]) * dx + (p[1] - A[1]) * dy) / L2; if (t >= 0 && t <= 1 && Math.hypot(p[0] - A[0] - t * dx, p[1] - A[1] - t * dy) < 1e-6) return b.s; } }
+  for (const b of S.barres) { if (b.s && !b.cons && b.pts.some(q => near(p, q))) return b.s; }
+  for (const b of S.barres) { if (!b.s || b.cons) continue; for (let k = 0; k < b.pts.length - 1; k++) { const A = b.pts[k], B = b.pts[k + 1], dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy || 1, t = ((p[0] - A[0]) * dx + (p[1] - A[1]) * dy) / L2; if (t >= 0 && t <= 1 && Math.hypot(p[0] - A[0] - t * dx, p[1] - A[1] - t * dy) < 1e-6) return b.s; } }
   const j = S.liaisons.find(q => !isTrans(q) && near(p, [q.x, q.y])); if (j) return j.b;
   return 0;
 }
@@ -1204,6 +1210,7 @@ function nextCoteName(t) {
 const TOOLS = [
   ['sel', 'Sélection', '<path d="M5 3l12 8-5.5 1.2L15 19l-2.4 1.1-3.3-6.8L5 17z" fill="currentColor"/>', 'Cliquez pour sélectionner, glissez pour déplacer (ce qui est accroché suit). Double-clic sur une barre : ajoute une cassure ; sur une cassure : la supprime. Glisser le fond déplace la vue, la molette zoome.'],
   ['barre', 'Barre', '<path d="M4 19 10 9 20 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4" cy="19" r="2" fill="currentColor"/><circle cx="20" cy="6" r="2" fill="currentColor"/>', 'Glissez pour une barre droite, ou cliquez point par point pour une barre cassée (un seul bloc) ; double-clic, Entrée ou Échap pour terminer.'],
+  ['cons', 'Construction', '<path d="M3 20 21 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 2 1 2"/>', 'Trait de construction (fin, en trait mixte), lié au solide actif : cliquez les sommets, double-clic ou clic sur le dernier point pour finir. La case « Construction » les affiche ou les masque.'],
   ['bati', 'Bâti', '<path d="M3 12h18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6 12l-3 5M11 12l-3 5M16 12l-3 5M21 12l-3 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>', 'Cliquez (ou glissez le bouton sur le dessin) pour poser un symbole de bâti.'],
   ['coteL', 'Cote : longueur', '<path d="M4 7v6M20 7v6M4 10h16" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M4 10l4-2.5v5zM20 10l-4-2.5v5z" fill="currentColor"/><text x="12" y="21" font-size="8" text-anchor="middle" fill="currentColor" font-style="italic">a</text>', 'Cliquez sur deux points (liaisons, sommets de barres…) pour coter une longueur. Le nom (a, b, L…) se règle ensuite.'],
   ['coteA', 'Cote : angle', '<path d="M4 20h16M4 20 17 7" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M13 20a9 9 0 0 0-2.6-6.4" stroke="currentColor" stroke-width="1.6" fill="none"/><text x="17" y="16" font-size="8" fill="currentColor" font-style="italic">α</text>', 'Cliquez le sommet de l\'angle, puis un point de chaque côté.'],
@@ -1291,7 +1298,7 @@ function snapPt(px, py, excl) {
   S.liaisons.forEach((j, i) => { if (!isTrans(j) && !(excl && excl.k === 'j' && excl.i === i)) tryP(j.x, j.y); });
   S.batis.forEach((t, i) => { if (!(excl && excl.k === 't' && excl.i === i)) tryP(t.x, t.y); });
   (S.marks || []).forEach((m, i) => { if (!(excl && excl.k === 'm' && excl.i === i)) tryP(m.x, m.y); });
-  S.barres.forEach((b, i) => b.pts.forEach((q, k) => { if (excl && excl.k === 'b' && excl.i === i && (excl.v == null || excl.v === k)) return; tryP(q[0], q[1]); }));
+  S.barres.forEach((b, i) => { if (b.cons && S.showC === false) return; b.pts.forEach((q, k) => { if (excl && excl.k === 'b' && excl.i === i && (excl.v == null || excl.v === k)) return; tryP(q[0], q[1]); }); });
   if (E.poly) E.poly.pts.slice(0, -1).forEach(q => tryP(q[0], q[1]));
   const sols = S.liaisons.filter(j => j.t === 'roue').map(j => { const G = roueGeom(j); if (!G) return null; const [gl, gr] = solLR(j, G), tr = [G.n0[1], -G.n0[0]]; return { G, gl, gr, tr }; }).filter(Boolean);
   sols.forEach(({ G, gl, gr, tr }) => { tryP(G.I0[0] - gl * tr[0], G.I0[1] - gl * tr[1]); tryP(G.I0[0] + gr * tr[0], G.I0[1] + gr * tr[1]); }); // bouts du sol de la roue-sol
@@ -1330,10 +1337,12 @@ function hit(px, py) {
   if (best) return best;
   // sommets de barres (8 px) puis segments (7 px)
   bd = 8;
-  S.barres.forEach((b, i) => b.pts.forEach((q, k) => { const [x, y] = toS(...q); const d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = { k: 'b', i, v: k }; } }));
+  const hidC = b => b.cons && S.showC === false;
+  S.barres.forEach((b, i) => { if (hidC(b)) return; b.pts.forEach((q, k) => { const [x, y] = toS(...q); const d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = { k: 'b', i, v: k }; } }); });
   if (best) return best;
   bd = 7;
   S.barres.forEach((b, i) => {
+    if (hidC(b)) return;
     for (let k = 0; k < b.pts.length - 1; k++) {
       const [x1, y1] = toS(...b.pts[k]), [x2, y2] = toS(...b.pts[k + 1]), dx = x2 - x1, dy = y2 - y1, L2 = dx * dx + dy * dy || 1;
       const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / L2)), d = Math.hypot(px - x1 - t * dx, py - y1 - t * dy);
@@ -1367,12 +1376,12 @@ const cv = $('#cv');
 function polyPreview() {
   if (!E.poly || E.poly.pts.length < 1) return '';
   const pts = E.poly.pts.map(q => toS(...q)).map(q => fmtn(q[0]) + ',' + fmtn(q[1])).join(' ');
-  return `<polyline points="${pts}" fill="none" stroke="${col(E.poly.s)}" stroke-width="${SW}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4"/>`;
+  return `<polyline points="${pts}" fill="none" stroke="${col(E.poly.s)}" stroke-width="${SW}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 4"${E.poly.cons ? ' stroke-opacity=".6"' : ''}/>`;
 }
 function finishPoly() {
   const P = E.poly; E.poly = null; if (!P) return;
   const pts = P.pts.slice(0, -1).filter((q, k, a) => !k || !near(q, a[k - 1]));
-  if (pts.length >= 2) { snap(); S.barres.push({ s: P.s, pts }); E.sel = { k: 'b', i: S.barres.length - 1 }; E.tool = 'sel'; renderTools(); }
+  if (pts.length >= 2) { snap(); S.barres.push(P.cons ? { s: P.s, pts, cons: true } : { s: P.s, pts }); if (P.cons && S.showC === false) { S.showC = true; $('#cv-cons').checked = true; } E.sel = { k: 'b', i: S.barres.length - 1 }; E.tool = 'sel'; renderTools(); }
   update({ props: true });
 }
 cv.addEventListener('pointerdown', e => {
@@ -1401,9 +1410,9 @@ cv.addEventListener('pointerdown', e => {
       drag.orig = drag.group.map(r => getP(r).slice());
       update({ quiet: true, props: true });
     }
-  } else if (E.tool === 'barre') {
+  } else if (E.tool === 'barre' || E.tool === 'cons') {
     const p = snapPt(px, py);
-    if (!E.poly) { E.poly = { s: S.act, pts: [p, p] }; drag = { poly: true, p0: [px, py] }; }
+    if (!E.poly) { E.poly = { s: S.act, pts: [p, p], cons: E.tool === 'cons' }; drag = { poly: true, p0: [px, py] }; }
     else { // clic suivant : nouveau sommet (un clic sur le dernier point termine)
       const last = E.poly.pts[E.poly.pts.length - 2];
       if (near(p, last)) { finishPoly(); return; }
@@ -1533,7 +1542,7 @@ function endDrag(e) {
   if (m) update({ props: true }); else draw();
 }
 cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
-cv.addEventListener('dblclick', e => { if (E.tool === 'barre' && E.poly) { E.poly.pts.splice(-1, 1); finishPoly(); } });
+cv.addEventListener('dblclick', e => { if ((E.tool === 'barre' || E.tool === 'cons') && E.poly) { E.poly.pts.splice(-1, 1); finishPoly(); } });
 function onDbl(px, py) { // double-clic détecté à la main (le schéma est redessiné au premier clic, ce qui empêche l'événement natif)
   const h = hit(px, py); if (!h || h.k !== 'b') return false;
   const b = S.barres[h.i];
@@ -1573,6 +1582,7 @@ document.addEventListener('keydown', e => {
 $('#cv-fit').addEventListener('click', () => { fit(); draw(); });
 $('#cv-undo').addEventListener('click', undo);
 $('#cv-grid').addEventListener('change', e => { E.grid = e.target.checked; draw(); });
+$('#cv-cons').addEventListener('change', e => { S.showC = e.target.checked; if (!S.showC && E.sel && E.sel.k === 'b' && (S.barres[E.sel.i] || {}).cons) { E.sel = null; renderProps(); } save(); draw(); });
 $('#cv-names').addEventListener('change', e => { E.names = e.target.checked; draw(); });
 
 /* ================= panneaux ================= */
@@ -1715,10 +1725,11 @@ function renderProps() {
     ${j.a === j.b ? '<p class="note ko">Les solides a et b doivent être différents.</p>' : ''}`;
   } else if (sel.k === 'b') {
     const br = S.barres[sel.i]; if (!br) return;
-    h.textContent = 'Barre' + (br.pts.length > 2 ? ' cassée (' + (br.pts.length - 1) + ' segments)' : '');
+    h.textContent = (br.cons ? 'Trait de construction' : 'Barre') + (br.pts.length > 2 ? ' cassée (' + (br.pts.length - 1) + ' segments)' : '');
     let Lt = 0; for (let k = 0; k < br.pts.length - 1; k++) Lt += Math.hypot(br.pts[k + 1][0] - br.pts[k][0], br.pts[k + 1][1] - br.pts[k][1]);
     b.innerHTML = `<div class="prop">
       <label for="p-s">Solide</label><select class="in" id="p-s" data-p="s">${solOpts(br.s)}</select>
+      <span class="l">Type</span><span><label class="chk"><input type="checkbox" data-p="cons" ${br.cons ? 'checked' : ''}> trait de construction</label></span>
       ${br.pts.map((q, k) => `<span class="l">${k === 0 ? 'Début' : k === br.pts.length - 1 ? 'Fin' : 'Cassure ' + k}${isAttached(q, sel.i) ? ' 🔗' : ''}</span><span class="xy"><input class="in" data-v="${k}" data-c="0" value="${fmt(q[0], 2)}" aria-label="x"><input class="in" data-v="${k}" data-c="1" value="${fmt(q[1], 2)}" aria-label="y">${k > 0 && k < br.pts.length - 1 ? `<button type="button" class="btn ghost sq" data-vdel="${k}" title="Supprimer cette cassure">×</button>` : ''}</span>`).join('')}
       <span class="l">Longueur</span><span>${fmt(Lt, 2)} mm</span></div>
       <div class="btns"><button type="button" class="btn ghost sq" data-brk="1">+ Cassure</button></div>
@@ -1795,6 +1806,7 @@ $('#props-b').addEventListener('change', e => {
   else if (p === 'fpx' || p === 'fpy') it.fp[p === 'fpx' ? 0 : 1] = parseNum(t.value);
   else if (['h', 'b1', 'b2', 'b3', 'rg'].includes(p) && it.t === 'came') it[p] = Math.max(0, parseNum(t.value) || 0);
   else if (p === 'int') it.int = t.checked;
+  else if (p === 'cons') { if (t.checked) it.cons = true; else delete it.cons; }
   else if (p === 'vr') { if (t.checked) it.vr = true; else delete it.vr; }
   else if ((p === 'ra' || p === 'rb') && isTrans(it)) it[p] = Math.max(0.5, parseNum(t.value) || 1);
   else it[p] = parseNum(t.value);
@@ -2091,7 +2103,7 @@ function simDraw() {
     });
     return g;
   };
-  svg.innerHTML = renderScene(v, { grid: true, names: E.names, pose: P || undefined, over, hideL: S.sim.showL === false, hideA: S.sim.showA === false, hideM: S.sim.showP === false });
+  svg.innerHTML = renderScene(v, { grid: true, names: E.names, pose: P || undefined, over, hideL: S.sim.showL === false, hideA: S.sim.showA === false, hideM: S.sim.showP === false, hideC: S.sim.showC === false });
   const s = S.sim, mi = S.liaisons.findIndex(j => j.nom === s.motor);
   $('#sim-read').textContent = SIM.frames.length ? `${s.forRot ? 'θ' : 'λ'} ${s.motor} = ${fmt(SIM.qs[SIM.k], 1)} ${s.forRot ? '°' : 'mm'}  ·  position ${SIM.k + 1} / ${SIM.frames.length}` : '';
   const sl = $('#sim-k'); sl.max = Math.max(0, SIM.frames.length - 1); if (+sl.value !== SIM.k) sl.value = SIM.k;
@@ -2145,7 +2157,7 @@ function simPanel() {
   $('#sim-motor').innerHTML = mot || '<option value="">aucune</option>';
   $('#sim-min').value = fmt(s.min, 2); $('#sim-max').value = fmt(s.max, 2); $('#sim-n').value = s.n;
   $$('.sim-u').forEach(x => x.textContent = s.forRot ? '°' : 'mm');
-  $('#sim-traj').checked = s.traj !== false; $('#sim-showL').checked = s.showL !== false; $('#sim-showA').checked = s.showA !== false; $('#sim-showP').checked = s.showP !== false;
+  $('#sim-traj').checked = s.traj !== false; $('#sim-showL').checked = s.showL !== false; $('#sim-showA').checked = s.showA !== false; $('#sim-showP').checked = s.showP !== false; $('#sim-showC').checked = s.showC !== false;
   $$('#sim-speed button').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.v === s.speed)));
   $('#sim-pts').innerHTML = S.points.map((p, i) => `<div class="sol"><span class="num" style="color:${PTCOL[i % PTCOL.length]}">●</span><input class="in" value="${esc(p.nom)}" data-pn="${i}" autocomplete="off"><select class="in" data-ps="${i}" style="flex:0 1 auto;width:auto;min-height:26px;padding:1px 4px;font-size:12.5px">${solOpts(p.s)}</select><button type="button" class="x" data-pdel="${i}" title="Supprimer ce point">×</button></div>`).join('') || '<p class="sub">Aucun point tracé.</p>';
   $('#sim-addpt').setAttribute('aria-pressed', String(SIM.addPt));
@@ -2174,7 +2186,7 @@ $('#sim-motor').addEventListener('change', e => { S.sim.motor = e.target.value; 
 ['min', 'max', 'n'].forEach(k => $('#sim-' + k).addEventListener('change', e => { S.sim[k] = parseNum(e.target.value); save(); simRefresh(true); }));
 $('#sim-speed').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; S.sim.speed = +b.dataset.v; simPanel(); save(); });
 $('#sim-traj').addEventListener('change', e => { S.sim.traj = e.target.checked; save(); simDraw(); });
-[['L', 'showL'], ['A', 'showA'], ['P', 'showP']].forEach(([k, f]) => $('#sim-show' + k).addEventListener('change', e => { S.sim[f] = e.target.checked; save(); simDraw(); }));
+[['L', 'showL'], ['A', 'showA'], ['P', 'showP'], ['C', 'showC']].forEach(([k, f]) => $('#sim-show' + k).addEventListener('change', e => { S.sim[f] = e.target.checked; save(); simDraw(); }));
 $('#sim-out').addEventListener('change', e => { S.sim.out = e.target.value; save(); simChart(); });
 $('#sim-der').addEventListener('change', simChart);
 $('#sim-fit').addEventListener('click', () => { simFit(); simDraw(); });
@@ -2507,7 +2519,7 @@ setupAppIcon();
 refTable();
 let start = null;
 try { const j = JSON.parse(localStorage.getItem('cinematiquelab') || 'null'); if (j && Array.isArray(j.liaisons)) start = j; } catch (e) {}
-S = normalize(start || JSON.parse(JSON.stringify(EXAMPLES[0].s)));
+S = normalize(start || JSON.parse(JSON.stringify(EXAMPLES[0].s))); $("#cv-cons").checked = S.showC !== false;
 update();
 window.__CL = { SIM, simCompute, simOutputs, jointCoord, analyse, get S() { return S; }, load, EXAMPLES, hm, exportSVG, svgToTikz };
 
