@@ -1293,8 +1293,11 @@ function snapPt(px, py, excl) {
   (S.marks || []).forEach((m, i) => { if (!(excl && excl.k === 'm' && excl.i === i)) tryP(m.x, m.y); });
   S.barres.forEach((b, i) => b.pts.forEach((q, k) => { if (excl && excl.k === 'b' && excl.i === i && (excl.v == null || excl.v === k)) return; tryP(q[0], q[1]); }));
   if (E.poly) E.poly.pts.slice(0, -1).forEach(q => tryP(q[0], q[1]));
+  const sols = S.liaisons.filter(j => j.t === 'roue').map(j => { const G = roueGeom(j); if (!G) return null; const [gl, gr] = solLR(j, G), tr = [G.n0[1], -G.n0[0]]; return { G, gl, gr, tr }; }).filter(Boolean);
+  sols.forEach(({ G, gl, gr, tr }) => { tryP(G.I0[0] - gl * tr[0], G.I0[1] - gl * tr[1]); tryP(G.I0[0] + gr * tr[0], G.I0[1] + gr * tr[1]); }); // bouts du sol de la roue-sol
   if (best) return best;
   const [x, y] = toW(px, py);
+  for (const { G, gl, gr, tr } of sols) { const c = (x - G.I0[0]) * tr[0] + (y - G.I0[1]) * tr[1], dn = (x - G.I0[0]) * G.n0[0] + (y - G.I0[1]) * G.n0[1]; if (c >= -gl && c <= gr && Math.abs(dn) * V.k < 7) return [+(G.I0[0] + c * tr[0]).toFixed(2), +(G.I0[1] + c * tr[1]).toFixed(2)]; } // sur la ligne du sol
   if (!E.grid) return [Math.round(x * 10) / 10, Math.round(y * 10) / 10];
   const st = Math.max(1, gridStep() / 2);
   return [Math.round(x / st) * st, Math.round(y / st) * st];
