@@ -372,7 +372,7 @@ table.lt thead th { white-space: nowrap; }
   <header class="top">
     <div class="brand">
       <svg class="logo" width="26" height="26" viewBox="0 0 48 48" aria-hidden="true"><path d="M13 31L19 13" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M19 13L36 31" stroke="#fff" stroke-width="9" stroke-linecap="round"/><rect x="28" y="24" width="17" height="14" rx="2" fill="#fff" stroke="#fff" stroke-width="4"/><path d="M3 42H46" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M13 31V42" stroke="#fff" stroke-width="6"/><circle cx="13" cy="31" r="6" fill="#fff"/><circle cx="19" cy="13" r="6" fill="#fff"/><path d="M13 31V42" stroke="#231F20" stroke-width="3"/><path d="M3 42H46" stroke="#231F20" stroke-width="3.2" stroke-linecap="round"/><path d="M13 31L19 13" stroke="#E5007D" stroke-width="5" stroke-linecap="round"/><path d="M19 13L36 31" stroke="#73C832" stroke-width="5" stroke-linecap="round"/><rect x="28" y="24" width="17" height="14" rx="2" fill="#E8541A" stroke="#a83a10" stroke-width="1.4"/><circle cx="13" cy="31" r="4" fill="#fff" stroke="#2C7FBF" stroke-width="2.6"/><circle cx="19" cy="13" r="4" fill="#fff" stroke="#2C7FBF" stroke-width="2.6"/><circle cx="36" cy="31" r="4" fill="#fff" stroke="#2C7FBF" stroke-width="2.6"/></svg>
-      <span class="name">Cinematique<i>Lab</i></span><span class="tag" title="Version de l'application">v1.0</span>
+      <span class="name">Cinematique<i>Lab</i></span><span class="tag" title="Version de l'application">v1.1</span>
     </div>
     <nav id="nav" role="tablist" aria-label="Onglets">
       <button role="tab" data-tab="accueil" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg><span class="lbl">Accueil</span></button>
@@ -454,11 +454,12 @@ table.lt thead th { white-space: nowrap; }
             <li>Choisissez la <b>liaison motrice</b> (pivot d'axe z, glissière…) et la plage de l'entrée : angle en degrés ou course en mm, comptés depuis la position dessinée.</li>
             <li>Les positions sont calculées à partir des liaisons dans le plan (Levenberg-Marquardt, de proche en proche). Si le mécanisme se bloque (point mort, position limite), la plage est réduite et un message l'indique.</li>
             <li><b>+ Point</b> puis un clic sur une barre ajoute un point tracé : sa trajectoire s'affiche, et ses coordonnées peuvent être tracées en fonction de l'entrée.</li>
+            <li><b>Engrenages et poulies-courroie</b> (encadré Transmissions) : cliquez le pivot (axe z) de la première roue puis celui de la seconde. Le rayon primitif de a se règle dans les propriétés ; le rapport s'affiche et la simulation le respecte (roulement sans glissement au point I, modélisé par une cylindre-plan).</li>
             <li>Pour un contact (sphère-plan, cylindre-plan), le côté <b>a</b> porte le plan et le côté <b>b</b> la surface courbe : renseignez son <b>rayon</b> (came circulaire, galet ; 0 pour une pointe).</li>
           </ul>
         </div></div>
         <div class="card"><div class="card-top"><h2>À venir</h2></div><div class="card-b">
-          <p>Vues de dessus, de gauche et 3D ; éléments de transmission (engrenages, poulies, vérins, cames à profil quelconque).</p>
+          <p>Vérins, cames à profil quelconque ; vues de dessus, de gauche et 3D.</p>
         </div></div>
       </div>
      </div>
@@ -475,6 +476,10 @@ table.lt thead th { white-space: nowrap; }
         <div class="box">
           <h2 class="box-h">Liaisons</h2>
           <div class="tgrid" id="tools-lia"></div>
+        </div>
+        <div class="box">
+          <h2 class="box-h">Transmissions</h2>
+          <div class="tgrid" id="tools-trans"></div>
         </div>
       </div>
       <div class="canvas-card" id="cv-card">
@@ -589,13 +594,17 @@ const TYPES = { // noms du cours (liaisons normalisées)
   annulaire:    { nom: 'Sphère-cylindre', ddl: 4, dir: 'Direction', ex: 'sphère dans un cylindre, roulement à billes seul' },
   rectiligne:   { nom: 'Cylindre-plan', ddl: 4, dir: 'Normale', ex: 'galet sur un plan, contact entre dents' },
   ponctuelle:   { nom: 'Sphère-plan', ddl: 5, dir: 'Normale', ex: 'bille sur un plan, poussoir à pointe sur came' },
-  encastrement: { nom: 'Encastrement', ddl: 0, dir: 'Orientation du symbole', ex: 'pièces vissées, soudées ou collées' }
+  encastrement: { nom: 'Encastrement', ddl: 0, dir: 'Orientation du symbole', ex: 'pièces vissées, soudées ou collées' },
+  engrenage:    { nom: 'Engrenage', ddl: 4, dir: 'Normale', ex: 'roues dentées droites, pignon et roue', trans: 1 },
+  poulie:       { nom: 'Poulies-courroie', ddl: 4, dir: 'Normale', ex: 'courroie crantée, chaîne', trans: 1 }
 };
+const isTrans = j => !!(TYPES[j.t] && TYPES[j.t].trans);
 const DESIGN = { // désignation complète (cours)
   pivot: 'Liaison pivot d\'axe (A, x)', glissiere: 'Liaison glissière de direction x', helico: 'Liaison hélicoïdale d\'axe (A, x), p : pas de l\'hélice',
   pivglis: 'Liaison pivot glissant d\'axe (A, x)', doigt: 'Liaison sphérique à doigt de centre C, d\'axe doigt (C, x) et de normale y', rotule: 'Liaison sphérique de centre C',
   appui: 'Liaison appui plan de normale z', annulaire: 'Liaison sphère-cylindre de centre C et de direction x', rectiligne: 'Liaison cylindre-plan de normale z et de droite de contact (A, x)',
-  ponctuelle: 'Liaison sphère-plan de normale z et de point de contact I', encastrement: 'Liaison encastrement'
+  ponctuelle: 'Liaison sphère-plan de normale z et de point de contact I', encastrement: 'Liaison encastrement',
+  engrenage: 'Engrenage : contact entre dentures au point primitif I (modélisé par une cylindre-plan)', poulie: 'Poulies-courroie : même rapport qu\'un engrenage, sens conservé (modélisé par une cylindre-plan)'
 };
 const TORS = { // [cinématique, statique] dans la base locale de la désignation du cours
   pivot: [['ωx', '0'], ['0', '0'], ['0', '0'], ['X', '0'], ['Y', 'M'], ['Z', 'N']],
@@ -610,6 +619,7 @@ const TORS = { // [cinématique, statique] dans la base locale de la désignatio
   ponctuelle: [['ωx', 'vx'], ['ωy', 'vy'], ['ωz', '0'], ['0', '0'], ['0', '0'], ['Z', '0']],
   encastrement: [['0', '0'], ['0', '0'], ['0', '0'], ['X', 'L'], ['Y', 'M'], ['Z', 'N']]
 };
+TORS.engrenage = TORS.rectiligne; TORS.poulie = TORS.rectiligne;
 const TORS_NOTE = {};
 const PALETTE = ['#2C7FBF', '#E5007D', '#73C832', '#E8541A', '#2BAAE2', '#8E3FB0', '#B8A600', '#7A4B2A', '#0E8C7A', '#C2185B'];
 
@@ -647,6 +657,8 @@ function dofs(j) {
       L = j.perp ? f.b : (j.ligne === 'plan' ? f.b : f.c);
       return [R(f.d), R(L), T(L), T(cross(f.d, L))];
     case 'ponctuelle': return [R(X), R(Y), R(Z), T(f.b), T(f.c)];
+    case 'engrenage': case 'poulie': // contact au point primitif : cylindre-plan de normale tangente, de droite de contact selon z
+      return [R(f.d), R(f.c), T(f.c), T(cross(f.d, f.c))];
     default: return [];
   }
 }
@@ -692,8 +704,27 @@ function nullSpace(M, n) { // base du noyau (RREF)
   return free.map(fc => { const v = new Array(n).fill(0); v[fc] = 1; piv.forEach((pc, r) => { v[pc] = -A[r][fc]; }); return v; });
 }
 
+/* ================= transmissions (engrenages, poulies-courroie) ================= */
+// j.pa, j.pb : noms des pivots des roues a et b ; j.ra (et j.rb pour les poulies) ; j.int : engrenage intérieur (b = couronne)
+function transGeom(j, S0 = S, P = null) {
+  const L = S0.liaisons, A = L.find(q => q.nom === j.pa && !isTrans(q)), B = L.find(q => q.nom === j.pb && !isTrans(q));
+  if (!A || !B) return null;
+  const ca = A.a === j.a ? A.b : A.a, cb = B.a === j.b ? B.b : B.a;
+  const pos = (q, c) => P ? WP(P[c] || [0, 0, 0], [q.x, q.y]) : [q.x, q.y];
+  const Oa = pos(A, ca), Ob = pos(B, cb), dx = Ob[0] - Oa[0], dy = Ob[1] - Oa[1], d = Math.hypot(dx, dy) || 1, u = [dx / d, dy / d];
+  let ra = Math.max(0.1, +j.ra || d / 2), rb, C, s;
+  if (j.t === 'engrenage') {
+    if (j.int) { rb = ra + d; C = [Oa[0] - ra * u[0], Oa[1] - ra * u[1]]; s = -1; }
+    else { ra = Math.min(ra, d - 0.1); rb = d - ra; C = [Oa[0] + ra * u[0], Oa[1] + ra * u[1]]; s = 1; }
+  } else { rb = Math.max(0.1, +j.rb || ra); s = -1; const k = Math.abs(rb - ra) < 1e-6 * d ? null : 1 / (rb - ra); C = k == null ? [Oa[0] - 60 * d * u[0], Oa[1] - 60 * d * u[1]] : [(rb * Oa[0] - ra * Ob[0]) * k, (rb * Oa[1] - ra * Ob[1]) * k]; }
+  return { A, B, ca, cb, Oa, Ob, d, u, ra, rb, C, s, ang: Math.atan2(u[1], u[0]) / D2R + 90, disp: j.t === 'engrenage' ? C : [(Oa[0] + Ob[0]) / 2, (Oa[1] + Ob[1]) / 2] };
+}
+function transSync(S0 = S) { S0.liaisons.forEach(j => { if (!isTrans(j)) return; const G = transGeom(j, S0); if (!G) return; j.x = G.C[0]; j.y = G.C[1]; j.ang = G.ang; j.perp = false; j.ligne = 'perp'; j.dx = G.disp[0]; j.dy = G.disp[1]; }); }
+const dispPt = j => isTrans(j) && j.dx != null ? [j.dx, j.dy] : [j.x, j.y];
+
 /* ================= analyse du mécanisme ================= */
 function analyse(S) {
+  transSync(S);
   const N = S.solides.length, J = S.liaisons;
   const warn = [];
   const ok = J.map(j => j.a !== j.b && j.a >= 0 && j.b >= 0 && j.a < N && j.b < N);
@@ -788,7 +819,7 @@ function normalize(st) {
     if (x.rep && typeof x.rep === 'object') o.rep = { on: x.rep.on !== false, x: +x.rep.x || 0, y: +x.rep.y || 0, ang: +x.rep.ang || 0, o: String(x.rep.o || ''), lx: +x.rep.lx || 42, ly: +x.rep.ly || 42 };
     return o;
   });
-  s.liaisons = (s.liaisons || []).map((j, i) => ({ t: TYPES[j.t] ? j.t : 'pivot', a: +j.a || 0, b: +j.b || 0, x: +j.x || 0, y: +j.y || 0, perp: !!j.perp, ang: +j.ang || 0, pas: j.pas == null ? 5 : +j.pas, sens: j.sens === 'g' ? 'g' : 'd', ligne: j.ligne === 'plan' ? 'plan' : 'perp', r: +j.r || 0, nom: String(j.nom || 'L' + (i + 1)), ...(Array.isArray(j.lo) ? { lo: [+j.lo[0] || 0, +j.lo[1] || 0] } : {}), ...(j.ea != null ? { ea: +j.ea || 0 } : {}), ...(j.aa != null ? { aa: +j.aa || 0 } : {}) }));
+  s.liaisons = (s.liaisons || []).map((j, i) => ({ t: TYPES[j.t] ? j.t : 'pivot', a: +j.a || 0, b: +j.b || 0, x: +j.x || 0, y: +j.y || 0, perp: !!j.perp, ang: +j.ang || 0, pas: j.pas == null ? 5 : +j.pas, sens: j.sens === 'g' ? 'g' : 'd', ligne: j.ligne === 'plan' ? 'plan' : 'perp', r: +j.r || 0, nom: String(j.nom || 'L' + (i + 1)), ...(Array.isArray(j.lo) ? { lo: [+j.lo[0] || 0, +j.lo[1] || 0] } : {}), ...(j.ea != null ? { ea: +j.ea || 0 } : {}), ...(j.aa != null ? { aa: +j.aa || 0 } : {}), ...(TYPES[j.t] && TYPES[j.t].trans ? { pa: String(j.pa || ''), pb: String(j.pb || ''), ra: +j.ra || 0, rb: +j.rb || 0, int: !!j.int } : {}) }));
   s.points = (s.points || []).map((p, i) => ({ nom: String(p.nom || 'P' + (i + 1)), s: Math.min(Math.max(0, +p.s || 0), s.solides.length - 1), x: +p.x || 0, y: +p.y || 0 }));
   s.sim = (s.sim && typeof s.sim === 'object') ? s.sim : {};
   // barres : lignes brisées d'un seul bloc ; ancien format (x1, y1, x2, y2) converti
@@ -925,7 +956,27 @@ function renderScene(v, o) {
     if (o.sel && o.sel.k === 't' && o.sel.i === i) g += `<circle cx="${fmtn(px)}" cy="${fmtn(py)}" r="${fmtn(17 * ss)}" fill="#E5007D" fill-opacity=".14"/>`;
     g += batiSym(px, py, b.ang, col(0), ss);
   });
+  transSync();
   S.liaisons.forEach((j, i) => {
+    if (!isTrans(j)) return;
+    const G = transGeom(j, S, PZ); if (!G) return;
+    const lo = j.lo || [9, -9], [ox, oy] = toS(...G.Oa, v), [qx, qy] = toS(...G.Ob, v), Ra = G.ra * v.k, Rb = G.rb * v.k, ta = PZ ? (PZ[j.a] || [0])[0] : 0, tb = PZ ? (PZ[j.b] || [0])[0] : 0;
+    const circ = (x, y, r, c) => `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="${fmtn(r)}" fill="none" stroke="${c}" stroke-width="${SW}" vector-effect="non-scaling-stroke"/>`;
+    const tick = (x, y, r, t, c) => { const a = Math.PI / 2 + t; return `<line x1="${fmtn(x + 0.7 * r * Math.cos(a))}" y1="${fmtn(y - 0.7 * r * Math.sin(a))}" x2="${fmtn(x + r * Math.cos(a))}" y2="${fmtn(y - r * Math.sin(a))}" stroke="${c}" stroke-width="${SW}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`; };
+    let h = '';
+    if (j.t === 'poulie') { // courroie : tangentes extérieures communes
+      const be = Math.atan2(-(qy - oy), qx - ox), dd = Math.hypot(qx - ox, qy - oy), cg = Math.max(-1, Math.min(1, (Ra - Rb) / (dd || 1))), ga = Math.acos(cg);
+      [1, -1].forEach(sg => { const a = be + sg * ga; h += `<line x1="${fmtn(ox + Ra * Math.cos(a))}" y1="${fmtn(oy - Ra * Math.sin(a))}" x2="${fmtn(qx + Rb * Math.cos(a))}" y2="${fmtn(qy - Rb * Math.sin(a))}" stroke="#5d6470" stroke-width="${SW}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`; });
+    }
+    h += circ(ox, oy, Ra, col(j.a)) + circ(qx, qy, Rb, col(j.b)) + tick(ox, oy, Ra, ta, col(j.a)) + tick(qx, qy, Rb, tb, col(j.b));
+    const [dx0, dy0] = PZ ? (j.t === 'engrenage' ? G.C : [(G.Oa[0] + G.Ob[0]) / 2, (G.Oa[1] + G.Ob[1]) / 2]) : dispPt(j), [px, py] = toS(dx0, dy0, v);
+    if (o.sel && o.sel.k === 'j' && o.sel.i === i) h = `<circle cx="${fmtn(px)}" cy="${fmtn(py)}" r="${fmtn(12 * ss)}" fill="#E5007D" fill-opacity=".16" stroke="#E5007D" stroke-dasharray="3 3"/>` + h;
+    if (j.t === 'engrenage') h += `<circle cx="${fmtn(px)}" cy="${fmtn(py)}" r="2.6" fill="#231F20"/>`;
+    if (o.names) h += `<text x="${fmtn(px + lo[0] * ss)}" y="${fmtn(py + lo[1] * ss)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="#5d6470" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(j.nom)}</text>`;
+    g += h;
+  });
+  S.liaisons.forEach((j, i) => {
+    if (isTrans(j)) return;
     const lo = j.lo || [9, -9], lab = (x, y) => o.names ? `<text x="${fmtn(x + lo[0] * ss)}" y="${fmtn(y + lo[1] * ss)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="#5d6470" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(j.nom)}</text>` : '';
     if (PZ) {
       const pa = PZ[j.a] || [0, 0, 0], pb = PZ[j.b] || [0, 0, 0], [ax, ay] = toS(...WP(pa, [j.x, j.y]), v), [bx, by] = toS(...WP(pb, [j.x, j.y]), v);
@@ -974,7 +1025,7 @@ function draw() {
 }
 function allPts() {
   const P = [];
-  S.barres.forEach(b => b.pts.forEach(p => P.push(p))); S.liaisons.forEach(j => P.push([j.x, j.y])); S.batis.forEach(b => P.push([b.x, b.y]));
+  S.barres.forEach(b => b.pts.forEach(p => P.push(p))); S.liaisons.forEach(j => { if (isTrans(j)) { const G = transGeom(j); if (G) { P.push([G.Oa[0] - G.ra, G.Oa[1] - G.ra], [G.Oa[0] + G.ra, G.Oa[1] + G.ra], [G.Ob[0] - G.rb, G.Ob[1] - G.rb], [G.Ob[0] + G.rb, G.Ob[1] + G.rb]); } } else P.push([j.x, j.y]); }); S.batis.forEach(b => P.push([b.x, b.y]));
   S.solides.forEach(s => { if (s.rep && s.rep.on) P.push([s.rep.x, s.rep.y]); });
   (S.cotes || []).forEach(c => c.pts.forEach(p => P.push(p)));
   (S.marks || []).forEach(m => P.push([m.x, m.y]));
@@ -1003,7 +1054,7 @@ function exportSVG(scale = 1) {
 function solidAt(p) { // solide qui porte un point : barre d'un solide mobile, sinon liaison (côté b), sinon bâti
   for (const b of S.barres) { if (b.s && b.pts.some(q => near(p, q))) return b.s; }
   for (const b of S.barres) { if (!b.s) continue; for (let k = 0; k < b.pts.length - 1; k++) { const A = b.pts[k], B = b.pts[k + 1], dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy || 1, t = ((p[0] - A[0]) * dx + (p[1] - A[1]) * dy) / L2; if (t >= 0 && t <= 1 && Math.hypot(p[0] - A[0] - t * dx, p[1] - A[1] - t * dy) < 1e-6) return b.s; } }
-  const j = S.liaisons.find(q => near(p, [q.x, q.y])); if (j) return j.b;
+  const j = S.liaisons.find(q => !isTrans(q) && near(p, [q.x, q.y])); if (j) return j.b;
   return 0;
 }
 function coteVal(c, P) {
@@ -1073,25 +1124,31 @@ const TOOLS = [
 ];
 function renderTools() {
   $('#tools-main').innerHTML = TOOLS.map(([k, n, ic]) => `<button type="button" class="tbtn" data-tool="${k}" aria-pressed="${E.tool === k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ic}</svg>${n}</button>`).join('');
-  $('#tools-lia').innerHTML = Object.keys(TYPES).map(t => {
+  $('#tools-trans').innerHTML = TRANS_ICONS();
+  $('#tools-lia').innerHTML = Object.keys(TYPES).filter(t => !TYPES[t].trans).map(t => {
     const j = { t, perp: false, ang: ['appui', 'rectiligne', 'ponctuelle'].includes(t) ? 90 : 0, ligne: 'perp' };
     return `<button type="button" class="tbtn" data-lt="${t}" aria-pressed="${E.tool === 'lia' && E.lt === t}" title="${esc(TYPES[t].nom)} : ${esc(TYPES[t].ex)} (cliquez puis cliquez sur le dessin, ou glissez-déposez)"><svg viewBox="-27 -19 54 38" aria-hidden="true">${symbol(j, '#2C7FBF', '#E5007D')}</svg>${esc(TYPES[t].nom)}</button>`;
   }).join('');
-  const tip = E.tool === 'lia' ? `Cliquez pour poser une liaison ${TYPES[E.lt].nom.toLowerCase()} entre « ${S.solides[defA()]?.nom} » et le solide actif « ${S.solides[defB()]?.nom} ».` : (TOOLS.find(x => x[0] === E.tool) || [])[3];
+  const tip = E.tool === 'lia' && TYPES[E.lt].trans ? (E.gear ? `${TYPES[E.lt].nom} : cliquez sur le pivot de la 2e roue (1re roue : pivot ${E.gear.pa}).` : `${TYPES[E.lt].nom} : cliquez sur le pivot (axe selon z) de la 1re roue.`) : E.tool === 'lia' ? `Cliquez pour poser une liaison ${TYPES[E.lt].nom.toLowerCase()} entre « ${S.solides[defA()]?.nom} » et le solide actif « ${S.solides[defB()]?.nom} ».` : (TOOLS.find(x => x[0] === E.tool) || [])[3];
   $('#cv-tip').textContent = tip || '';
+}
+function TRANS_ICONS() {
+  const ic = { engrenage: '<circle cx="-8" cy="0" r="9" fill="none" stroke="#2C7FBF" stroke-width="2.4"/><circle cx="8.5" cy="0" r="7.5" fill="none" stroke="#E5007D" stroke-width="2.4"/><circle cx="1" cy="0" r="1.8" fill="#231F20"/>',
+    poulie: '<line x1="-12" y1="-8" x2="12" y2="-5" stroke="#5d6470" stroke-width="2"/><line x1="-12" y1="8" x2="12" y2="5" stroke="#5d6470" stroke-width="2"/><circle cx="-12" cy="0" r="8" fill="#fff" stroke="#2C7FBF" stroke-width="2.4"/><circle cx="12" cy="0" r="5" fill="#fff" stroke="#E5007D" stroke-width="2.4"/>' };
+  return Object.keys(ic).map(t => `<button type="button" class="tbtn" data-lt="${t}" aria-pressed="${E.tool === 'lia' && E.lt === t}" title="${esc(TYPES[t].nom)} : cliquez sur le bouton, puis sur le pivot de la 1re roue et sur celui de la 2e roue"><svg viewBox="-27 -19 54 38" aria-hidden="true">${ic[t]}</svg>${esc(TYPES[t].nom)}</button>`).join('');
 }
 function defB() { return S.act > 0 ? S.act : Math.min(1, S.solides.length - 1); }
 function defA() { return S.act > 0 ? (E.lastA != null && E.lastA !== S.act && E.lastA < S.solides.length ? E.lastA : 0) : 0; }
 function rotHandles(v) { // poignées de rotation de l'élément sélectionné (et angle de l'encastrement)
   const sl = E.sel; if (!sl) return [];
   const ss = symScale(v), H = [], mk = (k, x, y, a, r) => { const [cx, cy] = toS(x, y, v); H.push({ k, cx, cy, a, hx: cx + r * Math.cos(a * D2R), hy: cy - r * Math.sin(a * D2R) }); };
-  if (sl.k === 'j') { const j = S.liaisons[sl.i]; if (!j) return H; mk('ang', j.x, j.y, +j.ang || 0, 34 * ss); if (hasEa(j)) mk('ea', j.x, j.y, (+j.ang || 0) + EA_A[j.t] + eaOf(j), 26 * ss); if (j.t === 'appui' && !j.perp) mk('aa', j.x, j.y, (+j.ang || 0) + aaOf(j), 26 * ss); }
+  if (sl.k === 'j') { const j = S.liaisons[sl.i]; if (!j || isTrans(j)) return H; mk('ang', j.x, j.y, +j.ang || 0, 34 * ss); if (hasEa(j)) mk('ea', j.x, j.y, (+j.ang || 0) + EA_A[j.t] + eaOf(j), 26 * ss); if (j.t === 'appui' && !j.perp) mk('aa', j.x, j.y, (+j.ang || 0) + aaOf(j), 26 * ss); }
   else if (sl.k === 't') { const b = S.batis[sl.i]; if (b) mk('ang', b.x, b.y, +b.ang || 0, 26 * ss); }
   else if (sl.k === 'r') { const r = (S.solides[sl.i] || {}).rep; if (r && r.on) { mk('ang', r.x, r.y, +r.ang || 0, (+r.lx || 42) + 22); mk('lx', r.x, r.y, +r.ang || 0, +r.lx || 42); mk('ly', r.x, r.y, (+r.ang || 0) + 90, +r.ly || 42); } }
   return H;
 }
 function backSel() { E.tool = 'sel'; E.cote = null; preview = ''; renderTools(); }
-function setTool(t, lt) { if (E.poly) finishPoly(); E.cote = null; preview = ''; E.tool = t; if (lt) E.lt = lt; renderTools(); draw(); }
+function setTool(t, lt) { if (E.poly) finishPoly(); E.cote = null; if (t !== 'lia' || !TYPES[lt || E.lt]?.trans) E.gear = null; preview = ''; E.tool = t; if (lt) E.lt = lt; renderTools(); draw(); }
 
 /* glisser-déposer depuis la palette */
 let dnd = null;
@@ -1119,6 +1176,7 @@ function endDnd(e) {
   const p = snapPt(e.clientX - r.left, e.clientY - r.top);
   if (d.kind === 'lia') placeJoint(d.lt, p); else placeBati(p);
 }
+$('#tools-trans').addEventListener('click', e => { const b = e.target.closest('[data-lt]'); if (b) { E.gear = null; setTool('lia', b.dataset.lt); } });
 $('#tools-lia').addEventListener('pointerdown', e => { const b = e.target.closest('[data-lt]'); if (!b || e.button) return; e.preventDefault(); startDnd(e, 'lia', b.dataset.lt); });
 $('#tools-main').addEventListener('pointerdown', e => { const b = e.target.closest('[data-tool]'); if (!b || e.button) return; e.preventDefault(); if (b.dataset.tool === 'bati') startDnd(e, 'bati'); else setTool(b.dataset.tool); });
 document.addEventListener('pointermove', moveDnd);
@@ -1139,7 +1197,7 @@ function snapPt(px, py, excl) {
   // accroche aux liaisons, sommets de barres, bâtis, origines de repères (9 px), sinon grille
   let best = null, bd = 9;
   const tryP = (x, y) => { const [sx, sy] = toS(x, y); const d = Math.hypot(sx - px, sy - py); if (d < bd) { bd = d; best = [x, y]; } };
-  S.liaisons.forEach((j, i) => { if (!(excl && excl.k === 'j' && excl.i === i)) tryP(j.x, j.y); });
+  S.liaisons.forEach((j, i) => { if (!isTrans(j) && !(excl && excl.k === 'j' && excl.i === i)) tryP(j.x, j.y); });
   S.batis.forEach((t, i) => { if (!(excl && excl.k === 't' && excl.i === i)) tryP(t.x, t.y); });
   (S.marks || []).forEach((m, i) => { if (!(excl && excl.k === 'm' && excl.i === i)) tryP(m.x, m.y); });
   S.barres.forEach((b, i) => b.pts.forEach((q, k) => { if (excl && excl.k === 'b' && excl.i === i && (excl.v == null || excl.v === k)) return; tryP(q[0], q[1]); }));
@@ -1159,12 +1217,12 @@ function hit(px, py) {
     for (const [da, L] of [[0, +r.lx || 42], [90, +r.ly || 42]]) { const a = ((+r.ang || 0) + da) * D2R, ux = Math.cos(a), uy = -Math.sin(a), t = (px - ox) * ux + (py - oy) * uy, d = Math.abs(-(px - ox) * uy + (py - oy) * ux); if (t > 15 * ss && t < L + 14 && d < 6) return { k: 'r', i }; }
   }
   let best = null, bd = 14 * ss;
-  S.liaisons.forEach((j, i) => { const [x, y] = toS(j.x, j.y); const d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = { k: 'j', i }; } });
+  S.liaisons.forEach((j, i) => { const [x, y] = toS(...dispPt(j)); const d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = { k: 'j', i }; } });
   if (best) return best;
   (S.marks || []).forEach((m, i) => { const [x, y] = toS(m.x, m.y); const d = Math.hypot(x - px, y - py); if (d < 8 && d < bd) { bd = d; best = { k: 'm', i }; } });
   if (best) return best;
   const inLab = (x, y, lo, txt, fs) => { const lx = x + lo[0] * ss, ly = y + lo[1] * ss; return px >= lx - 3 && px <= lx + txt.length * fs * 0.62 + 3 && py >= ly - fs && py <= ly + 4; };
-  for (let i = S.liaisons.length - 1; i >= 0; i--) { const j = S.liaisons[i], [x, y] = toS(j.x, j.y); if (E.names && inLab(x, y, j.lo || [9, -9], j.nom, 12)) return { k: 'lab', of: 'j', i }; }
+  for (let i = S.liaisons.length - 1; i >= 0; i--) { const j = S.liaisons[i], [x, y] = toS(...dispPt(j)); if (E.names && inLab(x, y, j.lo || [9, -9], j.nom, 12)) return { k: 'lab', of: 'j', i }; }
   for (let i = (S.marks || []).length - 1; i >= 0; i--) { const m = S.marks[i], [x, y] = toS(m.x, m.y); if (inLab(x, y, m.lo || [8, -8], m.nom, 13)) return { k: 'lab', of: 'm', i }; }
   if (E.sel && E.sel.k === 'c' && S.cotes[E.sel.i]) S.cotes[E.sel.i].pts.forEach((q, v) => { const [x, y] = toS(...q); const d = Math.hypot(x - px, y - py); if (d < 9 && d < bd) { bd = d; best = { k: 'c', i: E.sel.i, v }; } });
   if (best) return best;
@@ -1193,7 +1251,7 @@ function hit(px, py) {
 /* tout ce qui est accroché en un point : liaisons, bâtis, sommets de barres */
 function attachedAt(p, skip) {
   const out = [];
-  S.liaisons.forEach((j, i) => { if (near(p, [j.x, j.y]) && !(skip && skip.k === 'j' && skip.i === i)) out.push({ k: 'j', i }); });
+  S.liaisons.forEach((j, i) => { if (!isTrans(j) && near(p, [j.x, j.y]) && !(skip && skip.k === 'j' && skip.i === i)) out.push({ k: 'j', i }); });
   S.batis.forEach((t, i) => { if (near(p, [t.x, t.y]) && !(skip && skip.k === 't' && skip.i === i)) out.push({ k: 't', i }); });
   S.barres.forEach((b, i) => b.pts.forEach((q, v) => { if (near(p, q) && !(skip && skip.k === 'b' && skip.i === i && (skip.v == null || skip.v === v))) out.push({ k: 'b', i, v }); }));
   (S.cotes || []).forEach((c, i) => c.pts.forEach((q, v) => { if (near(p, q)) out.push({ k: 'c', i, v }); }));
@@ -1273,6 +1331,17 @@ cv.addEventListener('pointerdown', e => {
     snap(); S.marks.push({ nom, x: p[0], y: p[1], s: solidAt(p) }); E.sel = { k: 'm', i: S.marks.length - 1 }; backSel(); update({ props: true });
   } else if (E.tool === 'bati') {
     placeBati(snapPt(px, py));
+  } else if (E.tool === 'lia' && TYPES[E.lt].trans) { // engrenage / poulies : choisir les deux pivots
+    const h = hit(px, py), q = h && h.k === 'j' ? S.liaisons[h.i] : null;
+    if (!q || q.t !== 'pivot' || !q.perp) { toast('Cliquez sur une liaison pivot d\'axe z (centre de roue).'); return; }
+    if (!E.gear) { E.gear = { pa: q.nom }; renderTools(); return; }
+    if (q.nom === E.gear.pa) return;
+    const A = S.liaisons.find(x => x.nom === E.gear.pa), com = [A.a, A.b].find(x => x === q.a || x === q.b);
+    const c = com != null ? com : 0, sa = A.a === c ? A.b : A.a, sb = q.a === c ? q.b : q.a;
+    if (sa === sb) { toast('Les deux roues doivent être deux solides différents.'); E.gear = null; renderTools(); return; }
+    const d = Math.hypot(q.x - A.x, q.y - A.y);
+    snap(); S.liaisons.push({ t: E.lt, a: sa, b: sb, x: A.x, y: A.y, perp: false, ang: 0, pas: 5, sens: 'd', ligne: 'perp', r: 0, nom: nextName(), pa: A.nom, pb: q.nom, ra: +(E.lt === 'engrenage' ? d / 2 : d / 4).toFixed(2), rb: +(d / 6).toFixed(2), int: false });
+    E.gear = null; E.sel = { k: 'j', i: S.liaisons.length - 1 }; backSel(); update({ props: true });
   } else if (E.tool === 'lia') {
     placeJoint(E.lt, snapPt(px, py));
   } else if (E.tool === 'gomme') {
@@ -1314,6 +1383,7 @@ cv.addEventListener('pointermove', e => {
     if (!drag.moved && Math.hypot(px - drag.p0[0], py - drag.p0[1]) < 4) return;
     if (!drag.moved) { hist.push(drag.start); drag.moved = true; }
     const h = drag.item;
+    if (h.k === 'j' && isTrans(S.liaisons[h.i])) return; // une transmission suit ses pivots
     let d;
     if (h.k === 'b' && h.v == null) { // translation de la barre entière, au pas de la grille
       const st = E.grid ? Math.max(1, gridStep() / 2) : 0.1, [wx2, wy2] = toW(px, py);
@@ -1427,11 +1497,33 @@ function renderProps() {
   }
   if (sel.k === 'j') {
     const j = S.liaisons[sel.i]; if (!j) return; const T = TYPES[j.t];
-    h.textContent = 'Liaison ' + j.nom;
+    h.textContent = (isTrans(j) ? T.nom + ' ' : 'Liaison ') + j.nom;
+    if (isTrans(j)) {
+      const G = transGeom(j), piv = S.liaisons.filter(q => !isTrans(q) && q.t === 'pivot' && q.perp);
+      const pOpts = v => `<option value="">—</option>` + piv.map(q => `<option value="${esc(q.nom)}" ${q.nom === v ? 'selected' : ''}>${esc(q.nom)} (${q.a}/${q.b})</option>`).join('');
+      const k = G ? -G.ra / (G.s * G.rb) : null;
+      b.innerHTML = `<div class="prop">
+      <label for="p-nom">Nom</label><input class="in" id="p-nom" data-p="nom" value="${esc(j.nom)}">
+      <label for="p-t">Type</label><select class="in" id="p-t" data-p="t">${Object.keys(TYPES).filter(t => TYPES[t].trans).map(t => `<option value="${t}" ${t === j.t ? 'selected' : ''}>${esc(TYPES[t].nom)}</option>`).join('')}</select>
+      <label for="p-a">${j.t === 'engrenage' ? 'Roue' : 'Poulie'} a (solide)</label><select class="in" id="p-a" data-p="a">${solOpts(j.a)}</select>
+      <label for="p-pa">Pivot de a</label><select class="in" id="p-pa" data-p="pa">${pOpts(j.pa)}</select>
+      <label for="p-b">${j.t === 'engrenage' ? 'Roue' : 'Poulie'} b (solide)</label><select class="in" id="p-b" data-p="b">${solOpts(j.b)}</select>
+      <label for="p-pb">Pivot de b</label><select class="in" id="p-pb" data-p="pb">${pOpts(j.pb)}</select>
+      <span class="l"></span><span><button type="button" class="btn ghost sq" data-swap="1" title="Échanger les roues a et b">⇄ Inverser les solides</button></span>
+      <label for="p-ra">Rayon primitif de a (mm)</label><input class="in" id="p-ra" data-p="ra" value="${fmt(G ? G.ra : j.ra, 2)}">
+      ${j.t === 'poulie' ? `<label for="p-rb">Rayon de b (mm)</label><input class="in" id="p-rb" data-p="rb" value="${fmt(G ? G.rb : j.rb, 2)}">` : `<span class="l">Rayon primitif de b</span><span>${G ? fmt(G.rb, 2) + ' mm' : '—'} <span class="sub">(entraxe ${G ? fmt(G.d, 2) : '—'} mm)</span></span>
+      <span class="l">Denture</span><span><label class="chk"><input type="checkbox" data-p="int" ${j.int ? 'checked' : ''}> b = couronne (denture intérieure)</label></span>`}
+      <span class="l">Rapport</span><span>${k == null ? 'choisir les deux pivots' : `ω<sub>${j.b}/${G.cb}</sub> / ω<sub>${j.a}/${G.ca}</sub> = ${k < 0 ? '−' : ''}${fmt(Math.abs(k), 4)}`}</span>
+    </div>
+    <div><div class="sub" style="margin-bottom:4px">Modélisée par une liaison ${j.t === 'engrenage' ? 'cylindre-plan au point de contact primitif' : 'cylindre-plan équivalente au centre d\'homothétie des poulies'} I (roulement sans glissement), normale ⟂ à l'entraxe. Torseur {V<sub>${j.b}/${j.a}</sub>} en I :</div>${torsHTML(j, sel.i)}</div>
+    <p class="sub">${j.t === 'engrenage' ? 'Le rayon de b découle de l\'entraxe des deux pivots (extérieur : r<sub>a</sub> + r<sub>b</sub> = entraxe ; intérieur : r<sub>b</sub> − r<sub>a</sub> = entraxe). Rapport extérieur négatif (sens inversés).' : 'Courroie non croisée : les deux poulies tournent dans le même sens, rapport r<sub>a</sub>/r<sub>b</sub>.'} La transmission suit ses pivots : déplacez-les pour la déplacer.</p>
+    ${j.a === j.b ? '<p class="note ko">Les solides a et b doivent être différents.</p>' : ''}${!G ? '<p class="note ko">Choisissez les pivots (axe selon z) des deux roues.</p>' : ''}`;
+      return;
+    }
     const planAx = j.t !== 'rotule' && j.t !== 'encastrement';
     b.innerHTML = `<div class="prop">
       <label for="p-nom">Nom</label><input class="in" id="p-nom" data-p="nom" value="${esc(j.nom)}">
-      <label for="p-t">Type</label><select class="in" id="p-t" data-p="t">${Object.keys(TYPES).map(t => `<option value="${t}" ${t === j.t ? 'selected' : ''}>${esc(TYPES[t].nom)}</option>`).join('')}</select>
+      <label for="p-t">Type</label><select class="in" id="p-t" data-p="t">${Object.keys(TYPES).filter(t => !!TYPES[t].trans === isTrans(j)).map(t => `<option value="${t}" ${t === j.t ? 'selected' : ''}>${esc(TYPES[t].nom)}</option>`).join('')}</select>
       <label for="p-a">Solide a</label><select class="in" id="p-a" data-p="a">${solOpts(j.a)}</select>
       <label for="p-b">Solide b</label><select class="in" id="p-b" data-p="b">${solOpts(j.b)}</select>
       <span class="l"></span><span><button type="button" class="btn ghost sq" data-swap="1" title="Échanger les solides a et b de la liaison">⇄ Inverser les solides</button></span>
@@ -1522,12 +1614,16 @@ $('#props-b').addEventListener('change', e => {
   if (p === 'nom') it.nom = t.value.trim() || it.nom;
   else if (p === 't') { it.t = t.value; delete it.ea; delete it.aa; if (['pivot', 'pivglis', 'helico', 'glissiere'].includes(it.t) === false && it.t !== 'encastrement' && it.t !== 'rotule') { /* garde l'orientation */ } }
   else if (['a', 'b', 's'].includes(p)) it[p] = +t.value;
+  else if (p === 'pa' || p === 'pb') it[p] = t.value;
+  else if (p === 'int') it.int = t.checked;
+  else if ((p === 'ra' || p === 'rb') && isTrans(it)) it[p] = Math.max(0.5, parseNum(t.value) || 1);
   else it[p] = parseNum(t.value);
   update({ props: true });
 });
 $('#props-b').addEventListener('click', e => {
   const sb = e.target.closest('[data-seg] button'), it = curItem();
   if (sb && it) { snap(); const k = sb.parentElement.dataset.seg; it[k] = k === 'perp' ? sb.dataset.v === '1' : sb.dataset.v; update({ props: true }); return; }
+  if (e.target.closest('[data-swap]') && it && E.sel.k === 'j' && isTrans(it)) { snap(); const G = transGeom(it); [it.a, it.b] = [it.b, it.a]; [it.pa, it.pb] = [it.pb, it.pa]; if (G) { it.ra = G.rb; it.rb = G.ra; } it.int = false; update({ props: true }); toast('Roues inversées.'); return; }
   if (e.target.closest('[data-swap]') && it && E.sel.k === 'j') { snap(); [it.a, it.b] = [it.b, it.a]; if (it.t === 'appui') { const A = aaOf(it), Bt = EA_A.appui + eaOf(it); it.aa = ((Bt % 360) + 360) % 360; it.ea = ((A - EA_A.appui) % 360 + 360) % 360; } update({ props: true }); toast('Solides inversés : ' + it.b + '/' + it.a + '.'); return; }
   const r = e.target.closest('[data-rot]'); if (r && it) { snap(); it.ang = ((+it.ang || 0) + +r.dataset.rot) % 360; update({ props: true }); return; }
   const vd = e.target.closest('[data-vdel]'); if (vd && it && it.pts) { snap(); it.pts.splice(+vd.dataset.vdel, 1); update({ props: true }); return; }
@@ -1612,8 +1708,9 @@ function suggHTML(r, md) {
   if (M.h === 0) return '<p class="note ok">Le mécanisme est isostatique dans ce modèle : aucun remplacement nécessaire.</p>';
   const out = [];
   S.liaisons.forEach((j, i) => {
+    if (isTrans(j)) return;
     Object.keys(TYPES).forEach(t => {
-      if (t === j.t || TYPES[t].ddl <= TYPES[j.t].ddl) return;
+      if (TYPES[t].trans || t === j.t || TYPES[t].ddl <= TYPES[j.t].ddl) return;
       const s2 = JSON.parse(JSON.stringify(S)); s2.liaisons[i].t = t;
       const variants = t === 'rectiligne' ? [{}, { ligne: 'plan' }] : [{}];
       variants.forEach(vv => {
@@ -1645,13 +1742,13 @@ function renderStatus(r) {
 /* ================= tableau de référence ================= */
 function refTable() {
   const tors = (rows, cols) => `<span class="tors"><span class="br"></span><span class="g">${rows.map(r => `<span class="${r[cols[0]] === '0' ? 'z' : 'u'}">${r[cols[0]]}</span><span class="${r[cols[1]] === '0' ? 'z' : 'u'}">${r[cols[1]]}</span>`).join('')}</span><span class="br r"></span></span>`;
-  $('#ref-lt').innerHTML = `<thead><tr><th>Liaison</th><th>ddl</th><th>Axe dans le plan</th><th>Axe vers l'observateur</th><th>{V<sub>2/1</sub>}</th><th>{T<sub>1→2</sub>}</th><th>Exemples</th></tr></thead><tbody>${Object.keys(TYPES).map(t => {
+  $('#ref-lt').innerHTML = `<thead><tr><th>Liaison</th><th>ddl</th><th>Axe dans le plan</th><th>Axe vers l'observateur</th><th>{V<sub>2/1</sub>}</th><th>{T<sub>1→2</sub>}</th><th>Exemples</th></tr></thead><tbody>${Object.keys(TYPES).filter(t => !TYPES[t].trans).map(t => {
     const T = TYPES[t], R = TORS[t];
     const s1 = symbol({ t, perp: false, ang: 0, ligne: 'perp' }, '#2C7FBF', '#E5007D'), s2 = symbol({ t, perp: true, ang: 0, ligne: 'perp' }, '#2C7FBF', '#E5007D');
     const rot = R.slice(0, 3).filter(r => r[0] !== '0').length, tr = R.slice(0, 3).filter(r => r[1] !== '0').length;
     return `<tr><td><b>${esc(T.nom)}</b><div class="sub">${esc(DESIGN[t])}</div></td><td class="tc">${T.ddl}<div class="sub">${rot} R, ${tr} T</div></td><td class="symcell"><svg viewBox="-26 -19 52 38">${s1}</svg></td><td class="symcell">${['rotule', 'doigt', 'encastrement'].includes(t) ? '<span class="sub">idem</span>' : `<svg viewBox="-26 -19 52 38">${s2}</svg>`}</td><td>${tors(R.slice(0, 3), [0, 1])}</td><td>${tors(R.slice(3), [0, 1])}</td><td class="sub">${esc(T.ex)}</td></tr>`;
   }).join('')}</tbody>`;
-  $('#home-lt').innerHTML = Object.keys(TYPES).map(t => `<tr><td>${esc(TYPES[t].nom)}</td><td>${esc(TYPES[t].dir)}</td><td>${TYPES[t].ddl}</td></tr>`).join('');
+  $('#home-lt').innerHTML = Object.keys(TYPES).filter(t => !TYPES[t].trans).map(t => `<tr><td>${esc(TYPES[t].nom)}</td><td>${esc(TYPES[t].dir)}</td><td>${TYPES[t].ddl}</td></tr>`).join('');
 }
 
 /* ================= simulation (mécanisme plan) ================= */
@@ -1661,6 +1758,7 @@ const RP = (ps, u) => { const c = Math.cos(ps[0]), s = Math.sin(ps[0]); return [
 function planarKind(j) { // comportement de la liaison dans le plan (x, y)
   const p = j.perp, r = (+j.ang || 0) * D2R, d = [Math.cos(r), Math.sin(r)], n = [-d[1], d[0]];
   switch (j.t) {
+    case 'engrenage': case 'poulie': return { k: 'gear' };
     case 'pivot': return p ? { k: 'pin' } : { k: 'fix' };
     case 'pivglis': return p ? { k: 'pin' } : { k: 'slide', u: d };
     case 'glissiere': return p ? { k: 'fix' } : { k: 'slide', u: d };
@@ -1673,7 +1771,7 @@ function planarKind(j) { // comportement de la liaison dans le plan (x, y)
     default: return { k: 'fix' };
   }
 }
-const KIND_TXT = { pin: 'rotation autour de z', slide: 'translation dans le plan', pinslide: 'rotation + translation', contact: 'contact (2 mobilités planes)', fix: 'aucune mobilité plane', free: 'libre dans le plan' };
+const KIND_TXT = { pin: 'rotation autour de z', slide: 'translation dans le plan', pinslide: 'rotation + translation', contact: 'contact (2 mobilités planes)', gear: 'roulement sans glissement des cercles primitifs (rapport des rayons)', fix: 'aucune mobilité plane', free: 'libre dans le plan' };
 const motorType = j => { const k = planarKind(j).k; return k === 'pin' ? 'rot' : (k === 'slide' || k === 'pinslide') ? 'tr' : (k === 'contact' ? null : null); };
 function jointCoord(j, P) { // coordonnée relative d'une liaison (° ou mm) pour les poses P
   const K = planarKind(j), pa = P[j.a], pb = P[j.b];
@@ -1691,6 +1789,7 @@ function residual(S, X, mot, q) {
     const A = WP(pa, P0), B = WP(pb, P0), dx = B[0] - A[0], dy = B[1] - A[1];
     if (K.k === 'pin' || K.k === 'fix') { f.push(dx, dy); if (K.k === 'fix') f.push((pb[0] - pa[0]) * 50); }
     else if (K.k === 'slide' || K.k === 'pinslide') { const u = RP(pa, K.u); f.push(u[0] * dy - u[1] * dx); if (K.k === 'slide') f.push((pb[0] - pa[0]) * 50); }
+    else if (K.k === 'gear') { const G = transGeom(j, S); if (G) f.push(G.ra * (pa[0] - P[G.ca][0]) + G.s * G.rb * (pb[0] - P[G.cb][0])); }
     else if (K.k === 'contact') { const dd = RP(pa, K.d), Q = WP(pb, [P0[0] + K.r * K.d[0], P0[1] + K.r * K.d[1]]); f.push(dd[0] * (Q[0] - A[0]) + dd[1] * (Q[1] - A[1]) - K.r); }
     if (ji === mot) { const c = jointCoord(j, P); f.push(((c - q) * (motorType(j) === 'rot' ? D2R * 50 : 1))); }
   });
@@ -1975,7 +2074,13 @@ const EXAMPLES = [
     titre: 'Transformation de mouvement par vis-écrou', solides: sol('Vis', 'Écrou'),
     liaisons: [Lj('A', 'pivot', 0, 1, 0, 0), Lj('H', 'helico', 2, 1, 70, 0, { pas: 4 }), Lj('G', 'glissiere', 2, 0, 70, 30)],
     barres: [Bb(1, -20, 0, 130, 0), Bb(2, 70, 0, 70, 30), Bb(0, 0, 0, 0, -20), Bb(0, 0, 50, 0, 30, 130, 30)],
-    batis: [{ x: 0, y: -20, ang: 0 }, { x: 0, y: 50, ang: 180 }], act: 1 } }
+    batis: [{ x: 0, y: -20, ang: 0 }, { x: 0, y: 50, ang: 180 }], act: 1 } },
+  { nom: 'Engrenage et poulies-courroie', d: 'Pignon, roue et transmission par courroie : rapport global −1/4, m = 1.', tag: 'plan', s: {
+    titre: 'Réducteur à engrenage et poulies-courroie', solides: sol('Pignon', 'Roue', 'Poulie réceptrice'),
+    liaisons: [Lj('A', 'pivot', 0, 1, 0, 0, { perp: true }), Lj('B', 'pivot', 0, 2, 60, 0, { perp: true }), Lj('C', 'pivot', 0, 3, 150, 0, { perp: true }),
+      Lj('I', 'engrenage', 1, 2, 20, 0, { pa: 'A', pb: 'B', ra: 20 }), Lj('K', 'poulie', 2, 3, 105, 0, { pa: 'B', pb: 'C', ra: 15, rb: 30 })],
+    barres: [Bb(1, 0, 0, 0, 14), Bb(2, 60, 0, 60, 30), Bb(3, 150, 0, 150, 22), Bb(0, 0, 0, 0, -55), Bb(0, 60, 0, 60, -55), Bb(0, 150, 0, 150, -55)],
+    batis: [{ x: 0, y: -55, ang: 0 }, { x: 60, y: -55, ang: 0 }, { x: 150, y: -55, ang: 0 }], points: [{ nom: 'M', s: 3, x: 150, y: 22 }], sim: { motor: 'A', max: 360 }, act: 1 } }
 ];
 $('#ex-list').innerHTML = EXAMPLES.map((x, i) => `<button type="button" data-ex="${i}"><b>${esc(x.nom)}</b><span>${esc(x.d)}</span></button>`).join('');
 $('#home-ex').innerHTML = EXAMPLES.map((x, i) => `<button type="button" class="excard" data-ex2="${i}"><span class="tag2 ${x.tag === 'plan' ? 'pl' : ''}">${x.tag}</span><b>${esc(x.nom)}</b><span>${esc(x.d)}</span></button>`).join('');
@@ -2080,7 +2185,7 @@ $('#btn-rep').addEventListener('click', () => {
   const eq = (M, keys, md) => r.cycles.map((c, ci) => `<h3>Cycle ${ci + 1} : ${esc(c.nodes.join(' → '))} (écrit en ${esc(c.pt)})</h3><table>${keys.map(k => `<tr${M.dep.has(ci * 6 + k) ? ' class="red"' : ''}><th>${['ωx', 'ωy', 'ωz', 'vx', 'vy', 'vz'][k]}</th><td>${subH(linStr(r.rows[ci * 6 + k], r.vars))} = 0</td><td>${M.dep.has(ci * 6 + k) ? 'redondante' : ''}</td></tr>`).join('')}</table>`).join('');
   const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${esc(S.titre || 'Schéma cinématique')} — CinematiqueLab</title><link rel="icon" href="${APP_ICON_SVG}">
 <style>body{font:14px/1.5 "IBM Plex Sans",system-ui,sans-serif;color:#231F20;max-width:900px;margin:24px auto;padding:0 20px}h1{font:700 24px Poppins,sans-serif;color:#2C7FBF;margin:0 0 4px;display:flex;align-items:center;gap:10px}h1 img{width:36px}h2{font:600 17px Poppins,sans-serif;color:#2C7FBF;border-bottom:3px solid;border-image:linear-gradient(90deg,#2C7FBF,#E8541A,#E5007D,#73C832,#FBE90F,#2BAAE2) 1;padding-bottom:3px;margin-top:22px}h3{font-size:14px;margin:12px 0 4px}table{border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid #cfd8e3;padding:3px 8px;text-align:left}td{font-family:"IBM Plex Mono",monospace}tr.red td,tr.red th{background:#fff6c8}.k{display:flex;gap:14px;flex-wrap:wrap}.k div{border:1px solid #cfd8e3;border-radius:6px;padding:6px 12px}.k b{display:block;font:600 20px Poppins,sans-serif;color:#2C7FBF}.fig svg{max-width:100%;height:auto}.sub{color:#5d6470;font-size:12.5px}@media print{h2{break-after:avoid}}</style></head><body>
-<h1><img src="${APP_ICON_SVG}" alt="">${esc(S.titre || 'Schéma cinématique')}</h1><p class="sub">CinematiqueLab v1.0 — ${d.toLocaleDateString('fr-FR')}</p>
+<h1><img src="${APP_ICON_SVG}" alt="">${esc(S.titre || 'Schéma cinématique')}</h1><p class="sub">CinematiqueLab v1.1 — ${d.toLocaleDateString('fr-FR')}</p>
 <h2>Schéma cinématique</h2><div class="fig">${exportSVG()}</div>
 <h2>Graphe des liaisons</h2><div class="fig">${graphSVG(640, 420, r)}</div>
 <h2>Liaisons</h2><table><tr><th>Liaison</th><th>Type</th><th>Solides b/a</th><th>Orientation</th><th>Inconnues</th></tr>${S.liaisons.map((j, i) => `<tr><th>${esc(j.nom)}</th><td>${esc(TYPES[j.t].nom)}</td><td>${j.b}/${j.a}</td><td>${['rotule', 'encastrement'].includes(j.t) ? '—' : axLabel(j)}</td><td>${subH(r.names[i].join(', '))}</td></tr>`).join('')}</table>
