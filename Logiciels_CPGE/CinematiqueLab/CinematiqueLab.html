@@ -903,6 +903,11 @@ function renderScene(v, o) {
     if (PZ) {
       const pa = PZ[j.a] || [0, 0, 0], pb = PZ[j.b] || [0, 0, 0], [ax, ay] = toS(...WP(pa, [j.x, j.y]), v), [bx, by] = toS(...WP(pb, [j.x, j.y]), v);
       const k = planarKind(j).k;
+      if (k === 'slide') { // la tige (b) suit son solide : trait prolongé du symbole jusqu'à la position de b, derrière le corps (a)
+        const dx = bx - ax, dy = by - ay, d = Math.hypot(dx, dy);
+        if (d > 0.5) { const ux = dx / d, uy = dy / d, h = 24 * ss, t0 = Math.min(-h, d - h), t1 = Math.max(h, d + h);
+          g += `<line x1="${fmtn(ax + ux * t0)}" y1="${fmtn(ay + uy * t0)}" x2="${fmtn(ax + ux * t1)}" y2="${fmtn(ay + uy * t1)}" stroke="${col(j.b)}" stroke-width="${SW}" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`; }
+      }
       if (k === 'slide' || k === 'fix') g += symbol(j, col(j.a), col(j.b), { x: fmtn(ax), y: fmtn(ay), s: fmtn(ss), rot: pa[0] / D2R }) + lab(ax, ay); // la tige glisse sur son propre axe : symbole complet lié à a
       else g += symbol(j, col(j.a), 'none', { x: fmtn(ax), y: fmtn(ay), s: fmtn(ss), rot: pa[0] / D2R }) + symbol(j, 'none', col(j.b), { x: fmtn(bx), y: fmtn(by), s: fmtn(ss), rot: pb[0] / D2R }) + lab(bx, by);
       return;
