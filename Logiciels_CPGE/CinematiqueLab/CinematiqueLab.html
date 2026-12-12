@@ -1178,11 +1178,11 @@ const dotv = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 function cylT(d, r, L) { return w => { const a = Math.abs(dotv(w, d)), p = Math.sqrt(Math.max(0, 1 - a * a)); return Math.min(p > 1e-9 ? r / p : 1e9, a > 1e-9 ? L / 2 / a : 1e9); }; }
 function boxT(d, e1, e2, hd, hw) { return w => Math.min(...[[d, hd], [e1, hw], [e2, hw]].map(([u, h]) => { const a = Math.abs(dotv(w, u)); return a > 1e-9 ? h / a : 1e9; })); }
 function sym3Spec(j, ss) { // dimensions en px (× ss) ; o : centre d'accroche de la pièce, t : distance jusqu'à sa surface
-  const f = frame(j), d = f.d, Z = [0, 0, 0], k = ss, shaftO = Ls => w => Math.abs(dotv(w, d)) < 0.5 ? [0, 0, 0] : mul(d, (dotv(w, d) >= 0 ? 1 : -1) * Ls / 2 * k) /* barre dans le prolongement de l'arbre : au bout ; sinon au centre (cachée par le moyeu) */, at = (u, l) => () => mul(u, l * k), zero = () => 0;
+  const f = frame(j), d = f.d, Z = [0, 0, 0], k = ss, shaftO = hl => w => mul(d, (Math.abs(dotv(w, d)) > 0.05 && dotv(w, d) < 0 ? -1 : 1) * hl) /* la barre de l'arbre s'accroche au bout de l'arbre, du côté où elle part (par défaut vers +axe) */, Rv = camR(), qd = [dotv(Rv[0], d), dotv(Rv[1], d)], ld = Math.max(0.3, Math.hypot(qd[0], qd[1])), ovd = 7.5 * k * Math.sqrt(Math.max(0, 1 - ld * ld)) / ld, hlP = 13 * k + ovd + 10 * k / ld /* même demi-longueur que l'arbre dessiné */, at = (u, l) => () => mul(u, l * k), zero = () => 0;
   const Lc = j.perp ? null : null;
   switch (j.t) {
-    case 'pivot': case 'pivglis': case 'helico': return { a: { o: () => Z, t: cylT(d, 7.5 * k, 26 * k) }, b: { o: shaftO(46), t: zero } };
-    case 'glissiere': return { a: { o: () => Z, t: boxT(d, f.b, f.c, 12 * k, 7 * k) }, b: { o: shaftO(46), t: zero } };
+    case 'pivot': case 'pivglis': case 'helico': return { a: { o: () => Z, t: cylT(d, 7.5 * k, 26 * k) }, b: { o: shaftO(hlP), t: zero } };
+    case 'glissiere': return { a: { o: () => Z, t: boxT(d, f.b, f.c, 12 * k, 7 * k) }, b: { o: shaftO(23 * k), t: zero } };
     case 'rotule': case 'doigt': return { a: { o: () => Z, t: () => 9.5 * k }, b: { o: () => Z, t: () => 5.5 * k } };
     case 'appui': return { a: { o: at(d, -2.5), t: zero }, b: { o: at(d, 2.5), t: zero } };
     case 'annulaire': return { a: { o: () => Z, t: cylT(d, 8 * k, 26 * k) }, b: { o: () => Z, t: () => 6.5 * k } };
