@@ -1787,7 +1787,7 @@ function simOutputs() { // grandeurs disponibles pour les courbes
     o.push({ id: 'rx:' + i, lab: 'x de ' + on + ' (R' + i + ') dans R0', u: 'mm', f: P => org(P)[0] }, { id: 'ry:' + i, lab: 'y de ' + on + ' (R' + i + ') dans R0', u: 'mm', f: P => org(P)[1] });
   });
   S.liaisons.forEach(j => { const A = S.solides[j.a], B = S.solides[j.b]; if (!j.a || !A || !B || !A.rep || !A.rep.on || !B.rep || !B.rep.on) return; o.push({ id: 'rr:' + j.nom, lab: '(x' + j.a + ', x' + j.b + ')', u: '°', f: P => (B.rep.ang + (P[j.b] || [0])[0] / D2R) - (A.rep.ang + (P[j.a] || [0])[0] / D2R) }); });
-  (S.cotes || []).forEach((c, k) => o.push({ id: 'c:' + k, lab: 'cote ' + c.nom, u: c.t === 'L' ? 'mm' : '°', f: P => c.t === 'A' ? Math.abs(coteVal(c, P)) : coteVal(c, P) }));
+  (S.cotes || []).forEach((c, k) => o.push({ id: 'c:' + k, lab: (c.t === 'A' ? 'angle ' : 'longueur ') + c.nom, u: c.t === 'L' ? 'mm' : '°', f: P => c.t === 'A' ? Math.abs(coteVal(c, P)) : coteVal(c, P) }));
   S.points.forEach(p => { o.push({ id: 'px:' + p.nom, lab: 'x de ' + p.nom, u: 'mm', f: P => WP(P[p.s] || [0, 0, 0], [p.x, p.y])[0] }); o.push({ id: 'py:' + p.nom, lab: 'y de ' + p.nom, u: 'mm', f: P => WP(P[p.s] || [0, 0, 0], [p.x, p.y])[1] }); });
   return o;
 }
