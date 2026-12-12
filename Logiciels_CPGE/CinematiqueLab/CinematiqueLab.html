@@ -1145,6 +1145,11 @@ function snapPt(px, py, excl) {
 function hit(px, py) {
   const ss = symScale(V);
   for (const h of rotHandles(V)) if (Math.hypot(h.hx - px, h.hy - py) < 8) return { k: 'rot', w: h.k, sel: { ...E.sel } };
+  for (let i = 0; i < S.solides.length; i++) { // un repère se sélectionne aussi par ses axes (son origine est souvent sur une liaison)
+    const r = S.solides[i].rep; if (!r || !r.on) continue;
+    const [ox, oy] = toS(r.x, r.y);
+    for (const [da, L] of [[0, +r.lx || 42], [90, +r.ly || 42]]) { const a = ((+r.ang || 0) + da) * D2R, ux = Math.cos(a), uy = -Math.sin(a), t = (px - ox) * ux + (py - oy) * uy, d = Math.abs(-(px - ox) * uy + (py - oy) * ux); if (t > 15 * ss && t < L + 14 && d < 6) return { k: 'r', i }; }
+  }
   let best = null, bd = 14 * ss;
   S.liaisons.forEach((j, i) => { const [x, y] = toS(j.x, j.y); const d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = { k: 'j', i }; } });
   if (best) return best;
