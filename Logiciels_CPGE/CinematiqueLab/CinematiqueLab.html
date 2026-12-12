@@ -1018,16 +1018,23 @@ function unwrapDeg(ys) { const o = ys.slice(); for (let i = 1; i < o.length; i++
 function curveYs(O, xs, der) { // angles : de 0 à 360°, sens conservé ; dérivée calculée sans saut
   let ys = SIM.frames.map(O.f); if (O.u === '°') ys = unwrapDeg(ys);
   if (der) return ys.map((y, i) => { const a = Math.max(0, i - 1), b = Math.min(ys.length - 1, i + 1); return (ys[b] - ys[a]) / (xs[b] - xs[a]); });
-  if (O.u === '°') { // sans tour complet : courbe continue (pas de saut à 0°/360°) ; avec tours complets : ramenée entre 0 et 360°
-    const mn = Math.min(...ys), mx = Math.max(...ys);
-    if (mx - mn >= 360 - 1e-6) ys = ys.map(wrap360);
-    else { const c = O.id.startsWith('c:') ? Math.floor(ys[0] / 360) * 360 : Math.round(ys[0] / 360) * 360; ys = ys.map(y => y - c); }
+  if (O.u === '°') { // angles continus : pas de saut à 360°, la valeur continue d'augmenter (départ ramené près de 0)
+    const c = O.id.startsWith('c:') ? Math.floor(ys[0] / 360) * 360 : Math.round(ys[0] / 360) * 360; ys = ys.map(y => y - c);
   }
   return ys;
 }
+let COTE_CACHE = { frames: null, map: new Map() };
+function coteShown(c, P) { // valeur affichée ; en simulation, angle continu depuis la position de départ (pas de saut à 360°)
+  if (c.t === 'L' || !P || !SIM.frames) return Math.abs(coteVal(c, P));
+  const k = SIM.frames.indexOf(P); if (k < 0) return Math.abs(coteVal(c, P));
+  if (COTE_CACHE.frames !== SIM.frames) COTE_CACHE = { frames: SIM.frames, map: new Map() };
+  const key = JSON.stringify([c.pts, c.s]); let ys = COTE_CACHE.map.get(key);
+  if (!ys) { ys = unwrapDeg(SIM.frames.map(F => Math.abs(coteVal(c, F)))); const o = Math.floor(ys[0] / 360) * 360; ys = ys.map(y => y - o); COTE_CACHE.map.set(key, ys); }
+  return ys[k];
+}
 function coteSVG(c, v, P, sel) {
   const W = c.pts.map((q, k) => toS(...(P ? WP(P[c.s[k]] || [0, 0, 0], q) : q), v)), col2 = sel ? '#E5007D' : '#4a5361';
-  const txt = esc(c.nom) + (c.val ? ' = ' + fmt(Math.abs(coteVal(c, P)), 1) + (c.t === 'L' ? ' mm' : '°') : '');
+  const txt = esc(c.nom) + (c.val ? ' = ' + fmt(coteShown(c, P), 1) + (c.t === 'L' ? ' mm' : '°') : '');
   const T = (x, y) => `<text x="${fmtn(x)}" y="${fmtn(y + 4)}" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="13" font-style="italic" font-weight="600" fill="${col2}" paint-order="stroke" stroke="#fff" stroke-width="3.5">${txt}</text>`;
   const head = (x, y, ux, uy) => `<path d="M${fmtn(x)} ${fmtn(y)}l${fmtn(-ux * 8 - uy * 3)} ${fmtn(-uy * 8 + ux * 3)}l${fmtn(uy * 6)} ${fmtn(-ux * 6)}z" fill="${col2}"/>`;
   if (c.t === 'L') {
