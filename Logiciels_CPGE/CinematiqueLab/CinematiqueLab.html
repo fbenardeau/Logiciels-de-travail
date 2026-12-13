@@ -1148,21 +1148,25 @@ function viewScene(v) { // copie du schéma projetée dans le plan de la vue : b
     else { const g = ax(j.perp ? [0, 0, 1] : [Math.cos(r), Math.sin(r), 0]); if (g == null) { q.perp = true; q.ang = 0; } else { q.perp = false; q.ang = g; } }
     jmap[i] = T.liaisons.length; T.liaisons.push(q); });
   const k0 = v ? v.k : 3, ss = (v ? symScale(v) : 1) * 1.35;
+  const basis3 = d => { const t = Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], e1 = norm3(cross(d, t)); return [e1, cross(d, e1)]; };
   const SHAFT = ['pivot', 'pivglis', 'helico', 'glissiere'], HUB = { pivot: 13, pivglis: 13, helico: 13, annulaire: 13 };
   T.barres = S.barres.map(b => { const P3 = b.pts.map((q, k) => [q[0], q[1], bz(b, k)]), n = P3.length, info = {};
     [0, n - 1].forEach(k => { if (n < 2 || info[k]) return; const C = P3[k], N = P3[k === 0 ? 1 : n - 2]; // extrémité sur une liaison : la barre s'accroche à la pièce de son solide
       const j = S.liaisons.find(q => !isTrans(q) && q.t !== 'encastrement' && (q.a === b.s || q.b === b.s) && Math.hypot(q.x - C[0], q.y - C[1], (+q.z || 0) - C[2]) < 1e-6); if (!j) return;
       const sp = sym3Spec(j, ss), isB = j.b === b.s, side = isB ? sp.b : sp.a, w0 = norm3([N[0] - C[0], N[1] - C[1], N[2] - C[2]]); if (!side || !w0) return;
       const o = side.o(w0), A = add(C, mul(o, 1 / k0)), w = norm3([N[0] - A[0], N[1] - A[1], N[2] - A[2]]) || w0, t = side.t(w);
-      P3[k] = add(A, mul(w, t / k0)); info[k] = { d: frame(j).d, w0, shaft: isB && SHAFT.includes(j.t), hub: !isB && HUB[j.t] ? HUB[j.t] * ss / k0 : 0 }; });
+      P3[k] = add(A, mul(w, t / k0)); info[k] = { d: frame(j).d, w0, shaft: isB && SHAFT.includes(j.t), hub: !isB && HUB[j.t] ? HUB[j.t] * ss / k0 : 0, c: C, rad: (j.t === 'annulaire' ? 8 : 7.5) * ss / k0 }; });
     // tracé à angles droits : d'abord selon la direction des points caractéristiques (w0), puis selon l'axe de la liaison
-    const route = (kE, kN) => { const E = P3[kE], fE = info[kE], fN = info[kN] && (kN === 0 || kN === n - 1) ? info[kN] : null; let Q = P3[kN];
-      const u1 = fE.w0, dd = fE.shaft ? fE.d : (fN && fN.shaft ? fN.d : fE.d), v0 = add(dd, mul(u1, -dotv(dd, u1))), u2 = norm3(v0); if (!u2) return [];
-      const u3 = cross(u1, u2), D = add(Q, mul(E, -1)), a = dotv(D, u1), bb = dotv(D, u2), eps = 1e-6, out = []; let P = E;
-      if (Math.abs(bb) < eps && Math.abs(dotv(D, u3)) < eps) return [];
-      const g = fN && fN.hub && Math.abs(bb) > eps && Math.abs(a) > 1.5 * fN.hub ? Math.sign(a) * 0.8 * fN.hub : 0; // moyeu : coude à l'extérieur de la liaison, puis arrivée au milieu du moyeu
-      if (Math.abs(a - g) > eps) { P = add(P, mul(u1, a - g)); out.push(P); }
-      if (Math.abs(bb) > eps && (g || Math.abs(dotv(D, u3)) > eps)) { P = add(P, mul(u2, bb)); out.push(P); }
+    const route = (kE, kN) => { const E = P3[kE], fE = info[kE], fN = info[kN] && (kN === 0 || kN === n - 1) ? info[kN] : null; let Q = P3[kN], T = null;
+      const u1 = fE.w0, dd = fE.shaft ? fE.d : (fN && fN.shaft ? fN.d : fE.d), v0 = add(dd, mul(u1, -dotv(dd, u1))), u2 = norm3(v0) || basis3(u1)[0];
+      if (fN && fN.hub) { // moyeu : la barre arrive toujours au milieu du moyeu, perpendiculairement à son axe, après un coude à l'extérieur
+        const dh = fN.d, c1 = norm3(add(dd, mul(dh, -dotv(dd, dh)))) || basis3(dh)[0], c2 = cross(dh, c1), vv = add(E, mul(fN.c, -1)), r = Math.abs(dotv(vv, c1)) >= Math.abs(dotv(vv, c2)) ? mul(c1, Math.sign(dotv(vv, c1)) || 1) : mul(c2, Math.sign(dotv(vv, c2)) || 1);
+        Q = add(fN.c, mul(r, fN.rad)); P3[kN] = Q; T = add(Q, mul(r, 0.8 * fN.hub)); }
+      const u3 = cross(u1, u2), D = add(T || Q, mul(E, -1)), a = dotv(D, u1), bb = dotv(D, u2), c3 = dotv(D, u3), eps = 1e-6, out = []; let P = E;
+      if (!T && Math.abs(bb) < eps && Math.abs(c3) < eps) return [];
+      if (Math.abs(a) > eps) { P = add(P, mul(u1, a)); out.push(P); }
+      if (Math.abs(bb) > eps && (T || Math.abs(c3) > eps)) { P = add(P, mul(u2, bb)); out.push(P); }
+      if (T && Math.abs(c3) > eps) out.push(T);
       return out; };
     if (n >= 2) { const e0 = info[0], e1 = info[n - 1];
       if (n === 2) { if (e0 && (e0.shaft || !(e1 && e1.shaft))) P3.splice(1, 0, ...route(0, 1)); else if (e1) P3.splice(1, 0, ...route(1, 0).reverse()); }
