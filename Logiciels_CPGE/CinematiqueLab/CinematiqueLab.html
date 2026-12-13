@@ -2534,11 +2534,12 @@ const EXAMPLES = [
     liaisons: [Lj('O', 'pivot', 0, 1, 0, 0, { perp: true }), Lj('C', 'pivot', 0, 2, 80, -10, { perp: true }), Lj('G', 'pivglis', 2, 3, 55, 15, { ang: 135 }), Lj('D', 'pivot', 3, 1, 30, 40, { perp: true })],
     barres: [Bb(1, 0, 0, 30, 40, -60, 40, -70, 70), Bb(2, 80, -10, 55, 15), Bb(3, 55, 15, 30, 40), Bb(0, 0, 0, 0, -14), Bb(0, 80, -10, 80, -22)],
     batis: [{ x: 0, y: -14, ang: 0 }, { x: 80, y: -22, ang: 0 }], points: [{ nom: 'E', s: 1, x: -70, y: 70 }], sim: { motor: 'G', min: -12, max: 25, forRot: false }, act: 1 } },
-  { nom: 'Came excentrique et poussoir plat', d: 'Came (pivot), poussoir (glissière), contact cylindre-plan : h = 1 en spatial, 0 en plan. Animation : levée du poussoir.', tag: 'plan', s: {
+  { nom: 'Came excentrique et poussoir plat', d: 'Liaison Came, loi « aucune » : disque de rayon 25 mm décalé de e = 8 mm, poussoir plat en glissière. Levée e(1 − cos θ) ; h = 1 en spatial, 0 en plan.', tag: 'plan', s: {
     titre: 'Came excentrique (e = 8 mm) et poussoir plat', solides: sol('Came', 'Poussoir'),
-    liaisons: [Lj('O', 'pivot', 0, 1, 0, 0, { perp: true }), Lj('I', 'rectiligne', 2, 1, 8, 25, { ang: 270, r: 25 }), Lj('G', 'glissiere', 0, 2, 8, 60, { ang: 90 })],
-    barres: [...circ(1, 8, 0, 25, 36), Bb(1, 0, 0, 8, 0), Bb(2, -18, 25, 34, 25), Bb(2, 8, 25, 8, 85), Bb(0, 0, 0, 0, -32), Bb(0, 8, 60, 32, 60)],
-    batis: [{ x: 0, y: -32, ang: 0 }, { x: 32, y: 60, ang: 90 }], points: [{ nom: 'T', s: 2, x: 8, y: 85 }], sim: { motor: 'O' }, act: 1 } },
+    liaisons: [Lj('O', 'pivot', 0, 1, 0, 0, { perp: true }), Lj('G', 'glissiere', 0, 2, 0, 60, { ang: 90 }),
+      Lj('I', 'came', 1, 2, 0, 17, { pa: 'O', fp: [0, 17], sv: 'plat', rg: 8, loi: 'exc', h: 8, b1: 120, b2: 60, b3: 120 })],
+    barres: [Bb(1, 0, 0, 0, -8), Bb(2, 0, 17, 0, 85), Bb(0, 0, 0, -45, 0, -45, -45), Bb(0, 0, 60, 28, 60)],
+    batis: [{ x: -45, y: -45, ang: 0 }, { x: 28, y: 60, ang: 90 }], points: [{ nom: 'T', s: 2, x: 0, y: 85 }], sim: { motor: 'O', max: 360 }, act: 1 } },
   { nom: 'Vis-écrou (vérin électrique)', d: 'Vis en pivot, écrou guidé en glissière, liaison hélicoïdale : m = 1, h = 4 en spatial.', tag: 'spatial', s: {
     titre: 'Transformation de mouvement par vis-écrou', solides: sol('Vis', 'Écrou'),
     liaisons: [Lj('A', 'pivot', 0, 1, 0, 0), Lj('H', 'helico', 2, 1, 70, 0, { pas: 4 }), Lj('G', 'glissiere', 2, 0, 70, 30)],
