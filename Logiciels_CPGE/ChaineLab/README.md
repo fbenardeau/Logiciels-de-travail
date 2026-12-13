@@ -6,6 +6,7 @@
 **Licence** : non précisée.
 
 ## Liens directs
+- **Utiliser en ligne (GitHub Pages)** : https://fbenardeau.github.io/Logiciels-de-travail/Logiciels_CPGE/ChaineLab/ChaineLab.html
 - Version en ligne (claude.ai) : https://claude.ai/artifact/5DJySeDV1xgi2Vva13BU1w
 - Fichier HTML sur GitHub (bouton « Download raw file » pour le télécharger) : https://github.com/fbenardeau/Logiciels-de-travail/blob/main/Logiciels_CPGE/ChaineLab/ChaineLab.html
 

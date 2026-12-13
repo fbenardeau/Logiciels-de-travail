@@ -7,6 +7,7 @@
 **Licence** : non précisée.
 
 ## Liens directs
+- **Utiliser en ligne (GitHub Pages)** : https://fbenardeau.github.io/Logiciels-de-travail/Logiciels_CPGE/CinematiqueLab/CinematiqueLab.html
 - Version en ligne (claude.ai) : https://claude.ai/artifact/6BTpNC28e4CyVpqHr9zU3z
 - Fichier HTML sur GitHub (bouton « Download raw file » pour le télécharger) : https://github.com/fbenardeau/Logiciels-de-travail/blob/main/Logiciels_CPGE/CinematiqueLab/CinematiqueLab.html
 
