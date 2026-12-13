@@ -7,6 +7,7 @@
 **Licence** : GPL, héritée de pyVot.
 
 ## Liens directs
+- **Utiliser en ligne (GitHub Pages)** : https://fbenardeau.github.io/Logiciels-de-travail/Logiciels_CPGE/PivotLab/PivotLab.html
 - Version en ligne (claude.ai) : https://claude.ai/artifact/SBa27PByPspQPuJQKnWMSj
 - Fichier HTML sur GitHub (bouton « Download raw file » pour le télécharger) : https://github.com/fbenardeau/Logiciels-de-travail/blob/main/Logiciels_CPGE/PivotLab/PivotLab.html
 
