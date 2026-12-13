@@ -1150,11 +1150,16 @@ function viewScene(v) { // copie du schéma projetée dans le plan de la vue : b
   const k0 = v ? v.k : 3, ss = (v ? symScale(v) : 1) * 1.35;
   const basis3 = d => { const t = Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], e1 = norm3(cross(d, t)); return [e1, cross(d, e1)]; };
   const SHAFT = ['pivot', 'pivglis', 'helico', 'glissiere'], HUB = { pivot: 13, pivglis: 13, helico: 13, annulaire: 13 };
-  T.barres = S.barres.map(b => { const P3 = b.pts.map((q, k) => [q[0], q[1], bz(b, k)]), n = P3.length, info = {};
+  const nShaft = {}; // plusieurs barres d'une même pièce sur un arbre : un bout chacune (+axe, puis −axe…)
+  const onJ = (b, k) => S.liaisons.some(q => !isTrans(q) && q.t !== 'encastrement' && (q.a === b.s || q.b === b.s) && Math.hypot(q.x - b.pts[k][0], q.y - b.pts[k][1], (+q.z || 0) - bz(b, k)) < 1e-6);
+  const SB = []; S.barres.forEach((b, i) => { let k0b = 0; // une barre qui traverse une liaison de sa pièce est coupée là : elle entre par un bout de l'arbre et ressort par l'autre
+    for (let k = 1; k < b.pts.length; k++) if (k === b.pts.length - 1 || (!b.cons && onJ(b, k))) { const sub = { ...b, pts: b.pts.slice(k0b, k + 1), _i: i }; if (b.zs) sub.zs = b.zs.slice(k0b, k + 1); SB.push(sub); k0b = k; } });
+  T.barres = SB.map(b => { const P3 = b.pts.map((q, k) => [q[0], q[1], bz(b, k)]), n = P3.length, info = {};
     [0, n - 1].forEach(k => { if (n < 2 || info[k]) return; const C = P3[k], N = P3[k === 0 ? 1 : n - 2]; // extrémité sur une liaison : la barre s'accroche à la pièce de son solide
       const j = S.liaisons.find(q => !isTrans(q) && q.t !== 'encastrement' && (q.a === b.s || q.b === b.s) && Math.hypot(q.x - C[0], q.y - C[1], (+q.z || 0) - C[2]) < 1e-6); if (!j) return;
       const sp = sym3Spec(j, ss), isB = j.b === b.s, side = isB ? sp.b : sp.a, w0 = norm3([N[0] - C[0], N[1] - C[1], N[2] - C[2]]); if (!side || !w0) return;
-      const o = side.o(w0), A = add(C, mul(o, 1 / k0)), w = norm3([N[0] - A[0], N[1] - A[1], N[2] - A[2]]) || w0, t = side.t(w);
+      let sg = 1; if (isB && SHAFT.includes(j.t) && !b.cons) { const key = S.liaisons.indexOf(j); nShaft[key] = (nShaft[key] || 0) + 1; sg = nShaft[key] % 2 ? 1 : -1; }
+      const o = side.o(w0, sg), A = add(C, mul(o, 1 / k0)), w = norm3([N[0] - A[0], N[1] - A[1], N[2] - A[2]]) || w0, t = side.t(w);
       P3[k] = add(A, mul(w, t / k0)); info[k] = { d: frame(j).d, w0, shaft: isB && SHAFT.includes(j.t), hub: !isB && HUB[j.t] ? HUB[j.t] * ss / k0 : 0, c: C, rad: (j.t === 'annulaire' ? 8 : 7.5) * ss / k0 }; });
     // tracé à angles droits : d'abord selon la direction des points caractéristiques (w0), puis selon l'axe de la liaison
     const route = (kE, kN) => { const E = P3[kE], fE = info[kE], fN = info[kN] && (kN === 0 || kN === n - 1) ? info[kN] : null; let Q = P3[kN], T = null;
@@ -1172,7 +1177,7 @@ function viewScene(v) { // copie du schéma projetée dans le plan de la vue : b
       if (n === 2) { if (e0 && (e0.shaft || !(e1 && e1.shaft))) P3.splice(1, 0, ...route(0, 1)); else if (e1) P3.splice(1, 0, ...route(1, 0).reverse()); }
       else { if (e1) { const r = route(n - 1, n - 2).reverse(); P3.splice(n - 1, 0, ...r); } if (e0) P3.splice(1, 0, ...route(0, 1)); } }
     return { ...JSON.parse(JSON.stringify(b)), pts: P3.map(q => pr(q)), p3: P3 }; });
-  const bars3 = T.barres.map((b, i) => ({ s: b.s, p3: b.p3, i })).filter((b, i) => !T.barres[i].cons); T.barres = T.barres.filter(b => b.cons);
+  const bars3 = T.barres.map((b, i) => ({ s: b.s, p3: b.p3, i: b._i })).filter((b, i) => !T.barres[i].cons); T.barres = T.barres.filter(b => b.cons);
   T.batis = []; // bâti dessiné en perspective dans le repère x, y, z (joints3D)
   T.marks = (S.marks || []).map(m => { const P = pr([m.x, m.y, +m.z || 0]); return { ...m, x: P[0], y: P[1] }; });
   T.cotes = []; T.points = []; T.solides = S.solides.map(so => ({ nom: so.nom, c: so.c }));
@@ -1196,7 +1201,7 @@ const dotv = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 function cylT(d, r, L) { return w => { const a = Math.abs(dotv(w, d)), p = Math.sqrt(Math.max(0, 1 - a * a)); return Math.min(p > 1e-9 ? r / p : 1e9, a > 1e-9 ? L / 2 / a : 1e9); }; }
 function boxT(d, e1, e2, hd, hw) { return w => Math.min(...[[d, hd], [e1, hw], [e2, hw]].map(([u, h]) => { const a = Math.abs(dotv(w, u)); return a > 1e-9 ? h / a : 1e9; })); }
 function sym3Spec(j, ss) { // dimensions en px (× ss) ; o : centre d'accroche de la pièce, t : distance jusqu'à sa surface
-  const f = frame(j), d = f.d, Z = [0, 0, 0], k = ss, shaftO = hl => w => mul(d, (Math.abs(dotv(w, d)) > 0.05 && dotv(w, d) < 0 ? -1 : 1) * hl) /* la barre de l'arbre s'accroche au bout de l'arbre, du côté où elle part (par défaut vers +axe) */, Rv = camR(), qd = [dotv(Rv[0], d), dotv(Rv[1], d)], ld = Math.max(0.3, Math.hypot(qd[0], qd[1])), ovd = 7.5 * k * Math.sqrt(Math.max(0, 1 - ld * ld)) / ld, hlP = 13 * k + ovd + 10 * k / ld /* même demi-longueur que l'arbre dessiné */, at = (u, l) => () => mul(u, l * k), zero = () => 0;
+  const f = frame(j), d = f.d, Z = [0, 0, 0], k = ss, shaftO = hl => (w, sg) => mul(d, (Math.abs(dotv(w, d)) > 0.05 ? (dotv(w, d) < 0 ? -1 : 1) : (sg || 1)) * hl) /* la barre de l'arbre s'accroche au bout de l'arbre, du côté où elle part (par défaut vers +axe) */, Rv = camR(), qd = [dotv(Rv[0], d), dotv(Rv[1], d)], ld = Math.max(0.3, Math.hypot(qd[0], qd[1])), ovd = 7.5 * k * Math.sqrt(Math.max(0, 1 - ld * ld)) / ld, hlP = 13 * k + ovd + 10 * k / ld /* même demi-longueur que l'arbre dessiné */, at = (u, l) => () => mul(u, l * k), zero = () => 0;
   const Lc = j.perp ? null : null;
   switch (j.t) {
     case 'pivot': case 'pivglis': case 'helico': return { a: { o: () => Z, t: cylT(d, 7.5 * k, 26 * k) }, b: { o: shaftO(hlP), t: zero } };
