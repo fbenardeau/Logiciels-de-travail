@@ -1148,14 +1148,27 @@ function viewScene(v) { // copie du schéma projetée dans le plan de la vue : b
     else { const g = ax(j.perp ? [0, 0, 1] : [Math.cos(r), Math.sin(r), 0]); if (g == null) { q.perp = true; q.ang = 0; } else { q.perp = false; q.ang = g; } }
     jmap[i] = T.liaisons.length; T.liaisons.push(q); });
   const k0 = v ? v.k : 3, ss = (v ? symScale(v) : 1) * 1.35;
-  T.barres = S.barres.map(b => { const P3 = b.pts.map((q, k) => [q[0], q[1], bz(b, k)]), n = P3.length;
-    [0, n - 1].forEach(k => { const C = P3[k], N = P3[k === 0 ? 1 : n - 2]; // extrémité sur une liaison : la barre s'accroche à la pièce de son solide
+  const SHAFT = ['pivot', 'pivglis', 'helico', 'glissiere'], HUB = { pivot: 13, pivglis: 13, helico: 13, annulaire: 13 };
+  T.barres = S.barres.map(b => { const P3 = b.pts.map((q, k) => [q[0], q[1], bz(b, k)]), n = P3.length, info = {};
+    [0, n - 1].forEach(k => { if (n < 2 || info[k]) return; const C = P3[k], N = P3[k === 0 ? 1 : n - 2]; // extrémité sur une liaison : la barre s'accroche à la pièce de son solide
       const j = S.liaisons.find(q => !isTrans(q) && q.t !== 'encastrement' && (q.a === b.s || q.b === b.s) && Math.hypot(q.x - C[0], q.y - C[1], (+q.z || 0) - C[2]) < 1e-6); if (!j) return;
-      const sp = sym3Spec(j, ss), side = j.a === b.s ? sp.a : sp.b, w0 = norm3([N[0] - C[0], N[1] - C[1], N[2] - C[2]]); if (!side || !w0) return;
+      const sp = sym3Spec(j, ss), isB = j.b === b.s, side = isB ? sp.b : sp.a, w0 = norm3([N[0] - C[0], N[1] - C[1], N[2] - C[2]]); if (!side || !w0) return;
       const o = side.o(w0), A = add(C, mul(o, 1 / k0)), w = norm3([N[0] - A[0], N[1] - A[1], N[2] - A[2]]) || w0, t = side.t(w);
-      P3[k] = add(A, mul(w, t / k0)); });
+      P3[k] = add(A, mul(w, t / k0)); info[k] = { d: frame(j).d, w0, shaft: isB && SHAFT.includes(j.t), hub: !isB && HUB[j.t] ? HUB[j.t] * ss / k0 : 0 }; });
+    // tracé à angles droits : d'abord selon la direction des points caractéristiques (w0), puis selon l'axe de la liaison
+    const route = (kE, kN) => { const E = P3[kE], fE = info[kE], fN = info[kN] && (kN === 0 || kN === n - 1) ? info[kN] : null; let Q = P3[kN];
+      if (fN && fN.hub) { const c = dotv(add(E, mul(Q, -1)), fN.d), s2 = Math.max(-fN.hub, Math.min(fN.hub, c)); Q = add(Q, mul(fN.d, s2)); P3[kN] = Q; } // accroche glissée le long du moyeu, vers la barre
+      const u1 = fE.w0, dd = fE.shaft ? fE.d : (fN && fN.shaft ? fN.d : fE.d), v0 = add(dd, mul(u1, -dotv(dd, u1))), u2 = norm3(v0); if (!u2) return [];
+      const u3 = cross(u1, u2), D = add(Q, mul(E, -1)), a = dotv(D, u1), bb = dotv(D, u2), eps = 1e-6, out = []; let P = E;
+      if (Math.abs(bb) < eps && Math.abs(dotv(D, u3)) < eps) return [];
+      if (Math.abs(a) > eps) { P = add(P, mul(u1, a)); out.push(P); }
+      if (Math.abs(bb) > eps && Math.abs(dotv(D, u3)) > eps) { P = add(P, mul(u2, bb)); out.push(P); }
+      return out; };
+    if (n >= 2) { const e0 = info[0], e1 = info[n - 1];
+      if (n === 2) { if (e0 && (e0.shaft || !(e1 && e1.shaft))) P3.splice(1, 0, ...route(0, 1)); else if (e1) P3.splice(1, 0, ...route(1, 0).reverse()); }
+      else { if (e1) { const r = route(n - 1, n - 2).reverse(); P3.splice(n - 1, 0, ...r); } if (e0) P3.splice(1, 0, ...route(0, 1)); } }
     return { ...JSON.parse(JSON.stringify(b)), pts: P3.map(q => pr(q)) }; });
-  T.batis = S.batis.map(b => { const P = pr([b.x, b.y, +b.z || 0]), u = (+b.ang + 90) * D2R, g = ax([Math.cos(u), Math.sin(u), 0]); return g == null ? null : { x: P[0], y: P[1], ang: g - 90 }; }).filter(Boolean); // bâti vu par-dessus : non dessiné
+  T.batis = []; // bâti dessiné en perspective dans le repère x, y, z (joints3D)
   T.marks = (S.marks || []).map(m => { const P = pr([m.x, m.y, +m.z || 0]); return { ...m, x: P[0], y: P[1] }; });
   T.cotes = []; T.points = []; T.solides = S.solides.map(so => ({ nom: so.nom, c: so.c }));
   return { T, jmap, pr, R };
@@ -1211,6 +1224,8 @@ function joints3D(v, R, sel) {
   const solid = (C, V, F, c) => { const G = V.reduce((a, q) => add(a, mul(q, 1 / V.length)), [0, 0, 0]); return F.map(f => { const m = f.reduce((a, k) => add(a, mul(V[k], 1 / f.length)), [0, 0, 0]); let n = cross(add(V[f[1]], mul(V[f[0]], -1)), add(V[f[2]], mul(V[f[0]], -1))); if (dot3(n, add(m, mul(G, -1))) < 0) n = mul(n, -1); return { f, vis: dot3(R[2], n) > 1e-9 }; }).filter(o => o.vis).map(o => poly(o.f.map(k => sp(C, V[k])), c, '#fff')).join(''); };
   const items = S.liaisons.map((j, i) => ({ j, i })).filter(({ j }) => !isTrans(j) && j.t !== 'encastrement').map(o => ({ ...o, dep: dot3(R[2], [o.j.x, o.j.y, +o.j.z || 0]) })).sort((a, b) => a.dep - b.dep);
   let g = '';
+  const sb = symScale(v); S.batis.forEach(t => { const Cw = [t.x, t.y, +t.z || 0], C = toS(dot3(R[0], Cw), dot3(R[1], Cw), v), a = (+t.ang || 0) * D2R, u = [Math.cos(a), Math.sin(a), 0], nn = [-Math.sin(a), Math.cos(a), 0];
+    g += line(C, mul(u, -15 * sb), mul(u, 15 * sb), col(0), SW); for (let q = -12; q <= 12; q += 6) g += line(C, mul(u, q * sb), add(mul(u, (q - 5) * sb), mul(nn, -7 * sb)), col(0), 1.5); });
   items.forEach(({ j, i }) => {
     const f = frame(j), d = f.d, k = ss, ca = col(j.a), cb = col(j.b), Cw = [j.x, j.y, +j.z || 0], C = toS(dot3(R[0], Cw), dot3(R[1], Cw), v), Z = [0, 0, 0];
     let h = '';
