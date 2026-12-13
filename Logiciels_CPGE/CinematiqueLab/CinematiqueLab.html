@@ -1152,7 +1152,10 @@ function viewScene(v) { // copie du schéma projetée dans le plan de la vue : b
   const SHAFT = ['pivot', 'pivglis', 'helico', 'glissiere'], HUB = { pivot: 13, pivglis: 13, helico: 13, annulaire: 13 };
   const nShaft = {}; // plusieurs barres d'une même pièce sur un arbre : un bout chacune (+axe, puis −axe…)
   const onJ = (b, k) => S.liaisons.some(q => !isTrans(q) && q.t !== 'encastrement' && (q.a === b.s || q.b === b.s) && Math.hypot(q.x - b.pts[k][0], q.y - b.pts[k][1], (+q.z || 0) - bz(b, k)) < 1e-6);
-  const SB = []; S.barres.forEach((b, i) => { let k0b = 0; // une barre qui traverse une liaison de sa pièce est coupée là : elle entre par un bout de l'arbre et ressort par l'autre
+  const SB = []; S.barres.forEach((b0, i) => { let k0b = 0; const b = JSON.parse(JSON.stringify(b0)); // liaison de la pièce posée au milieu d'un segment : on y ajoute un sommet
+    if (!b.cons) for (let k = 0; k < b.pts.length - 1; k++) { const A = [...b.pts[k], bz(b, k)], B = [...b.pts[k + 1], bz(b, k + 1)], U = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L2 = dotv(U, U); if (L2 < 1e-12) continue;
+      const hit = S.liaisons.map(q => { if (isTrans(q) || q.t === 'encastrement' || (q.a !== b.s && q.b !== b.s)) return null; const P = [q.x, q.y, +q.z || 0], t = dotv([P[0] - A[0], P[1] - A[1], P[2] - A[2]], U) / L2; if (t < 1e-6 || t > 1 - 1e-6) return null; const X = add(A, mul(U, t)); return Math.hypot(X[0] - P[0], X[1] - P[1], X[2] - P[2]) < 1e-6 ? { t, P } : null; }).filter(Boolean).sort((x, y) => x.t - y.t)[0];
+      if (hit) { b.pts.splice(k + 1, 0, [hit.P[0], hit.P[1]]); if (b.zs || hit.P[2]) { b.zs = b.zs || b0.pts.map(() => 0); b.zs.splice(k + 1, 0, hit.P[2]); } } } // une barre qui traverse une liaison de sa pièce est coupée là : elle entre par un bout de l'arbre et ressort par l'autre
     for (let k = 1; k < b.pts.length; k++) if (k === b.pts.length - 1 || (!b.cons && onJ(b, k))) { const sub = { ...b, pts: b.pts.slice(k0b, k + 1), _i: i }; if (b.zs) sub.zs = b.zs.slice(k0b, k + 1); SB.push(sub); k0b = k; } });
   T.barres = SB.map(b => { const P3 = b.pts.map((q, k) => [q[0], q[1], bz(b, k)]), n = P3.length, info = {};
     [0, n - 1].forEach(k => { if (n < 2 || info[k]) return; const C = P3[k], N = P3[k === 0 ? 1 : n - 2]; // extrémité sur une liaison : la barre s'accroche à la pièce de son solide
@@ -1165,7 +1168,7 @@ function viewScene(v) { // copie du schéma projetée dans le plan de la vue : b
     const route = (kE, kN) => { const E = P3[kE], fE = info[kE], fN = info[kN] && (kN === 0 || kN === n - 1) ? info[kN] : null; let Q = P3[kN], T = null;
       const u1 = fE.w0, dd = fE.shaft ? fE.d : (fN && fN.shaft ? fN.d : fE.d), v0 = add(dd, mul(u1, -dotv(dd, u1))), u2 = norm3(v0) || basis3(u1)[0];
       if (fN && fN.hub) { // moyeu : la barre arrive toujours au milieu du moyeu, perpendiculairement à son axe, après un coude à l'extérieur
-        const dh = fN.d, c1 = norm3(add(dd, mul(dh, -dotv(dd, dh)))) || basis3(dh)[0], c2 = cross(dh, c1), vv = add(E, mul(fN.c, -1)), r = Math.abs(dotv(vv, c1)) >= Math.abs(dotv(vv, c2)) ? mul(c1, Math.sign(dotv(vv, c1)) || 1) : mul(c2, Math.sign(dotv(vv, c2)) || 1);
+        const dh = fN.d, u1p = add(u1, mul(dh, -dotv(u1, dh))), c1 = (Math.hypot(...u1p) > 0.3 ? norm3(u1p) : null) || norm3(add(dd, mul(dh, -dotv(dd, dh)))) || basis3(dh)[0], c2 = cross(dh, c1), vv = add(E, mul(fN.c, -1)), r = Math.abs(dotv(vv, c1)) >= Math.abs(dotv(vv, c2)) ? mul(c1, Math.sign(dotv(vv, c1)) || 1) : mul(c2, Math.sign(dotv(vv, c2)) || 1);
         Q = add(fN.c, mul(r, fN.rad)); P3[kN] = Q; T = add(Q, mul(r, 0.8 * fN.hub)); }
       const u3 = cross(u1, u2), D = add(T || Q, mul(E, -1)), a = dotv(D, u1), bb = dotv(D, u2), c3 = dotv(D, u3), eps = 1e-6, out = []; let P = E;
       if (!T && Math.abs(bb) < eps && Math.abs(c3) < eps) return [];
@@ -1244,15 +1247,15 @@ function joints3D(v, R, sel, bars3) { // liaisons en perspective + barres, peint
     switch (j.t) {
       case 'pivot': case 'pivglis': case 'helico': {
         const q = sp([0, 0], d), l = Math.max(0.3, Math.hypot(q[0], q[1])), ov = 7.5 * k * Math.sqrt(Math.max(0, 1 - l * l)) / l; // débord nécessaire pour que l'arbre dépasse du moyeu à l'écran
-        const Ls = 2 * (13 * k + ov + 10 * k / l); h += line(C, mul(d, -Ls / 2), mul(d, Ls / 2), cb, SW * 1.3);
+        const Ls = 2 * (13 * k + ov + 10 * k / l); h += line(C, mul(d, -Ls / 2), mul(d, Ls / 2), cb, SW);
         if (j.t === 'pivot') h += rings(C, d, 13 * k + 4 * k / l, 6.5 * k, cb, false); // épaulement arrière, caché par le moyeu
         h += cyl(C, Z, d, 7.5 * k, 26 * k, ca) + axisDash(C, d, 13 * k);
-        { const sF = dot3(R[2], d) >= 0 ? 1 : -1; h += line(C, mul(d, sF * 13 * k), mul(d, sF * Ls / 2), cb, SW * 1.3); } // l'arbre ressort au centre de la face visible du moyeu
+        { const sF = dot3(R[2], d) >= 0 ? 1 : -1; h += line(C, mul(d, sF * 13 * k), mul(d, sF * Ls / 2), cb, SW); } // l'arbre ressort au centre de la face visible du moyeu
         if (j.t === 'pivot') h += rings(C, d, 13 * k + 4 * k / l, 6.5 * k, cb, true); // épaulements : l'arbre ne glisse pas
         if (j.t === 'helico') { const [e1, e2] = basis(d), pts = []; for (let n = 0; n <= 60; n++) { const t = -13 * k + 26 * k * n / 60, a = 2 * Math.PI * 3 * n / 60; pts.push(sp(C, add(mul(d, t), add(mul(e1, 7.5 * k * Math.cos(a)), mul(e2, 7.5 * k * Math.sin(a)))))); } h += poly(pts.filter((q, n) => { const a = 2 * Math.PI * 3 * n / 60, u = add(mul(basis(d)[0], Math.cos(a)), mul(basis(d)[1], Math.sin(a))); return dot3(R[2], u) >= 0; }), cb, 'none', false); }
         break; }
       case 'glissiere': { const sg = dot3(R[2], d) >= 0 ? 1 : -1, F = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([a, b]) => add(mul(d, sg * 12 * k), add(mul(f.b, a * 7 * k), mul(f.c, b * 7 * k))));
-        h += line(C, mul(d, -sg * 23 * k), Z, cb, SW * 1.6) + box(C, d, f.b, f.c, 12 * k, 7 * k, ca) + axisDash(C, d, 12 * k) + line(C, F[0], F[2], cb) + line(C, F[1], F[3], cb) + line(C, mul(d, sg * 12 * k), mul(d, sg * 23 * k), cb, SW * 1.6); break; }
+        h += line(C, mul(d, -sg * 23 * k), Z, cb, SW) + box(C, d, f.b, f.c, 12 * k, 7 * k, ca) + axisDash(C, d, 12 * k) + line(C, F[0], F[2], cb) + line(C, F[1], F[3], cb) + line(C, mul(d, sg * 12 * k), mul(d, sg * 23 * k), cb, SW); break; }
       case 'rotule': case 'doigt': {
         const r = 9.5 * k, a0 = j.t === 'doigt' ? 20 : -10, a1 = j.t === 'doigt' ? 250 : 280, P = []; for (let n = 0; n <= 40; n++) { const a = (a0 + (a1 - a0) * n / 40) * D2R; P.push([C[0] + r * Math.cos(a), C[1] - r * Math.sin(a)]); }
         h += poly(P, ca, 'none', false) + ball(C, Z, 5.5 * k, cb);
@@ -1276,8 +1279,13 @@ function joints3D(v, R, sel, bars3) { // liaisons en perspective + barres, peint
     const W = B.p3.map(q => [toS(dot3(R[0], q), dot3(R[1], q), v), dot3(R[2], q)]), c = col(B.s), hi = sel && sel.k === 'b' && sel.i === B.i;
     for (let m = 0; m < W.length - 1; m++) { const [P, zP] = W[m], [Q, zQ] = W[m + 1], nP = Math.max(1, Math.ceil(Math.hypot(Q[0] - P[0], Q[1] - P[1]) / 12));
       for (let r = 0; r < nP; r++) { const t0 = r / nP, t1 = (r + 1) / nP, A = [P[0] + (Q[0] - P[0]) * t0, P[1] + (Q[1] - P[1]) * t0], Bq = [P[0] + (Q[0] - P[0]) * t1, P[1] + (Q[1] - P[1]) * t1], xy = `x1="${fmtn(A[0])}" y1="${fmtn(A[1])}" x2="${fmtn(Bq[0])}" y2="${fmtn(Bq[1])}"`;
-        L3.push({ dep: zP + (zQ - zP) * (t0 + t1) / 2, h: (hi ? `<line ${xy} stroke="#E5007D" stroke-opacity=".28" stroke-width="11" stroke-linecap="round"/>` : '') + `<line ${xy} stroke="${c}" stroke-width="${SW}" stroke-linecap="round"/>` }); } } });
-  L3.sort((a, b) => a.dep - b.dep).forEach(o => { g += o.h; });
+        L3.push({ dep: zP + (zQ - zP) * (t0 + t1) / 2, seg: B.i + ':' + m + ':' + B.p3.length + ':' + fmtn(P[0]), r, A, B: Bq, c, hi }); } } });
+  // entre deux liaisons (dans l'ordre de profondeur), les morceaux voisins d'un même segment forment un seul trait : pas de bouts ronds superposés (aspect pointillé)
+  let bucket = []; const flush = () => { const G = {}; bucket.forEach(o => (G[o.seg] = G[o.seg] || []).push(o)); Object.values(G).forEach(arr => { arr.sort((a, b) => a.r - b.r); let run = null;
+      const out = () => { if (!run) return; const xy = `x1="${fmtn(run.A[0])}" y1="${fmtn(run.A[1])}" x2="${fmtn(run.B[0])}" y2="${fmtn(run.B[1])}"`; g += (run.hi ? `<line ${xy} stroke="#E5007D" stroke-opacity=".28" stroke-width="11" stroke-linecap="round"/>` : '') + `<line ${xy} stroke="${run.c}" stroke-width="${SW}" stroke-linecap="round"/>`; };
+      arr.forEach(o => { if (run && o.r === run.r1 + 1) { run.B = o.B; run.r1 = o.r; } else { out(); run = { ...o, r1: o.r }; } }); out(); }); bucket = []; };
+  L3.sort((a, b) => a.dep - b.dep).forEach(o => { if (o.seg) bucket.push(o); else { flush(); g += o.h; } });
+  flush();
   return g;
 }
 function viewTriad(v, R) {
