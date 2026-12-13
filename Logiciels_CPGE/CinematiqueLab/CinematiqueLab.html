@@ -928,9 +928,10 @@ function symbol(j, ca, cb, opt = {}) {
       g = p ? C(0, 0, 8.5, ca) + Pt('M3.2 -3.6A4.8 4.8 0 1 0 3.9 2.8', cb, 'none', 2.6)
             : Rc(-11, -7, 22, 14, ca) + L(-24, 0, -11, 0, rodB(j, cb)) + L(11, 0, 24, 0, rodB(j, cb)) + Pt('M-9 0Q-6.75 -9 -4.5 0T0 0T4.5 0T9 0', cb); break;
     case 'rotule':     // sphérique : boule (côté b) dans une calotte (côté a)
-      g = Pt(arc(10.5, -10, 280), ca) + C(0, 0, 6, cb) + (lib ? L(4.3, -4.3, 15, -15, cb) : ''); break;
+      g = Pt(arc(10.5, 0, 180), ca) + C(0, 0, 6.5, cb) + (lib ? L(0, 10.5, 0, 18, ca) + L(0, -6.5, 0, -17, cb) : ''); break; // calotte ouverte vers le haut
     case 'doigt':      // sphérique à doigt : idem avec le doigt
-      g = Pt(arc(10.5, 5, 255), ca) + C(0, 0, 6, cb) + (lib ? L(4.3, -4.3, 15, -15, cb) : '') + L(0, -6, 0, -14, cb); break;
+      g = Pt(arc(10.5, p ? 0 : -15, 195), ca) + C(0, 0, 6.5, cb) + (lib ? L(0, 10.5, 0, 18, ca) + (p ? L(0, -6.5, 0, -17, cb) : L(4.6, -4.6, 15, -15, cb)) : '')
+            + (p ? L(6.5, 0, 15, 0, cb) : L(0, -6.5, 0, -16, cb)); break; // doigt d'axe b : horizontal si l'axe de rotation interdite est vers l'observateur
     case 'appui':      // deux plans parallèles
       g = p ? Rc(-11, -11, 15, 15, ca) + Rc(-4, -4, 15, 15, cb, 'none')
             : L(-2.5, -15, -2.5, 15, ca) + L(2.5, -15, 2.5, 15, cb) + (lib ? L(-2.5, 0, -11, 0, ca) + L(2.5, 0, 11, 0, cb) : ''); break;
@@ -1105,7 +1106,7 @@ function renderScene(v, o) {
   if (false && o.edit) (S.points || []).forEach((q, i) => { const [x, y] = toS(q.x, q.y, v), c = PTCOL[i % PTCOL.length], sl = o.sel && o.sel.k === 'p' && o.sel.i === i; g += `${sl ? `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="10" fill="#E5007D" fill-opacity=".16"/>` : ''}<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="4.5" fill="${c}" stroke="#fff" stroke-width="1.5"/><text x="${fmtn(x + 7)}" y="${fmtn(y + 14)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(q.nom)}</text>`; });
   if (o.edit) rotHandles(v).forEach(h => { if (h.k === 'gl' || h.k === 'gr' || h.k === 'rr') { g += `<rect x="${fmtn(h.hx - 4.5)}" y="${fmtn(h.hy - 4.5)}" width="9" height="9" fill="#fff" stroke="#E5007D" stroke-width="1.8"><title>${h.k === 'rr' ? 'Rayon de la roue (glisser)' : 'Longueur du sol (glisser)'}</title></rect>`; return; }
     if (h.k === 'lx' || h.k === 'ly') { g += `<rect x="${fmtn(h.hx - 4.5)}" y="${fmtn(h.hy - 4.5)}" width="9" height="9" fill="#fff" stroke="#E5007D" stroke-width="1.8"><title>Longueur de l'axe (glisser)</title></rect>`; return; }
-    const c = h.k === 'ea' ? '#E8541A' : h.k === 'aa' ? '#73C832' : '#2BAAE2'; g += `<line x1="${fmtn(h.cx)}" y1="${fmtn(h.cy)}" x2="${fmtn(h.hx)}" y2="${fmtn(h.hy)}" stroke="${c}" stroke-width="1" stroke-dasharray="3 2"/><circle cx="${fmtn(h.hx)}" cy="${fmtn(h.hy)}" r="5.5" fill="#fff" stroke="${c}" stroke-width="2"><title>${h.k === 'ea' ? 'Orientation de la pièce b' : h.k === 'aa' ? 'Orientation de la pièce a' : 'Rotation'} (glisser)</title></circle>`; });
+    const c = h.k === 'ea' ? '#E8541A' : h.k === 'aa' ? '#73C832' : '#2BAAE2'; g += `<line x1="${fmtn(h.cx)}" y1="${fmtn(h.cy)}" x2="${fmtn(h.hx)}" y2="${fmtn(h.hy)}" stroke="${c}" stroke-width="1" stroke-dasharray="3 2"/><circle cx="${fmtn(h.hx)}" cy="${fmtn(h.hy)}" r="5.5" fill="#fff" stroke="${c}" stroke-width="2"><title>${h.k === 'ea' ? 'Orientation de la pièce b' : h.k === 'aa' ? 'Orientation de la pièce a' : h.k === 'op' ? 'Ouverture de la calotte' : 'Rotation'} (glisser)</title></circle>`; });
   if (o.preview) g += o.preview;
   if (o.over) g += o.over(v);
   if (o.triad !== false) {
@@ -1215,7 +1216,7 @@ function sym3Spec(j, ss) { // dimensions en px (× ss) ; o : centre d'accroche d
   switch (j.t) {
     case 'pivot': case 'pivglis': case 'helico': return { a: { o: () => Z, t: cylT(d, 7.5 * k, 26 * k) }, b: { o: shaftO(hlP), t: zero } };
     case 'glissiere': return { a: { o: () => Z, t: boxT(d, f.b, f.c, 12 * k, 7 * k) }, b: { o: shaftO(23 * k), t: zero } };
-    case 'rotule': case 'doigt': return { a: { o: () => Z, t: () => 9.5 * k }, b: { o: () => Z, t: () => 5.5 * k } };
+    case 'rotule': case 'doigt': return { a: { o: () => Z, t: () => 9.5 * k }, b: { o: () => Z, t: () => 7 * k } };
     case 'appui': return { a: { o: at(d, -2.5), t: zero }, b: { o: at(d, 2.5), t: zero } };
     case 'annulaire': return { a: { o: () => Z, t: cylT(d, 8 * k, 32 * k) }, b: { o: () => Z, t: w => Math.abs(dotv(w, d)) > 0.5 ? 16 * k / Math.abs(dotv(w, d)) : 6.5 * k } }; // barre dans l'axe : elle s'arrête au bout de la gouttière (la partie dans la gouttière est cachée)
     case 'rectiligne': { const L = j.perp ? f.b : (j.ligne === 'plan' ? f.b : f.c); return { a: { o: () => Z, t: zero }, b: { o: at(d, 11), t: zero } }; } // arête supérieure du prisme
@@ -1265,10 +1266,15 @@ function joints3D(v, R, sel, bars3) { // liaisons en perspective + barres, peint
         break; }
       case 'glissiere': { const sg = dot3(R[2], d) >= 0 ? 1 : -1, F = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([a, b]) => add(mul(d, sg * 12 * k), add(mul(f.b, a * 7 * k), mul(f.c, b * 7 * k))));
         h += line(C, mul(d, -sg * 23 * k), Z, cb, SW) + box(C, d, f.b, f.c, 12 * k, 7 * k, ca) + axisDash(C, d, 12 * k) + line(C, F[0], F[2], cb) + line(C, F[1], F[3], cb) + line(C, mul(d, sg * 12 * k), mul(d, sg * 23 * k), cb, SW); break; }
-      case 'rotule': case 'doigt': {
-        const r = 9.5 * k, a0 = j.t === 'doigt' ? 20 : -10, a1 = j.t === 'doigt' ? 250 : 280, P = []; for (let n = 0; n <= 40; n++) { const a = (a0 + (a1 - a0) * n / 40) * D2R; P.push([C[0] + r * Math.cos(a), C[1] - r * Math.sin(a)]); }
-        h += poly(P, ca, 'none', false) + ball(C, Z, 5.5 * k, cb);
-        if (j.t === 'doigt') h += line(C, mul(f.b, 5.5 * k), mul(f.b, 14 * k), cb);
+      case 'rotule': case 'doigt': { // calotte hémisphérique (a) ouverte vers u, boule (b) ; doigt selon f.b
+        const r = 9.5 * k, rb = 7 * k, aa = (+j.ang || 0) * D2R, u = [-Math.sin(aa), Math.cos(aa), 0], [e1, e2] = basis(u), N = 48;
+        const rim = Array.from({ length: N }, (_, n) => { const t = 2 * Math.PI * n / N; return add(mul(e1, r * Math.cos(t)), mul(e2, r * Math.sin(t))); });
+        const X = [R[0][0], R[0][1], R[0][2]], Y = [R[1][0], R[1][1], R[1][2]], sil = Array.from({ length: N }, (_, n) => { const t = 2 * Math.PI * n / N; return add(mul(X, r * Math.cos(t)), mul(Y, r * Math.sin(t))); }).filter(q => dotv(q, u) < 0);
+        const bowl = poly(hull(rim.concat(sil).map(q => sp(C, q))), ca, '#fff'), fr = q => dot3(R[2], q) >= 0;
+        const half = front => { const pts = rim.map((q, n) => ({ q, n })).filter(o => fr(o.q) === front); if (pts.length < 2) return ''; const n0 = pts.findIndex((o, m) => m === 0 ? (pts[pts.length - 1].n + 1) % N !== o.n : pts[m - 1].n + 1 !== o.n), ord = n0 > 0 ? pts.slice(n0).concat(pts.slice(0, n0)) : pts; return poly(ord.map(o => sp(C, o.q)), ca, 'none', false); };
+        const fing = j.t === 'doigt' ? line(C, mul(f.b, rb), mul(f.b, r + 6 * k), cb) : '', fingFront = dot3(R[2], f.b) >= 0, bl = ball(C, mul(ob, 0), rb, cb);
+        if (dot3(R[2], u) > 0) h += bowl + half(false) + (fingFront ? '' : fing) + bl + half(true) + (fingFront ? fing : ''); // on voit l'intérieur de la calotte
+        else h += (fingFront ? '' : fing) + bl + bowl + poly(rim.map(q => sp(C, q)), ca, 'none') + (fingFront ? fing : '');
         break; }
       case 'appui': h += plate(C, mul(d, -2.5 * k), f.b, f.c, 12 * k, ca) + plate(C, add(obT, mul(d, 2.5 * k)), f.b, f.c, 10 * k, cb); break;
       case 'annulaire': { let o = add(R[1], mul(d, -dot3(R[1], d))); o = Math.hypot(...o) < 0.2 ? basis(d)[1] : norm3(o); const e = norm3(cross(o, d)), r = 8 * k, Lh = 16 * k; // gouttière ouverte vers le haut de l'écran
@@ -1469,7 +1475,7 @@ function rotHandles(v) { // poignées de rotation de l'élément sélectionné (
   const sl = E.sel; if (!sl) return [];
   const ss = symScale(v), H = [], mk = (k, x, y, a, r) => { const [cx, cy] = toS(x, y, v); H.push({ k, cx, cy, a, hx: cx + r * Math.cos(a * D2R), hy: cy - r * Math.sin(a * D2R) }); };
   if (sl.k === 'j' && S.liaisons[sl.i] && S.liaisons[sl.i].t === 'roue') { const j = S.liaisons[sl.i], G = roueGeom(j); if (G) { const tr = Math.atan2(-G.n0[0], G.n0[1]) / D2R, [gl, gr] = solLR(j, G); mk('rs', G.O0[0], G.O0[1], Math.atan2(-G.n0[1], -G.n0[0]) / D2R, G.R * v.k + 22 * ss); mk('rr', G.O0[0], G.O0[1], tr + 45, G.R * v.k); mk('gr', G.I0[0], G.I0[1], tr, gr * v.k); mk('gl', G.I0[0], G.I0[1], tr + 180, gl * v.k); } return H; }
-  if (sl.k === 'j') { const j = S.liaisons[sl.i]; if (!j || isTrans(j)) return H; mk('ang', j.x, j.y, +j.ang || 0, 34 * ss); if (hasEa(j)) mk('ea', j.x, j.y, (+j.ang || 0) + EA_A[j.t] + eaOf(j), 26 * ss); if (false) mk('aa', j.x, j.y, (+j.ang || 0) + aaOf(j), 26 * ss); }
+  if (sl.k === 'j') { const j = S.liaisons[sl.i]; if (!j || isTrans(j)) return H; if (j.t === 'rotule' || j.t === 'doigt') mk('op', j.x, j.y, (+j.ang || 0) + 90, 30 * ss); /* ouverture de la calotte */ else mk('ang', j.x, j.y, +j.ang || 0, 34 * ss); if (hasEa(j)) mk('ea', j.x, j.y, (+j.ang || 0) + EA_A[j.t] + eaOf(j), 26 * ss); if (false) mk('aa', j.x, j.y, (+j.ang || 0) + aaOf(j), 26 * ss); }
   else if (sl.k === 't') { const b = S.batis[sl.i]; if (b) mk('ang', b.x, b.y, +b.ang || 0, 26 * ss); }
   else if (sl.k === 'r') { const r = (S.solides[sl.i] || {}).rep; if (r && r.on) { mk('ang', r.x, r.y, +r.ang || 0, (+r.lx || 42) + 22); mk('lx', r.x, r.y, +r.ang || 0, +r.lx || 42); mk('ly', r.x, r.y, (+r.ang || 0) + 90, +r.ly || 42); } }
   return H;
@@ -1734,7 +1740,7 @@ cv.addEventListener('pointermove', e => {
     if (r.w === 'lx' || r.w === 'ly') { const b = ((+it.ang || 0) + (r.w === 'ly' ? 90 : 0)) * D2R; it[r.w] = Math.max(10, Math.round((px - cx) * Math.cos(b) - (py - cy) * Math.sin(b))); draw(); return; }
     if (r.w === 'aa') { it.aa = (((a - (+it.ang || 0)) % 360) + 360) % 360; }
     else if (r.w === 'ea') { a -= (+it.ang || 0) + EA_A[it.t]; if (it.t === 'encastrement') { while (a > 180) a -= 360; while (a <= -180) a += 360; } else a = ((a % 360) + 360) % 360; it.ea = a; }
-    else { while (a > 180) a -= 360; while (a <= -180) a += 360; it.ang = a; }
+    else { if (r.w === 'op') a -= 90; while (a > 180) a -= 360; while (a <= -180) a += 360; it.ang = a; }
     draw(); return;
   }
   if (drag.lab) { // nom déplacé à la souris
