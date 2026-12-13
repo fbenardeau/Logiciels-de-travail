@@ -1167,11 +1167,12 @@ function viewScene(v) { // copie du schéma projetée dans le plan de la vue : b
     if (n >= 2) { const e0 = info[0], e1 = info[n - 1];
       if (n === 2) { if (e0 && (e0.shaft || !(e1 && e1.shaft))) P3.splice(1, 0, ...route(0, 1)); else if (e1) P3.splice(1, 0, ...route(1, 0).reverse()); }
       else { if (e1) { const r = route(n - 1, n - 2).reverse(); P3.splice(n - 1, 0, ...r); } if (e0) P3.splice(1, 0, ...route(0, 1)); } }
-    return { ...JSON.parse(JSON.stringify(b)), pts: P3.map(q => pr(q)) }; });
+    return { ...JSON.parse(JSON.stringify(b)), pts: P3.map(q => pr(q)), p3: P3 }; });
+  const bars3 = T.barres.map((b, i) => ({ s: b.s, p3: b.p3, i })).filter((b, i) => !T.barres[i].cons); T.barres = T.barres.filter(b => b.cons);
   T.batis = []; // bâti dessiné en perspective dans le repère x, y, z (joints3D)
   T.marks = (S.marks || []).map(m => { const P = pr([m.x, m.y, +m.z || 0]); return { ...m, x: P[0], y: P[1] }; });
   T.cotes = []; T.points = []; T.solides = S.solides.map(so => ({ nom: so.nom, c: so.c }));
-  return { T, jmap, pr, R };
+  return { T, jmap, pr, R, bars3 };
 }
 function viewTransSVG(v, pr) { // engrenages, poulies, roues et cames : cercles et profils dans leur plan z = cte, projetés
   let g = ''; const line = (pts, c, w = SW, close = false) => `<polyline points="${pts.map(p => toS(...pr(p), v).map(fmtn).join(',')).join(' ')}${close ? ' ' + toS(...pr(pts[0]), v).map(fmtn).join(',') : ''}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
@@ -1204,7 +1205,7 @@ function sym3Spec(j, ss) { // dimensions en px (× ss) ; o : centre d'accroche d
     default: return { a: null, b: null };
   }
 }
-function joints3D(v, R, sel) {
+function joints3D(v, R, sel, bars3) { // liaisons en perspective + barres, peintes ensemble de l'arrière vers l'avant
   const ss = symScale(v) * 1.35, sp = (C, u) => [C[0] + dot3(R[0], u), C[1] - dot3(R[1], u)], P2 = q => fmtn(q[0]) + ',' + fmtn(q[1]);
   const st = (c, w = SW) => `stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"`;
   const poly = (pts, c, fill = 'none', close = true) => `<${close ? 'polygon' : 'polyline'} points="${pts.map(P2).join(' ')}" fill="${fill}" ${st(c)}/>`;
@@ -1226,7 +1227,8 @@ function joints3D(v, R, sel) {
   let g = '';
   const sb = symScale(v); S.batis.forEach(t => { const Cw = [t.x, t.y, +t.z || 0], C = toS(dot3(R[0], Cw), dot3(R[1], Cw), v), a = (+t.ang || 0) * D2R, u = [Math.cos(a), Math.sin(a), 0], nn = [-Math.sin(a), Math.cos(a), 0];
     g += line(C, mul(u, -15 * sb), mul(u, 15 * sb), col(0), SW); for (let q = -12; q <= 12; q += 6) g += line(C, mul(u, q * sb), add(mul(u, (q - 5) * sb), mul(nn, -7 * sb)), col(0), 1.5); });
-  items.forEach(({ j, i }) => {
+  const L3 = [];
+  items.forEach(({ j, i, dep }) => {
     const f = frame(j), d = f.d, k = ss, ca = col(j.a), cb = col(j.b), Cw = [j.x, j.y, +j.z || 0], C = toS(dot3(R[0], Cw), dot3(R[1], Cw), v), Z = [0, 0, 0];
     let h = '';
     if (sel && sel.k === 'j' && sel.i === i) h += `<circle cx="${fmtn(C[0])}" cy="${fmtn(C[1])}" r="${fmtn(24 * k)}" fill="#E5007D" fill-opacity=".14" stroke="#E5007D" stroke-dasharray="3 3"/>`;
@@ -1258,8 +1260,14 @@ function joints3D(v, R, sel) {
     }
     const lo = j.lo || [9, -9];
     if (E.names) h += `<text x="${fmtn(C[0] + (lo[0] + 6) * k)}" y="${fmtn(C[1] + (lo[1] - 6) * k)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="#5d6470" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(j.nom)}</text>`;
-    g += h;
+    L3.push({ dep, h });
   });
+  (bars3 || []).forEach(B => { // barres découpées en petits morceaux : chacun a sa profondeur
+    const W = B.p3.map(q => [toS(dot3(R[0], q), dot3(R[1], q), v), dot3(R[2], q)]), c = col(B.s), hi = sel && sel.k === 'b' && sel.i === B.i;
+    for (let m = 0; m < W.length - 1; m++) { const [P, zP] = W[m], [Q, zQ] = W[m + 1], nP = Math.max(1, Math.ceil(Math.hypot(Q[0] - P[0], Q[1] - P[1]) / 12));
+      for (let r = 0; r < nP; r++) { const t0 = r / nP, t1 = (r + 1) / nP, A = [P[0] + (Q[0] - P[0]) * t0, P[1] + (Q[1] - P[1]) * t0], Bq = [P[0] + (Q[0] - P[0]) * t1, P[1] + (Q[1] - P[1]) * t1], xy = `x1="${fmtn(A[0])}" y1="${fmtn(A[1])}" x2="${fmtn(Bq[0])}" y2="${fmtn(Bq[1])}"`;
+        L3.push({ dep: zP + (zQ - zP) * (t0 + t1) / 2, h: (hi ? `<line ${xy} stroke="#E5007D" stroke-opacity=".28" stroke-width="11" stroke-linecap="round"/>` : '') + `<line ${xy} stroke="${c}" stroke-width="${SW}" stroke-linecap="round"/>` }); } } });
+  L3.sort((a, b) => a.dep - b.dep).forEach(o => { g += o.h; });
   return g;
 }
 function viewTriad(v, R) {
@@ -1270,10 +1278,10 @@ function viewTriad(v, R) {
   return g + '</g>';
 }
 function viewSVG(v, opt = {}) {
-  const { T, jmap, pr, R } = viewScene(v), under = viewTransSVG(v, pr), S0 = S;
-  let sel = null; if (!opt.noSel && E.sel) { if (E.sel.k === 'j' && jmap[E.sel.i] != null) sel = { k: 'j', i: jmap[E.sel.i] }; else if (E.sel.k === 'b') sel = E.sel; }
+  const { T, jmap, pr, R, bars3 } = viewScene(v), under = viewTransSVG(v, pr), S0 = S;
+  let sel = null; if (!opt.noSel && E.sel) { if (E.sel.k === 'j' && jmap[E.sel.i] != null) sel = { k: 'j', i: jmap[E.sel.i] }; }
   S = T; let g;
-  const over = () => { S = S0; const out = joints3D(v, R, opt.noSel ? null : E.sel); S = T; return out; };
+  const over = () => { S = S0; const out = joints3D(v, R, opt.noSel ? null : E.sel, bars3); S = T; return out; };
   try { g = renderScene(v, { grid: false, names: E.names, sel, triad: false, cotes: false, hideC: S0.showC === false, under: () => under, over }); } finally { S = S0; }
   return g + viewTriad(v, R) + (opt.noLabel ? '' : `<text x="${v.W - 14}" y="${v.H - 60}" text-anchor="end" font-family="Poppins, sans-serif" font-size="13" font-weight="600" fill="#2C7FBF">${VIEW_NOM[E.view]}</text>`);
 }
