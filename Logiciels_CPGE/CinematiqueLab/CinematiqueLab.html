@@ -457,7 +457,7 @@ table.lt thead th { white-space: nowrap; }
             <li><b>Vues</b> (Face, Dessus, Gauche, 3D, en haut du schéma) : chaque liaison, sommet de barre et bâti a une profondeur z (vers l'observateur). En vue de dessus ou de gauche, glissez un élément pour régler sa position et sa profondeur ; en 3D, glissez pour tourner. Les symboles prennent la forme vue de face ou de bout selon l'axe. La profondeur sert aussi au calcul des fermetures (bras de levier selon z). Exports PNG et TikZ de la vue affichée.</li>
             <li><b>Construction</b> (outil) : traits fins en trait mixte, liés au solide actif (ils le suivent en simulation). Les cases « Construction » de Schéma et de Simulation les affichent ou les masquent ; une barre peut aussi devenir trait de construction dans ses propriétés.</li>
             <li><b>Vérin</b> (encadré Transmissions) : cliquez le point d'attache du corps, puis celui de la tige. Le corps et la tige sont créés avec deux pivots et un pivot glissant, qui peut piloter la simulation.</li>
-            <li><b>Came à profil quelconque</b> : cliquez le pivot de la came, puis le point du suiveur qui la touche. Réglez le suiveur (plat, à galet, à pointe), la loi de levée (harmonique, cycloïdale, polynomiale, vitesse constante), la levée et les angles de montée, d'arrêt et de descente. La simulation trace la levée réelle.</li>
+            <li><b>Came à profil quelconque</b> : cliquez le pivot de la came, puis le point du suiveur qui la touche. Réglez le suiveur (plat, à galet, à pointe), la loi de levée (harmonique, cycloïdale, polynomiale, vitesse constante, ou aucune pour un excentrique : disque décalé de e), la levée et les angles de montée, d'arrêt et de descente. La simulation trace la levée réelle.</li>
             <li><b>Roue-sol</b> : cliquez le pivot de la roue, puis son point de contact avec le sol. Roulement sans glissement (contact ponctuel ou linéique) ; en simulation, le centre avance de R·Δθ.</li>
             <li><b>Engrenages et poulies-courroie</b> (encadré Transmissions) : cliquez le pivot (axe z) de la première roue puis celui de la seconde. Le rayon primitif de a se règle dans les propriétés ; le rapport s'affiche et la simulation le respecte (roulement sans glissement au point I, modélisé par une cylindre-plan).</li>
             <li>Pour un contact (sphère-plan, cylindre-plan), le côté <b>a</b> porte le plan et le côté <b>b</b> la surface courbe : renseignez son <b>rayon</b> (came circulaire, galet ; 0 pour une pointe).</li>
@@ -734,10 +734,11 @@ function transGeom(j, S0 = S, P = null) {
   return { A, B, ca, cb, Oa, Ob, d, u, ra, rb, C, s, ang: Math.atan2(u[1], u[0]) / D2R + 90, disp: j.t === 'engrenage' ? C : [(Oa[0] + Ob[0]) / 2, (Oa[1] + Ob[1]) / 2] };
 }
 /* came à profil quelconque : profil polaire ρ(φ) = R0 + s(ψ0 + φ0 − φ), suiveur plat, à galet ou à pointe sur le solide b au point j.fp */
-const CAM_LOIS = { harm: 'harmonique (sinusoïdale)', cyclo: 'cycloïdale', poly: 'polynomiale 3-4-5', unif: 'vitesse constante' };
+const CAM_LOIS = { harm: 'harmonique (sinusoïdale)', cyclo: 'cycloïdale', poly: 'polynomiale 3-4-5', unif: 'vitesse constante', exc: 'aucune : excentrique (disque décalé)' };
 function camLaw(j, psi) { // levée s(ψ), ψ en degrés
   const h = +j.h || 0, b1 = Math.max(1, +j.b1 || 0), b2 = Math.max(0, +j.b2 || 0), b3 = Math.max(1, +j.b3 || 0);
   psi = ((psi % 360) + 360) % 360;
+  if (j.loi === 'exc') return h * (1 - Math.cos(psi * D2R)); // excentrique : disque de centre décalé de e = h (levée d'un poussoir plat)
   const f = x => { x = Math.max(0, Math.min(1, x)); switch (j.loi) { case 'cyclo': return x - Math.sin(2 * Math.PI * x) / (2 * Math.PI); case 'poly': return x * x * x * (10 - 15 * x + 6 * x * x); case 'unif': return x; default: return (1 - Math.cos(Math.PI * x)) / 2; } };
   if (psi < b1) return h * f(psi / b1);
   if (psi < b1 + b2) return h;
@@ -750,7 +751,7 @@ function camGeom(j, S0 = S, P = null) {
   const ca = A.a === j.a ? A.b : A.a, O0 = [A.x, A.y], F0 = j.fp, D = Math.hypot(F0[0] - O0[0], F0[1] - O0[1]) || 1, ph0 = Math.atan2(F0[1] - O0[1], F0[0] - O0[0]);
   const sv = j.sv || 'plat', rg = sv === 'galet' ? Math.max(0.5, +j.rg || 0) : 0, R0 = Math.max(1, D - rg);
   const b4 = Math.max(0, 360 - (+j.b1 || 0) - (+j.b2 || 0) - (+j.b3 || 0)), psi0 = 360 - b4 / 2;
-  const rho = ph => R0 + camLaw(j, psi0 + (ph0 - ph) / D2R);
+  const rho = j.loi === 'exc' ? (ph => { const e = Math.max(0, +j.h || 0), Rc = R0 + e, c = Math.cos(ph - ph0); return -e * c + Math.sqrt(Math.max(0, e * e * c * c - e * e + Rc * Rc)); }) /* disque de rayon R0 + e, centre à e du pivot, côté opposé au suiveur */ : ph => R0 + camLaw(j, psi0 + (ph0 - ph) / D2R);
   const pa = P ? P[j.a] || [0, 0, 0] : [0, 0, 0], pb = P ? P[j.b] || [0, 0, 0] : [0, 0, 0];
   const pts = []; for (let k = 0; k < CAM_N; k++) { const ph = 2 * Math.PI * k / CAM_N, r = rho(ph); pts.push(WP(pa, [O0[0] + r * Math.cos(ph), O0[1] + r * Math.sin(ph)])); }
   const u0 = [Math.cos(ph0), Math.sin(ph0)];
@@ -758,7 +759,7 @@ function camGeom(j, S0 = S, P = null) {
     C: sv === 'galet' ? [O0[0] + R0 * u0[0], O0[1] + R0 * u0[1]] : F0, ang: ph0 / D2R }; // d = normale au contact (vers le suiveur)
 }
 function camLawSVG(j) { // levée s(θ) sur un tour
-  const W = 300, H = 90, h = Math.max(1e-6, +j.h || 0), n = 180;
+  const W = 300, H = 90, h = Math.max(1e-6, (+j.h || 0) * (j.loi === 'exc' ? 2 : 1)), n = 180;
   let d = ''; for (let k = 0; k <= n; k++) { const th = 360 * k / n, x = 24 + (W - 32) * k / n, y = H - 16 - (H - 30) * camLaw(j, th) / h; d += (k ? 'L' : 'M') + fmtn(x) + ' ' + fmtn(y); }
   const c = col(j.a);
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;display:block" font-family="IBM Plex Sans, sans-serif" font-size="10"><line x1="24" y1="${H - 16}" x2="${W - 6}" y2="${H - 16}" stroke="#9aa3ad"/><line x1="24" y1="8" x2="24" y2="${H - 16}" stroke="#9aa3ad"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2"/><text x="${W - 8}" y="${H - 4}" text-anchor="end" fill="#5d6470">θ (°) 360</text><text x="26" y="${H - 4}" fill="#5d6470">0</text><text x="20" y="14" text-anchor="end" fill="#5d6470">${fmt(h, 1)}</text><text x="28" y="14" fill="#5d6470">s (mm)</text></svg>`;
@@ -1334,7 +1335,7 @@ function draw() {
 }
 function allPts() {
   const P = [];
-  S.barres.forEach(b => b.pts.forEach(p => P.push(p))); S.liaisons.forEach(j => { if (j.t === 'roue') { const G = roueGeom(j); if (G) { const e = Math.max(1.1 * G.R, ...solLR(j, G)); P.push([G.O0[0] - e, G.O0[1] - e], [G.O0[0] + e, G.O0[1] + e]); } } else if (j.t === 'came') { const G = camGeom(j); if (G) { const R = G.R0 + (+j.h || 0) + G.rg; P.push([G.O0[0] - R, G.O0[1] - R], [G.O0[0] + R, G.O0[1] + R]); } } else if (isTrans(j)) { const G = transGeom(j); if (G) { P.push([G.Oa[0] - G.ra, G.Oa[1] - G.ra], [G.Oa[0] + G.ra, G.Oa[1] + G.ra], [G.Ob[0] - G.rb, G.Ob[1] - G.rb], [G.Ob[0] + G.rb, G.Ob[1] + G.rb]); } } else P.push([j.x, j.y]); }); S.batis.forEach(b => P.push([b.x, b.y]));
+  S.barres.forEach(b => b.pts.forEach(p => P.push(p))); S.liaisons.forEach(j => { if (j.t === 'roue') { const G = roueGeom(j); if (G) { const e = Math.max(1.1 * G.R, ...solLR(j, G)); P.push([G.O0[0] - e, G.O0[1] - e], [G.O0[0] + e, G.O0[1] + e]); } } else if (j.t === 'came') { const G = camGeom(j); if (G) { const R = G.R0 + (+j.h || 0) * (j.loi === 'exc' ? 2 : 1) + G.rg; P.push([G.O0[0] - R, G.O0[1] - R], [G.O0[0] + R, G.O0[1] + R]); } } else if (isTrans(j)) { const G = transGeom(j); if (G) { P.push([G.Oa[0] - G.ra, G.Oa[1] - G.ra], [G.Oa[0] + G.ra, G.Oa[1] + G.ra], [G.Ob[0] - G.rb, G.Ob[1] - G.rb], [G.Ob[0] + G.rb, G.Ob[1] + G.rb]); } } else P.push([j.x, j.y]); }); S.batis.forEach(b => P.push([b.x, b.y]));
   S.solides.forEach(s => { if (s.rep && s.rep.on) P.push([s.rep.x, s.rep.y]); });
   (S.cotes || []).forEach(c => c.pts.forEach(p => P.push(p)));
   (S.marks || []).forEach(m => P.push([m.x, m.y]));
@@ -1912,16 +1913,17 @@ function renderProps() {
       <span class="l">Point du suiveur (mm)</span><span class="xy"><input class="in" data-p="fpx" value="${fmt(j.fp[0], 2)}" aria-label="x"><input class="in" data-p="fpy" value="${fmt(j.fp[1], 2)}" aria-label="y"></span>
       <span class="l">Rayon de base R<sub>0</sub></span><span>${G ? fmt(G.R0, 2) + ' mm' : '—'} <span class="sub">(distance du suiveur au centre${j.sv === 'galet' ? ' − rayon du galet' : ''})</span></span>
       <label for="p-loi">Loi de levée</label><select class="in" id="p-loi" data-p="loi">${Object.entries(CAM_LOIS).map(([k, l]) => `<option value="${k}" ${k === j.loi ? 'selected' : ''}>${l}</option>`).join('')}</select>
-      <label for="p-h">Levée h (mm)</label><input class="in" id="p-h" data-p="h" value="${fmt(j.h, 2)}">
+      ${j.loi === 'exc' ? `<label for="p-h">Excentricité e (mm)</label><input class="in" id="p-h" data-p="h" value="${fmt(j.h, 2)}">
+      <span class="l">Disque</span><span>rayon ${G ? fmt(G.R0 + (+j.h || 0), 2) + ' mm' : '—'} <span class="sub">(R<sub>0</sub> + e), course 2e = ${fmt(2 * (+j.h || 0), 2)} mm</span></span>` : `<label for="p-h">Levée h (mm)</label><input class="in" id="p-h" data-p="h" value="${fmt(j.h, 2)}">
       <label for="p-b1">Montée (°)</label><input class="in" id="p-b1" data-p="b1" value="${fmt(j.b1, 1)}">
       <label for="p-b2">Arrêt haut (°)</label><input class="in" id="p-b2" data-p="b2" value="${fmt(j.b2, 1)}">
       <label for="p-b3">Descente (°)</label><input class="in" id="p-b3" data-p="b3" value="${fmt(j.b3, 1)}">
-      <span class="l">Arrêt bas</span><span>${fmt(b4, 1)}°${b4 < 0 ? ' <span class="note ko">total &gt; 360°</span>' : ''}</span>
+      <span class="l">Arrêt bas</span><span>${fmt(b4, 1)}°${b4 < 0 ? ' <span class="note ko">total &gt; 360°</span>' : ''}</span>`}
     </div>
     <div class="sub" style="margin:6px 0 4px">Loi de levée s(θ) sur un tour de came :</div>${camLawSVG(j)}
     <div><div class="sub" style="margin:6px 0 4px">Contact modélisé par une liaison cylindre-plan au point I, de normale n (vers le centre). Torseur {V<sub>${j.b}/${j.a}</sub>} en I :</div>${torsHTML(j, sel.i)}</div>
-    <p class="sub">Profil polaire ρ = R<sub>0</sub> + s(θ) : la came tourne dans le sens trigonométrique, et la position dessinée est au milieu de l'arrêt bas. Avec un suiveur à pointe aligné sur le centre, la levée suit exactement la loi. Avec un suiveur plat ou à galet, la simulation calcule le mouvement réel du suiveur.</p>
-    ${j.a === j.b ? '<p class="note ko">La came et le suiveur doivent être deux solides différents.</p>' : ''}${!G ? '<p class="note ko">Choisissez le pivot (axe z) de la came.</p>' : ''}${b4 < 0 ? '<p class="note ko">Montée + arrêt haut + descente doivent faire au plus 360°.</p>' : ''}`;
+    ${j.loi === 'exc' ? `<p class="sub">Excentrique : disque de rayon R<sub>0</sub> + e dont le centre est à e du pivot, du côté opposé au suiveur (position dessinée = levée nulle). Avec un poussoir plat perpendiculaire, la levée vaut exactement e(1 − cos θ).</p>` : ''}<p class="sub" ${j.loi === 'exc' ? 'hidden' : ''}>Profil polaire ρ = R<sub>0</sub> + s(θ) : la came tourne dans le sens trigonométrique, et la position dessinée est au milieu de l'arrêt bas. Avec un suiveur à pointe aligné sur le centre, la levée suit exactement la loi. Avec un suiveur plat ou à galet, la simulation calcule le mouvement réel du suiveur.</p>
+    ${j.a === j.b ? '<p class="note ko">La came et le suiveur doivent être deux solides différents.</p>' : ''}${!G ? '<p class="note ko">Choisissez le pivot (axe z) de la came.</p>' : ''}${b4 < 0 && j.loi !== 'exc' ? '<p class="note ko">Montée + arrêt haut + descente doivent faire au plus 360°.</p>' : ''}`;
       return;
     }
     if (isTrans(j)) {
