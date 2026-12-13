@@ -1273,8 +1273,8 @@ function joints3D(v, R, sel, bars3) { // liaisons en perspective + barres, peint
       case 'appui': h += plate(C, mul(d, -2.5 * k), f.b, f.c, 12 * k, ca) + plate(C, add(obT, mul(d, 2.5 * k)), f.b, f.c, 10 * k, cb); break;
       case 'annulaire': { let o = add(R[1], mul(d, -dot3(R[1], d))); o = Math.hypot(...o) < 0.2 ? basis(d)[1] : norm3(o); const e = norm3(cross(o, d)), r = 8 * k, Lh = 16 * k; // gouttière ouverte vers le haut de l'écran
         const arc = (t0, a0, a1) => Array.from({ length: 25 }, (_, n) => { const t = a0 + (a1 - a0) * n / 24; return sp(C, add(mul(d, t0), add(mul(e, r * Math.cos(t)), mul(o, r * Math.sin(t))))); });
-        const band = (a0, a1) => arc(-Lh, a0, a1).concat(arc(Lh, a0, a1).reverse()), fq = dot3(R[2], e) >= 0 ? [1.5 * Math.PI, 2 * Math.PI] : [Math.PI, 1.5 * Math.PI];
-        h += poly(band(Math.PI, 2 * Math.PI), ca, '#fff') + axisDash(C, d, Lh) + ball(C, add(mul(d, dotv(ob, d)), mul(o, -1.5 * k)), 6.5 * k, cb) + poly(band(fq[0], fq[1]), ca, '#fff');
+        const band = (a0, a1) => arc(-Lh, a0, a1).concat(arc(Lh, a0, a1).reverse()), ce = dot3(R[2], e), co = dot3(R[2], o), ts = Array.from({ length: 49 }, (_, n) => Math.PI + Math.PI * n / 48).filter(t => Math.cos(t) * ce + Math.sin(t) * co > 0.02), fq = ts.length > 1 ? [ts[0], ts[ts.length - 1]] : null; // paroi extérieure tournée vers l'observateur : elle cache le bas de la sphère
+        h += poly(band(Math.PI, 2 * Math.PI), ca, '#fff') + axisDash(C, d, Lh) + ball(C, add(mul(d, dotv(ob, d)), mul(o, -1.5 * k)), 6.5 * k, cb) + (fq ? poly(band(fq[0], fq[1]), ca, '#fff') : '');
         h += poly(arc(dot3(R[2], d) >= 0 ? Lh : -Lh, Math.PI, 2 * Math.PI), ca, 'none', false); break; }
       case 'rectiligne': { const L = j.perp ? f.b : (j.ligne === 'plan' ? f.b : f.c), M = norm3(cross(d, L)); const V = [-1, 1].flatMap(s => [add(obT, mul(L, s * 10 * k)), add(obT, add(mul(L, s * 10 * k), add(mul(d, 11 * k), mul(M, 6 * k)))), add(obT, add(mul(L, s * 10 * k), add(mul(d, 11 * k), mul(M, -6 * k))))]);
         h += plate(C, Z, L, M, 14 * k, ca) + solid(C, V, [[0, 1, 2], [3, 4, 5], [0, 1, 4, 3], [1, 2, 5, 4], [2, 0, 3, 5]], cb); break; }
