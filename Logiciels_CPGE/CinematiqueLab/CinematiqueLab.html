@@ -930,8 +930,8 @@ function symbol(j, ca, cb, opt = {}) {
     case 'rotule':     // sphérique : boule (côté b) dans une calotte (côté a)
       g = Pt(arc(10.5, 0, 180), ca) + C(0, 0, 6.5, cb) + (lib ? L(0, 10.5, 0, 18, ca) + L(0, -6.5, 0, -17, cb) : ''); break; // calotte ouverte vers le haut
     case 'doigt':      // sphérique à doigt : idem avec le doigt
-      g = Pt(arc(10.5, p ? 0 : -15, 195), ca) + C(0, 0, 6.5, cb) + (lib ? L(0, 10.5, 0, 18, ca) + (p ? L(0, -6.5, 0, -17, cb) : L(4.6, -4.6, 15, -15, cb)) : '')
-            + (p ? L(6.5, 0, 15, 0, cb) : L(0, -6.5, 0, -16, cb)); break; // doigt d'axe b : horizontal si l'axe de rotation interdite est vers l'observateur
+      g = Pt(arc(10.5, 0, 180), ca) + C(0, 0, 6.5, cb) + (lib ? L(0, 10.5, 0, 18, ca) + L(0, -6.5, 0, -17, cb) : '')
+            + L(6.5, 0, 19, 0, cb); break; // doigt à 90° de l'ouverture de la calotte (demande utilisateur)
     case 'appui':      // deux plans parallèles
       g = p ? Rc(-11, -11, 15, 15, ca) + Rc(-4, -4, 15, 15, cb, 'none')
             : L(-2.5, -15, -2.5, 15, ca) + L(2.5, -15, 2.5, 15, cb) + (lib ? L(-2.5, 0, -11, 0, ca) + L(2.5, 0, 11, 0, cb) : ''); break;
@@ -1272,7 +1272,7 @@ function joints3D(v, R, sel, bars3) { // liaisons en perspective + barres, peint
         const X = [R[0][0], R[0][1], R[0][2]], Y = [R[1][0], R[1][1], R[1][2]], sil = Array.from({ length: N }, (_, n) => { const t = 2 * Math.PI * n / N; return add(mul(X, r * Math.cos(t)), mul(Y, r * Math.sin(t))); }).filter(q => dotv(q, u) < 0);
         const bowl = poly(hull(rim.concat(sil).map(q => sp(C, q))), ca, '#fff'), fr = q => dot3(R[2], q) >= 0;
         const half = front => { const pts = rim.map((q, n) => ({ q, n })).filter(o => fr(o.q) === front); if (pts.length < 2) return ''; const n0 = pts.findIndex((o, m) => m === 0 ? (pts[pts.length - 1].n + 1) % N !== o.n : pts[m - 1].n + 1 !== o.n), ord = n0 > 0 ? pts.slice(n0).concat(pts.slice(0, n0)) : pts; return poly(ord.map(o => sp(C, o.q)), ca, 'none', false); };
-        const fing = j.t === 'doigt' ? line(C, mul(f.b, rb), mul(f.b, r + 6 * k), cb) : '', fingFront = dot3(R[2], f.b) >= 0, bl = ball(C, mul(ob, 0), rb, cb);
+        const fd = [Math.cos(aa), Math.sin(aa), 0], fing = j.t === 'doigt' ? line(C, mul(fd, rb), mul(fd, r + 9 * k), cb) : '', fingFront = dot3(R[2], fd) >= 0, bl = ball(C, mul(ob, 0), rb, cb);
         if (dot3(R[2], u) > 0) h += bowl + half(false) + (fingFront ? '' : fing) + bl + half(true) + (fingFront ? fing : ''); // on voit l'intérieur de la calotte
         else h += (fingFront ? '' : fing) + bl + bowl + poly(rim.map(q => sp(C, q)), ca, 'none') + (fingFront ? fing : '');
         break; }
