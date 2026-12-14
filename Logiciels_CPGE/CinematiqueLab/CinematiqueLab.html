@@ -420,7 +420,7 @@ table.lt thead th { white-space: nowrap; }
             <li><b>Schéma</b> : on dessine le mécanisme dans le plan (x, y), l'axe z étant dirigé vers l'observateur. Chaque classe d'équivalence est un solide de couleur ; le bâti (solide 0) est noir et hachuré.</li>
             <li><b>Liaisons</b> : 11 liaisons normalisées, chacune dessinée en deux couleurs (une par solide), avec l'axe dans le plan ou perpendiculaire au plan (vers l'observateur).</li>
             <li><b>Graphe et analyse</b> : graphe des liaisons, nombre cyclomatique γ, équations de fermeture cinématique de chaque cycle, rang r, mobilité m et degré d'hyperstatisme h, en 3D et en modèle plan. Des remplacements de liaisons sont proposés pour rendre le mécanisme isostatique.</li>
-            <li><b>Simulation</b> : une liaison motrice (rotation ou translation) entraîne le mécanisme plan : animation, curseur de position, trajectoires de points et courbes (loi entrée-sortie et sa dérivée, le rapport des vitesses).</li>
+            <li><b>Simulation</b> : une liaison motrice (rotation ou translation) entraîne le mécanisme plan : animation, curseur de position, déplacement à la main en tirant un solide, trajectoires de points et courbes (loi entrée-sortie et sa dérivée, le rapport des vitesses).</li>
             <li><b>Fichiers</b> : enregistrement .cin, export SVG ou PNG du schéma, rapport HTML ; graphe des liaisons en PNG ou TikZ ; courbes en PNG, TikZ (pgfplots) ou TXT.</li>
           </ul>
         </div></div>
@@ -430,7 +430,7 @@ table.lt thead th { white-space: nowrap; }
             <li>Outil <b>Barre</b> : glissez d'un point à un autre pour dessiner la géométrie du solide actif. Les extrémités s'accrochent à la grille et aux liaisons.</li>
             <li>Choisissez une liaison dans la palette puis cliquez à l'endroit voulu. Réglez ensuite dans le panneau de droite les deux solides, l'orientation de l'axe (dans le plan avec un angle, ou vers l'observateur) et, si besoin, le pas.</li>
             <li>Outil <b>Bâti</b> : ajoute le symbole hachuré du bâti. Les liaisons et le bâti peuvent aussi être <b>glissés-déposés</b> depuis la palette.</li>
-            <li><b>Barres cassées</b> : avec l'outil Barre, cliquez point par point (double-clic ou Entrée pour finir) ; la barre forme un seul bloc. Double-clic sur une barre existante : ajoute une cassure. Une extrémité accrochée à une liaison, un bâti ou une autre barre suit quand on déplace ce point.</li>
+            <li><b>Barres cassées</b> : avec l'outil Barre, cliquez point par point (double-clic ou Entrée pour finir) ; la barre forme un seul bloc. Double-clic sur une barre existante : ajoute une cassure. Double-clic sur une liaison : elle passe de « dans le plan » à « selon z » (et inversement). Une extrémité accrochée à une liaison, un bâti ou une autre barre suit quand on déplace ce point.</li>
             <li><b>Cotes</b> : longueurs (a, b, L…) et angles (α, β…) entre points du schéma, avec ou sans valeur.</li>
             <li><b>Points</b> : outil Point pour poser des points nommés liés à une pièce ; les points et les noms (liaisons comprises) se déplacent à la souris.</li>
             <li><b>Rotation</b> : l'élément sélectionné (liaison, bâti, repère) porte une poignée bleue à faire tourner (pas de 5°, Maj : 1°) ; l'encastrement a une poignée orange pour l'angle entre ses pièces.</li>
@@ -462,7 +462,7 @@ table.lt thead th { white-space: nowrap; }
             <li>Choisissez la <b>liaison motrice</b> (pivot d'axe z, glissière…) et la plage de l'entrée : angle en degrés ou course en mm, comptés depuis la position dessinée.</li>
             <li>Les positions sont calculées à partir des liaisons dans le plan (Levenberg-Marquardt, de proche en proche). Si le mécanisme se bloque (point mort, position limite), la plage est réduite et un message l'indique.</li>
             <li><b>+ Point</b> puis un clic sur une barre ajoute un point tracé : sa trajectoire s'affiche, et ses coordonnées peuvent être tracées en fonction de l'entrée.</li>
-            <li><b>Vues</b> (Face, Dessus, Gauche, 3D, en haut du schéma) : chaque liaison, sommet de barre et bâti a une profondeur z (vers l'observateur). En vue de dessus ou de gauche, glissez un élément pour régler sa position et sa profondeur ; en 3D, glissez pour tourner. Les symboles prennent la forme vue de face ou de bout selon l'axe. La profondeur sert aussi au calcul des fermetures (bras de levier selon z). Exports PNG et TikZ de la vue affichée.</li>
+            <li><b>Vues</b> (Face, Dessus, Gauche, 3D, en haut du schéma) : chaque liaison, sommet de barre et bâti a une profondeur z (vers l'observateur). En vue de dessus ou de gauche, glissez un élément pour régler sa position et sa profondeur ; en 3D, glissez pour tourner, ou glissez une cassure de barre (point de couleur) pour la déplacer dans le plan de l'écran. Les symboles prennent la forme vue de face ou de bout selon l'axe. La profondeur sert aussi au calcul des fermetures (bras de levier selon z). Exports PNG et TikZ de la vue affichée.</li>
             <li><b>Construction</b> (outil) : traits fins en trait mixte, liés au solide actif (ils le suivent en simulation). Les cases « Construction » de Schéma et de Simulation les affichent ou les masquent ; une barre peut aussi devenir trait de construction dans ses propriétés.</li>
             <li><b>Vérin</b> (encadré Transmissions) : cliquez le point d'attache du corps, puis celui de la tige. Le corps et la tige sont créés avec deux pivots et un pivot glissant, qui peut piloter la simulation.</li>
             <li><b>Came à profil quelconque</b> : cliquez le pivot de la came, puis le point du suiveur qui la touche. Réglez le suiveur (plat, à galet, à pointe), la loi de levée (harmonique, cycloïdale, polynomiale, vitesse constante, ou aucune pour un excentrique : disque décalé de e), la levée et les angles de montée, d'arrêt et de descente. La simulation trace la levée réelle.</li>
@@ -558,7 +558,7 @@ table.lt thead th { white-space: nowrap; }
           <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="sim-showC" checked> Construction</label>
         </div>
         <svg class="cv" id="sim-cv" xmlns="http://www.w3.org/2000/svg"></svg>
-        <div class="cv-tip" id="sim-tip">Lecture : ▶. Le curseur choisit la position. Glisser le fond : déplacer la vue ; molette : zoom.</div>
+        <div class="cv-tip" id="sim-tip">Lecture : ▶. Le curseur choisit la position. Glisser un solide : le mécanisme suit à la main. Glisser le fond : déplacer la vue ; molette : zoom.</div>
         <div class="sim-slider"><input type="range" id="sim-k" min="0" max="0" value="0" aria-label="Position"><span id="sim-read"></span></div>
       </div>
       <div class="col side">
@@ -1328,11 +1328,18 @@ function viewSVG(v, opt = {}) {
   S = T; let g;
   const over = () => { S = S0; const out = joints3D(v, R, opt.noSel ? null : E.sel, bars3); S = T; return out; };
   try { g = renderScene(v, { grid: false, names: E.names, sel, triad: false, cotes: false, hideC: S0.showC === false, under: () => under, over }); } finally { S = S0; }
+  if (E.view === '3d' && !opt.noSel && E.tool === 'sel') { const sp = p => toS(dot3(R[0], p), dot3(R[1], p), v); g += cass3().map(o => { const [x, y] = sp(o.p), c = col(S.barres[o.ref.i].s), on = E.sel && E.sel.k === 'b' && E.sel.i === o.ref.i; return `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="${on ? 4 : 3}" fill="${c}" stroke="#fff" stroke-width="1"><title>Cassure : glisser pour la déplacer (dans le plan de l'écran)</title></circle>`; }).join(''); }
   return g + viewTriad(v, R) + (opt.noLabel ? '' : `<text x="${v.W - 14}" y="${v.H - 60}" text-anchor="end" font-family="Poppins, sans-serif" font-size="13" font-weight="600" fill="#2C7FBF">${VIEW_NOM[E.view]}</text>`);
+}
+function cass3() { // cassures des barres (sommets intérieurs libres) : déplaçables en 3D
+  const out = [], onJ = q => S.liaisons.some(j => !isTrans(j) && near(q, [j.x, j.y])) || S.batis.some(t => near(q, [t.x, t.y]));
+  S.barres.forEach((b, i) => { if (b.cons && S.showC === false) return; b.pts.forEach((q, k) => { if (k > 0 && k < b.pts.length - 1 && !onJ(q)) out.push({ p: [q[0], q[1], bz(b, k)], ref: { k: 'b', i, v: k } }); }); });
+  return out;
 }
 function viewPick(px, py, v) { // élément le plus proche à l'écran dans une vue (liaison, sommet de barre, bâti)
   const R = camR(), sp = p => toS(dot3(R[0], p), dot3(R[1], p), v); let best = null, bd = 9;
   const tryP = (p, ref) => { const [x, y] = sp(p), d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = { p, ref }; } };
+  if (E.view === '3d') { cass3().forEach(o => tryP(o.p, o.ref)); return best; } // en 3D : seules les cassures se déplacent (ailleurs : rotation)
   S.liaisons.forEach((j, i) => { if (!isTrans(j)) tryP([j.x, j.y, +j.z || 0], { k: 'j', i }); });
   S.batis.forEach((t, i) => tryP([t.x, t.y, +t.z || 0], { k: 't', i }));
   S.barres.forEach((b, i) => { if (b.cons && S.showC === false) return; b.pts.forEach((q, k) => tryP([q[0], q[1], bz(b, k)], { k: 'b', i, v: k })); });
@@ -1451,7 +1458,7 @@ function nextCoteName(t) {
 
 /* ================= interactions ================= */
 const TOOLS = [
-  ['sel', 'Sélection', '<path d="M5 3l12 8-5.5 1.2L15 19l-2.4 1.1-3.3-6.8L5 17z" fill="currentColor"/>', 'Cliquez pour sélectionner, glissez pour déplacer (ce qui est accroché suit). Double-clic sur une barre : ajoute une cassure ; sur une cassure : la supprime. Glisser le fond déplace la vue, la molette zoome.'],
+  ['sel', 'Sélection', '<path d="M5 3l12 8-5.5 1.2L15 19l-2.4 1.1-3.3-6.8L5 17z" fill="currentColor"/>', 'Cliquez pour sélectionner, glissez pour déplacer (ce qui est accroché suit). Double-clic sur une liaison : dans le plan / selon z ; sur une barre : ajoute une cassure ; sur une cassure : la supprime. Glisser le fond déplace la vue, la molette zoome.'],
   ['barre', 'Barre', '<path d="M4 19 10 9 20 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4" cy="19" r="2" fill="currentColor"/><circle cx="20" cy="6" r="2" fill="currentColor"/>', 'Glissez pour une barre droite, ou cliquez point par point pour une barre cassée (un seul bloc) ; double-clic, Entrée ou Échap pour terminer.'],
   ['cons', 'Construction', '<path d="M3 20 21 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 2 1 2"/>', 'Trait de construction (fin, en trait mixte), lié au solide actif : cliquez les sommets, double-clic ou clic sur le dernier point pour finir. La case « Construction » les affiche ou les masque.'],
   ['bati', 'Bâti', '<path d="M3 12h18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6 12l-3 5M11 12l-3 5M16 12l-3 5M21 12l-3 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>', 'Cliquez (ou glissez le bouton sur le dessin) pour poser un symbole de bâti.'],
@@ -1792,7 +1799,9 @@ function endDrag(e) {
 cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
 cv.addEventListener('dblclick', e => { if ((E.tool === 'barre' || E.tool === 'cons') && E.poly) { E.poly.pts.splice(-1, 1); finishPoly(); } });
 function onDbl(px, py) { // double-clic détecté à la main (le schéma est redessiné au premier clic, ce qui empêche l'événement natif)
-  const h = hit(px, py); if (!h || h.k !== 'b') return false;
+  const h = hit(px, py);
+  if (h && h.k === 'j') { const j = S.liaisons[h.i]; if (!j || isTrans(j) || j.t === 'rotule' || j.t === 'encastrement') return false; snap(); j.perp = !j.perp; update({ props: true }); toast(j.perp ? 'Liaison selon z (double-clic : retour dans le plan).' : 'Liaison dans le plan (double-clic : selon z).'); return true; } // double-clic sur une liaison : dans le plan / selon z
+  if (!h || h.k !== 'b') return false;
   const b = S.barres[h.i];
   if (h.v != null) { if (h.v > 0 && h.v < b.pts.length - 1) { snap(); b.pts.splice(h.v, 1); zSplice(b, h.v, 1); update({ props: true }); toast('Cassure supprimée.'); } return true; }
   if (h.seg != null) { snap(); const p = snapPt(px, py, { k: 'b', i: h.i }); zSplice(b, h.seg + 1, 0, (bz(b, h.seg) + bz(b, h.seg + 1)) / 2); b.pts.splice(h.seg + 1, 0, p); update({ props: true }); toast('Cassure ajoutée : glissez-la pour plier la barre.'); }
@@ -1834,7 +1843,7 @@ $('#cv-view').addEventListener('click', e => { const b = e.target.closest('butto
 function viewDown(e) {
   const [px, py] = evPt(e), v = viewV(V.W, V.H);
   if (e.button === 1 || e.button === 2) { vdrag = { pan: true, p0: [px, py], pan0: (E.vpan || [0, 0]).slice() }; return; }
-  const h = E.view !== '3d' ? viewPick(px, py, v) : null;
+  const h = viewPick(px, py, v);
   if (h) { E.sel = h.ref.k === 'b' ? { k: 'b', i: h.ref.i } : { ...h.ref }; renderProps(); vdrag = { grp: viewGroup(h.p), p: h.p.slice(), p0: [px, py], start: JSON.stringify(S), moved: false, k: v.k }; draw(); return; }
   if (E.view === '3d') vdrag = { rot: true, p0: [px, py], yaw: E.yaw, pitch: E.pitch };
   else { if (E.sel) { E.sel = null; renderProps(); } vdrag = { pan: true, p0: [px, py], pan0: (E.vpan || [0, 0]).slice() }; draw(); }
@@ -2505,11 +2514,11 @@ $('#sim-pts').addEventListener('change', e => {
   save(); simPanel(); simDraw();
 });
 $('#sim-pts').addEventListener('click', e => { const d = e.target.closest('[data-pdel]'); if (!d) return; S.points.splice(+d.dataset.pdel, 1); save(); simPanel(); simDraw(); });
-const TIP_SIM = 'Lecture : ▶. Le curseur choisit la position. Glisser le fond : déplacer la vue ; molette : zoom.';
+const TIP_SIM = 'Lecture : ▶. Le curseur choisit la position. Glisser un solide : le mécanisme suit à la main. Glisser le fond : déplacer la vue ; molette : zoom.';
 const TIP_SIMV = 'Lecture : ▶. Vue 3D : glisser pour tourner, clic droit pour déplacer, molette pour zoomer. Vues de dessus et de gauche : glisser pour déplacer.';
 $('#sim-view').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; SIMV.v = b.dataset.v; SIMV.k = 1; SIMV.pan = [0, 0]; $$('#sim-view button').forEach(x => x.setAttribute('aria-checked', String(x === b))); $('#sim-tip').textContent = SIMV.v === 'face' ? TIP_SIM : TIP_SIMV; simDraw(); });
 (() => {
-  const sv = $('#sim-cv'); let pan = null, ptDrag = null;
+  const sv = $('#sim-cv'); let pan = null, ptDrag = null, solDrag = null;
   const ept = e => { const r = sv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const toWs = (px, py) => [SV.cx + (px - SV.W / 2) / SV.k, SV.cy - (py - SV.H / 2) / SV.k];
   let vd = null; // vues de la simulation : glisser = rotation (3D) ou déplacement ; molette = zoom
@@ -2534,13 +2543,23 @@ $('#sim-view').addEventListener('click', e => { const b = e.target.closest('butt
     }
     const P0 = SIM.frames[SIM.k];
     if (P0 && S.sim.showP !== false) { const k = S.points.findIndex(q => { const w = toS(...WP(P0[q.s] || [0, 0, 0], [q.x, q.y]), SV); return Math.hypot(w[0] - px, w[1] - py) < 9; }); if (k >= 0) { simPlay(false); ptDrag = k; snap(); sv.setPointerCapture(e.pointerId); return; } }
+    if (P0 && SIM.frames.length > 1) { // saisie d'un solide mobile : on le tire, le mécanisme suit (position la plus proche parmi celles calculées)
+      let best = null, bd = 8;
+      S.barres.forEach(b => { if (!b.s || b.cons) return; for (let k = 0; k < b.pts.length - 1; k++) {
+        const A = toS(...WP(P0[b.s] || [0, 0, 0], b.pts[k]), SV), B = toS(...WP(P0[b.s] || [0, 0, 0], b.pts[k + 1]), SV), dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((px - A[0]) * dx + (py - A[1]) * dy) / L2)), d = Math.hypot(px - A[0] - t * dx, py - A[1] - t * dy);
+        if (d < bd) { bd = d; best = { s: b.s, loc: [b.pts[k][0] + t * (b.pts[k + 1][0] - b.pts[k][0]), b.pts[k][1] + t * (b.pts[k + 1][1] - b.pts[k][1])] }; } } });
+      if (best) { simPlay(false); solDrag = best; sv.setPointerCapture(e.pointerId); sv.style.cursor = 'grabbing'; return; }
+    }
     pan = { p: [px, py], c: [SV.cx, SV.cy] }; sv.setPointerCapture(e.pointerId);
   });
   sv.addEventListener('pointermove', e => {
     if (vd) { const [px, py] = ept(e), dx = px - vd.p[0], dy = py - vd.p[1]; if (vd.rot) { E.yaw = vd.yaw + dx * 0.5; E.pitch = Math.max(-89, Math.min(89, vd.pitch + dy * 0.5)); } else SIMV.pan = [vd.pan[0] + dx, vd.pan[1] + dy]; simDraw(); return; }
+    if (solDrag) { const [px, py] = ept(e), w = toWs(px, py), ds = SIM.frames.map(F => { const q = WP(F[solDrag.s] || [0, 0, 0], solDrag.loc); return Math.hypot(q[0] - w[0], q[1] - w[1]); }), dm = Math.min(...ds), tol = dm + 3 / SV.k;
+      let k = SIM.k, bk = Infinity; ds.forEach((d, i) => { if (d <= tol && Math.abs(i - SIM.k) < bk) { bk = Math.abs(i - SIM.k); k = i; } }); // à distance égale : la position la plus proche de l'actuelle
+      if (k !== SIM.k) { SIM.k = k; simDraw(); } return; }
     if (ptDrag != null) { const [px, py] = ept(e), w = toWs(px, py), q = S.points[ptDrag], ps = SIM.frames[SIM.k][q.s] || [0, 0, 0], c = Math.cos(-ps[0]), sn = Math.sin(-ps[0]), dx = w[0] - ps[1], dy = w[1] - ps[2]; q.x = +(c * dx - sn * dy).toFixed(2); q.y = +(sn * dx + c * dy).toFixed(2); simDraw(); return; }
     if (!pan) return; const [px, py] = ept(e); SV.cx = pan.c[0] - (px - pan.p[0]) / SV.k; SV.cy = pan.c[1] + (py - pan.p[1]) / SV.k; simDraw(); });
-  sv.addEventListener('pointerup', () => { pan = null; vd = null; if (ptDrag != null) { ptDrag = null; save(); simPanel(); simDraw(); } });
+  sv.addEventListener('pointerup', () => { pan = null; vd = null; if (solDrag) { solDrag = null; sv.style.cursor = ''; } if (ptDrag != null) { ptDrag = null; save(); simPanel(); simDraw(); } });
   sv.addEventListener('wheel', e => { e.preventDefault(); if (SIMV.v !== 'face') { SIMV.k = Math.max(0.2, Math.min(20, SIMV.k * Math.exp(-e.deltaY * 0.0015))); simDraw(); return; } const [px, py] = ept(e), [wx, wy] = toWs(px, py); SV.k = Math.max(0.2, Math.min(40, SV.k * Math.exp(-e.deltaY * 0.0015))); SV.cx = wx - (px - SV.W / 2) / SV.k; SV.cy = wy + (py - SV.H / 2) / SV.k; simDraw(); }, { passive: false });
 })();
 
