@@ -4,7 +4,7 @@
 
 **Auteur** : Florian Benardeau (Sciences de l'ingénieur, lycée Henri Loritz, Nancy), réalisé avec l'aide de Claude (IA), 2026.
 **Origine** : portage web de pyVot 0.6 de Cédrick Faury (https://github.com/cedrick-f/pyVot), logiciel libre sous licence GPL. Les dessins de pyVot sont intégrés au fichier.
-**Licence** : GPL, héritée de pyVot.
+**Licence** : logiciel libre sous licence GNU GPL v3 ou ultérieure (GPL-3.0-or-later), texte complet dans [LICENSE](../LICENSE). pyVot est sous GPL v2 ou ultérieure, compatible.
 
 ## Liens directs
 - **Utiliser en ligne (GitHub Pages)** : https://fbenardeau.github.io/Logiciels-de-travail/Logiciels_CPGE/PivotLab/PivotLab.html

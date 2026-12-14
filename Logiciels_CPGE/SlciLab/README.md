@@ -4,7 +4,7 @@
 
 **Auteur** : Florian Benardeau (Sciences de l'ingénieur, lycée Henri Loritz, Nancy), réalisé avec l'aide de Claude (IA), 2026.
 **Origine** : version web d'après SyLiConLab, application MATLAB de Philippe Hautcoeur (Sciences de l'ingénieur, PSI, lycée Clemenceau, Nantes, 2021).
-**Licence** : non précisée.
+**Licence** : logiciel libre sous licence GNU GPL v3 ou ultérieure (GPL-3.0-or-later), texte complet dans [LICENSE](../LICENSE).
 
 ## Liens directs
 - **Utiliser en ligne (GitHub Pages)** : https://fbenardeau.github.io/Logiciels-de-travail/Logiciels_CPGE/SlciLab/SlciLab.html
