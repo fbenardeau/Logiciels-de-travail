@@ -95,3 +95,9 @@ claude.ai (capacité de téléchargement de la page). En dernier recours, le con
 
 Testé en simulation seulement (Arduino simulé et carte NI simulée, navigateur Chrome). Format réel des trames de
 l'Arduino à relever au lycée.
+
+## Licence
+
+BerceBBLab est un logiciel libre, distribué sous licence **GNU GPL v3** (ou toute version ultérieure). Vous pouvez l'utiliser, l'étudier, le modifier et le redistribuer, à condition de garder la même licence et de fournir le code source avec toute version modifiée. Il est fourni sans aucune garantie. Texte complet : fichier `LICENSE`.
+
+Copyright (C) 2026 Florian Benardeau (lycée Henri Loritz, Nancy).

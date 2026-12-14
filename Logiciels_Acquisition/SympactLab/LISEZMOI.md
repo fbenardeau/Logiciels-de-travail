@@ -58,3 +58,9 @@ gardé jusqu'à Quitter, comme dans Matlab.
 ## État
 
 Testé en simulation seulement (navigateur Chrome). Pas encore testé avec la vraie carte ni sur la barrière.
+
+## Licence
+
+SympactLab est un logiciel libre, distribué sous licence **GNU GPL v3** (ou toute version ultérieure). Vous pouvez l'utiliser, l'étudier, le modifier et le redistribuer, à condition de garder la même licence et de fournir le code source avec toute version modifiée. Il est fourni sans aucune garantie. Texte complet : fichier `LICENSE`.
+
+Copyright (C) 2026 Florian Benardeau (lycée Henri Loritz, Nancy).

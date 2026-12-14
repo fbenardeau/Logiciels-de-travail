@@ -4,7 +4,7 @@
 
 - **Version** : v1.0
 - **Auteur** : Florian Benardeau (Sciences de l'ingénieur, lycée Loritz, Nancy, 2026), réalisé avec Claude (IA)
-- **Licence** : non précisée
+- **Licence** : GNU GPL v3 (voir `LICENSE`)
 - **Système** : berceau bébé (transat berceur Moby-CREA)
 - **Acquisition** : Arduino Leonardo du berceau (port COM, lecture seule, pyserial) ou carte NI USB-6008 / 6009 câblée sur le bornier DB15 (nidaqmx)
 
