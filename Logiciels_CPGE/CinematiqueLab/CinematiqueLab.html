@@ -420,7 +420,7 @@ table.lt thead th { white-space: nowrap; }
             <li><b>Schéma</b> : on dessine le mécanisme dans le plan (x, y), l'axe z étant dirigé vers l'observateur. Chaque classe d'équivalence est un solide de couleur ; le bâti (solide 0) est noir et hachuré.</li>
             <li><b>Liaisons</b> : 11 liaisons normalisées, chacune dessinée en deux couleurs (une par solide), avec l'axe dans le plan ou perpendiculaire au plan (vers l'observateur).</li>
             <li><b>Graphe et analyse</b> : graphe des liaisons, nombre cyclomatique γ, équations de fermeture cinématique de chaque cycle, rang r, mobilité m et degré d'hyperstatisme h, en 3D et en modèle plan. Des remplacements de liaisons sont proposés pour rendre le mécanisme isostatique.</li>
-            <li><b>Simulation</b> : une liaison motrice (rotation ou translation) entraîne le mécanisme plan : animation, curseur de position, déplacement à la main en tirant un solide, trajectoires de points et courbes (loi entrée-sortie et sa dérivée, le rapport des vitesses).</li>
+            <li><b>Simulation</b> : une liaison motrice (rotation ou translation) entraîne le mécanisme plan : animation, export vidéo, curseur de position, déplacement à la main en tirant un solide, trajectoires de points et courbes (loi entrée-sortie et sa dérivée, le rapport des vitesses).</li>
             <li><b>Fichiers</b> : enregistrement .cin, export SVG ou PNG du schéma, rapport HTML ; graphe des liaisons en PNG ou TikZ ; courbes en PNG, TikZ (pgfplots) ou TXT.</li>
           </ul>
         </div></div>
@@ -550,6 +550,7 @@ table.lt thead th { white-space: nowrap; }
         <div class="cv-bar">
           <button type="button" class="btn" id="sim-play">▶ Lecture</button>
           <button type="button" class="btn ghost" id="sim-fit" title="Cadrer tout le mouvement">Ajuster</button>
+          <button type="button" class="btn ghost" id="sim-video" title="Enregistrer l'animation de la simulation en vidéo (un aller du mouvement, vue affichée)">Vidéo</button>
           <span class="seg" id="sim-view" role="radiogroup" aria-label="Vue" style="background:#fff"><button type="button" role="radio" data-v="face" aria-checked="true">Face</button><button type="button" role="radio" data-v="dessus" aria-checked="false">Dessus</button><button type="button" role="radio" data-v="gauche" aria-checked="false">Gauche</button><button type="button" role="radio" data-v="3d" aria-checked="false">3D</button></span>
           <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="sim-traj" checked> Trajectoires</label>
           <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="sim-showL" checked> Longueurs</label>
@@ -912,6 +913,10 @@ function load(st) { S = normalize(st); hist = []; E.vfix = null; E.sel = null; E
 // coordonnées locales en px écran : u = axe ou normale (vers la droite), y écran vers le bas
 const SW = 2.4; // épaisseur unique des traits (barres, symboles, bâti), indépendante du zoom
 const NS = 'vector-effect="non-scaling-stroke"';
+function crossPt(x, y, c, r = 4) { // point dessiné en petite croix (×)
+  const a = fmtn(x - r), b = fmtn(x + r), u = fmtn(y - r), d = fmtn(y + r), l = (w, k) => `<path d="M${a} ${u}L${b} ${d}M${a} ${d}L${b} ${u}" stroke="${k}" stroke-width="${w}" stroke-linecap="round" fill="none"/>`;
+  return l(4.2, '#fff') + l(1.9, c);
+}
 function symbol(j, ca, cb, opt = {}) {
   const lib = !!opt.lib; // bibliothèque (palette, tableau) : avec les traits d'attache ; schéma : sans (les barres les font)
   const W = `stroke-width="${SW}" ${NS}`;
@@ -957,6 +962,7 @@ function symbol(j, ca, cb, opt = {}) {
       { const e = (j.ea == null ? 90 : +j.ea) * D2R, c = Math.cos(e), s = -Math.sin(e), sd = c <= 1e-9 ? -1 : 1; // angle de la pièce b par rapport à a (90° par défaut)
         g = L(-16, 0, 16, 0, ca) + L(0, 0, fmtn(15 * c), fmtn(15 * s), cb) + Pt(`M0 0L${fmtn(sd * 8.5)} 0L${fmtn(9 * c)} ${fmtn(9 * s)}Z`, cb, 'c', 1); } break;
   }
+  if (t === 'pivglis' && p && !lib && cb !== 'none' && S && S.barres) S.barres.forEach(b => { if (b.s !== j.b || b.cons) return; b.pts.forEach((q, k) => { if (Math.hypot(q[0] - j.x, q[1] - j.y) > 1e-6) return; [k - 1, k + 1].forEach(m => { const N = b.pts[m]; if (!N || Math.hypot(N[0] - q[0], N[1] - q[1]) < 1e-9) return; const l = ((+j.ang || 0) - Math.atan2(N[1] - q[1], N[0] - q[0]) / D2R) * D2R; g += L(0, 0, fmtn(8 * Math.cos(l)), fmtn(8 * Math.sin(l)), cb); }); }); }); // vu selon z : la barre de b va jusqu'au centre
   const ang = -(+j.ang || 0) - (opt.rot || 0);
   return `<g transform="translate(${opt.x || 0} ${opt.y || 0}) rotate(${fmtn(ang)}) scale(${opt.s || 1})">${g}</g>`;
 }
@@ -1110,7 +1116,7 @@ function renderScene(v, o) {
   S.solides.forEach((s, i) => { g += repArrows(v, i, PZ, { sel: o.sel && o.sel.k === 'r' && o.sel.i === i }); });
   if (o.cotes !== false) (S.cotes || []).forEach((c, i) => { if ((c.t === 'L' && o.hideL) || (c.t === 'A' && o.hideA)) return; const sl = o.sel && o.sel.k === 'c' && o.sel.i === i; g += coteSVG(c, v, PZ, sl); if (sl && o.edit) c.pts.forEach(q => { const [x, y] = toS(...q, v); g += `<rect x="${fmtn(x - 4)}" y="${fmtn(y - 4)}" width="8" height="8" fill="#fff" stroke="#E5007D" stroke-width="1.6"/>`; }); });
   if (!o.hideM) (S.marks || []).forEach((m, i) => { const [x, y] = toS(...(PZ ? WP(PZ[m.s] || [0, 0, 0], [m.x, m.y]) : [m.x, m.y]), v), lo = m.lo || [8, -8], c = col(m.s), sl = o.sel && o.sel.k === 'm' && o.sel.i === i;
-    g += (sl ? `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="9" fill="#E5007D" fill-opacity=".16"/>` : '') + `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="3.4" fill="${c}"/><text x="${fmtn(x + lo[0] * ss)}" y="${fmtn(y + lo[1] * ss)}" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" font-style="italic" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(m.nom)}</text>`; });
+    g += (sl ? `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="9" fill="#E5007D" fill-opacity=".16"/>` : '') + crossPt(x, y, c) + `<text x="${fmtn(x + lo[0] * ss)}" y="${fmtn(y + lo[1] * ss)}" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" font-style="italic" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(m.nom)}</text>`; });
   if (false && o.edit) (S.points || []).forEach((q, i) => { const [x, y] = toS(q.x, q.y, v), c = PTCOL[i % PTCOL.length], sl = o.sel && o.sel.k === 'p' && o.sel.i === i; g += `${sl ? `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="10" fill="#E5007D" fill-opacity=".16"/>` : ''}<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="4.5" fill="${c}" stroke="#fff" stroke-width="1.5"/><text x="${fmtn(x + 7)}" y="${fmtn(y + 14)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(q.nom)}</text>`; });
   if (o.edit) rotHandles(v).forEach(h => { if (h.k === 'gl' || h.k === 'gr' || h.k === 'rr') { g += `<rect x="${fmtn(h.hx - 4.5)}" y="${fmtn(h.hy - 4.5)}" width="9" height="9" fill="#fff" stroke="#E5007D" stroke-width="1.8"><title>${h.k === 'rr' ? 'Rayon de la roue (glisser)' : 'Longueur du sol (glisser)'}</title></rect>`; return; }
     if (h.k === 'lx' || h.k === 'ly') { g += `<rect x="${fmtn(h.hx - 4.5)}" y="${fmtn(h.hy - 4.5)}" width="9" height="9" fill="#fff" stroke="#E5007D" stroke-width="1.8"><title>Longueur de l'axe (glisser)</title></rect>`; return; }
@@ -1377,7 +1383,7 @@ function draw() {
   V.W = svg.clientWidth || 800; V.H = svg.clientHeight || 600;
   svg.setAttribute('viewBox', `0 0 ${V.W} ${V.H}`);
   if (E.view && E.view !== 'face') { svg.innerHTML = viewSVG(viewV(V.W, V.H)); return; }
-  svg.innerHTML = renderScene(V, { grid: E.grid, names: E.names, sel: E.sel, preview: preview + polyPreview(), edit: true, hideC: S.showC === false });
+  svg.innerHTML = renderScene(V, { grid: E.grid, names: E.names, sel: E.sel, preview: preview + polyPreview() + hovSVG(), edit: true, hideC: S.showC === false });
 }
 function allPts() {
   const P = [];
@@ -1555,6 +1561,30 @@ function placeJoint(t, p) {
 function placeBati(p) { snap(); S.batis.push({ x: p[0], y: p[1], ang: 0 }); E.sel = { k: 't', i: S.batis.length - 1 }; backSel(); update({ props: true }); }
 
 function evPt(e) { const r = $('#cv').getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+function startSolid(p) { // solide d'une nouvelle barre d'après son point de départ : liaison (solide qui n'a pas encore de barre là), sinon barre existante, sinon bâti
+  const onSeg = b => b.pts.some((A, k) => { if (near(p, A)) return true; const B = b.pts[k + 1]; if (!B) return false; const dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy || 1, t = ((p[0] - A[0]) * dx + (p[1] - A[1]) * dy) / L2; return t > 0 && t < 1 && Math.hypot(p[0] - A[0] - t * dx, p[1] - A[1] - t * dy) < 0.6; });
+  const bs = [...new Set(S.barres.filter(b => !b.cons && onSeg(b)).map(b => b.s))];
+  const js = S.liaisons.filter(j => !isTrans(j) && near(p, [j.x, j.y]));
+  if (js.length) { const cand = [...new Set(js.flatMap(j => [j.b, j.a]))], free = cand.filter(c => !bs.includes(c) && !(c === 0 && S.batis.some(t => near(p, [t.x, t.y]))));
+    if (free.includes(S.act)) return S.act; if (free.length) return free.find(c => c !== 0) ?? free[0]; return cand.includes(S.act) ? S.act : cand[0]; }
+  if (bs.length) return bs.includes(S.act) ? S.act : bs[0];
+  if (S.batis.some(t => near(p, [t.x, t.y]))) return 0;
+  return null;
+}
+function hoverPts(px, py, excl) { // survol : points de connexion (centres des liaisons, sommets et cassures des barres, bâtis) près de la souris
+  let near1 = null, bd = 12; const all = [];
+  const tryP = (x, y) => { const [sx, sy] = toS(x, y), d = Math.hypot(sx - px, sy - py); if (d < 40) all.push([x, y]); if (d < bd) { bd = d; near1 = [x, y]; } };
+  S.liaisons.forEach((j, i) => { if (!isTrans(j) && !(excl && excl.k === 'j' && excl.i === i)) tryP(j.x, j.y); });
+  S.batis.forEach((t, i) => { if (!(excl && excl.k === 't' && excl.i === i)) tryP(t.x, t.y); });
+  S.barres.forEach((b, i) => { if (b.cons && S.showC === false) return; b.pts.forEach((q, k) => { if (excl && excl.k === 'b' && excl.i === i && (excl.v == null || excl.v === k)) return; tryP(q[0], q[1]); }); });
+  return { all, near: near1 };
+}
+function hovSVG() {
+  const h = E.hov; if (!h || (!h.all.length && !h.near) || (E.view && E.view !== 'face')) return '';
+  let g = h.all.map(q => { const [x, y] = toS(...q); return `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="3.2" fill="none" stroke="#2BAAE2" stroke-width="1.4"/>`; }).join('');
+  if (h.near) { const [x, y] = toS(...h.near); g += `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="7" fill="#2BAAE2" fill-opacity=".18" stroke="#2BAAE2" stroke-width="1.6"/>`; }
+  return g;
+}
 function snapPt(px, py, excl) {
   // accroche aux liaisons, sommets de barres, bâtis, origines de repères (9 px), sinon grille
   let best = null, bd = 9;
@@ -1678,7 +1708,8 @@ cv.addEventListener('pointerdown', e => {
     }
   } else if (E.tool === 'barre' || E.tool === 'cons') {
     const p = snapPt(px, py);
-    if (!E.poly) { E.poly = { s: S.act, pts: [p, p], cons: E.tool === 'cons' }; drag = { poly: true, p0: [px, py] }; }
+    if (!E.poly) { const s0 = startSolid(p); if (s0 != null && s0 !== S.act) { S.act = s0; renderSolids(); toast(`Barre du solide ${s0} (${S.solides[s0].nom}) : elle part de ce solide.`); }
+      E.poly = { s: S.act, pts: [p, p], cons: E.tool === 'cons' }; drag = { poly: true, p0: [px, py] }; }
     else { // clic suivant : nouveau sommet (un clic sur le dernier point termine)
       const last = E.poly.pts[E.poly.pts.length - 2];
       if (near(p, last)) { finishPoly(); return; }
@@ -1748,11 +1779,13 @@ cv.addEventListener('pointerdown', e => {
   }
   cv.setPointerCapture(e.pointerId);
 });
+cv.addEventListener('pointerleave', () => { if (E.hov) { E.hov = null; E.hovKey = ''; draw(); } });
 cv.addEventListener('pointermove', e => {
   if (E.view && E.view !== 'face') { viewMove(e); return; }
   const [px, py] = evPt(e), [wx, wy] = toW(px, py);
   $('#cv-coord').textContent = `x ${fmt(wx, 1)}  y ${fmt(wy, 1)} mm`;
   if (E.poly && !(drag && drag.pan)) { E.poly.pts[E.poly.pts.length - 1] = snapPt(px, py); draw(); }
+  if (!drag || drag.item || drag.poly) { const hv = hoverPts(px, py, drag && drag.item ? drag.item : null), key = JSON.stringify(hv); if (key !== E.hovKey) { E.hovKey = key; E.hov = hv; if (!E.poly) draw(); } }
   if (!drag) return;
   if (drag.pan) { V.cx = drag.c[0] - (px - drag.p[0]) / V.k; V.cy = drag.c[1] + (py - drag.p[1]) / V.k; draw(); return; }
   if (drag.poly) { if (Math.hypot(px - drag.p0[0], py - drag.p0[1]) > 6) drag.dragged = true; return; }
@@ -2439,7 +2472,7 @@ function simDraw() {
       if (S.sim.traj !== false) { const pts = SIM.frames.map(F => toS(...WP(F[p.s] || [0, 0, 0], [p.x, p.y]), vv)); g += `<polyline points="${pts.map(q => fmtn(q[0]) + ',' + fmtn(q[1])).join(' ')}" fill="none" stroke="${c}" stroke-width="1.6" stroke-dasharray="5 3" opacity=".9"/>`; }
       if (S.sim.showP === false) return;
       const [x, y] = toS(...WP(P[p.s] || [0, 0, 0], [p.x, p.y]), vv);
-      g += `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="4.5" fill="${c}" stroke="#fff" stroke-width="1.5"/><text x="${fmtn(x + 7)}" y="${fmtn(y + 14)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(p.nom)}</text>`;
+      g += crossPt(x, y, c, 4.5) + `<text x="${fmtn(x + 7)}" y="${fmtn(y + 14)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(p.nom)}</text>`;
     });
     return g;
   };
@@ -2449,7 +2482,7 @@ function simDraw() {
       if (P) S.points.forEach((p, i) => { const c = PTCOL[i % PTCOL.length];
         if (S.sim.traj !== false) g += `<polyline points="${SIM.frames.map(F => pj([...WP(F[p.s] || [0, 0, 0], [p.x, p.y]), +p.z || 0])).map(q => fmtn(q[0]) + ',' + fmtn(q[1])).join(' ')}" fill="none" stroke="${c}" stroke-width="1.6" stroke-dasharray="5 3" opacity=".9"/>`;
         if (S.sim.showP === false) return; const [x, y] = pj([...WP(P[p.s] || [0, 0, 0], [p.x, p.y]), +p.z || 0]);
-        g += `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="4.5" fill="${c}" stroke="#fff" stroke-width="1.5"/><text x="${fmtn(x + 7)}" y="${fmtn(y + 14)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(p.nom)}</text>`; });
+        g += crossPt(x, y, c, 4.5) + `<text x="${fmtn(x + 7)}" y="${fmtn(y + 14)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(p.nom)}</text>`; });
       svg.innerHTML = g; } finally { [E.view, E.vk, E.vpan] = sv0; VIEWPOSE = null; }
   } else svg.innerHTML = renderScene(v, { grid: true, names: E.names, pose: P || undefined, over, hideL: S.sim.showL === false, hideA: S.sim.showA === false, hideM: S.sim.showP === false, hideC: S.sim.showC === false });
   const s = S.sim, mi = S.liaisons.findIndex(j => j.nom === s.motor);
@@ -2739,6 +2772,24 @@ $('#btn-new').addEventListener('click', e => {
 });
 const closeMenu = () => { $('#menu-exp').open = false; };
 $('#btn-svg').addEventListener('click', () => { closeMenu(); saveFile('cinematique-' + slug(S.titre) + '.svg', exportSVG(), 'Le code SVG a été copié dans le presse-papiers.', 'Schéma exporté'); });
+$('#sim-video').addEventListener('click', async e => { // export vidéo : chaque position est dessinée sur un canevas enregistré par MediaRecorder
+  const btn = e.currentTarget, svg = $('#sim-cv'); if (btn.dataset.busy) return;
+  if (!SIM.frames.length) { toast('Aucune position calculée : choisissez une liaison motrice.'); return; }
+  if (typeof MediaRecorder === 'undefined' || !HTMLCanvasElement.prototype.captureStream) { toast("L'export vidéo n'est pas possible dans ce navigateur."); return; }
+  const mime = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find(m => MediaRecorder.isTypeSupported(m)); if (!mime) { toast("L'export vidéo n'est pas possible dans ce navigateur."); return; }
+  simPlay(false); btn.dataset.busy = '1'; const lbl = btn.textContent, k0 = SIM.k, W = svg.clientWidth || 800, H = svg.clientHeight || 500, sc = Math.min(2, 1920 / W);
+  const cv = document.createElement('canvas'); cv.width = Math.round(W * sc / 2) * 2; cv.height = Math.round(H * sc / 2) * 2; const g = cv.getContext('2d');
+  const paint = () => new Promise(ok => { const c = svg.cloneNode(true); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.setAttribute('width', W); c.setAttribute('height', H);
+    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(c)], { type: 'image/svg+xml' })), img = new Image();
+    img.onload = () => { g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url); ok(); }; img.onerror = () => { URL.revokeObjectURL(url); ok(); }; img.src = url; });
+  const fps = 25, dt = 45 / (+S.sim.speed || 1), chunks = []; SIM.k = 0; simDraw(); await paint();
+  const rec = new MediaRecorder(cv.captureStream(fps), { mimeType: mime, videoBitsPerSecond: 6e6 }); rec.ondataavailable = ev => { if (ev.data && ev.data.size) chunks.push(ev.data); };
+  const done = new Promise(ok => { rec.onstop = ok; }); rec.start();
+  try { for (let k = 0; k < SIM.frames.length; k++) { SIM.k = k; simDraw(); const t0 = performance.now(); await paint(); btn.textContent = 'Vidéo ' + Math.round(100 * (k + 1) / SIM.frames.length) + ' %'; await new Promise(r => setTimeout(r, Math.max(0, dt - (performance.now() - t0)))); }
+    await new Promise(r => setTimeout(r, 300)); } finally { rec.stop(); await done; SIM.k = k0; simDraw(); btn.textContent = lbl; delete btn.dataset.busy; }
+  const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm', buf = await new Blob(chunks, { type: mime.split(';')[0] }).arrayBuffer();
+  saveFile('simulation-' + slug(S.titre) + '.' + ext, buf, 'Export vidéo indisponible ici.', 'Vidéo enregistrée (' + ext.toUpperCase() + ')');
+});
 function svgToPng(svg, scale = 2) {
   return new Promise((ok, ko) => {
     const img = new Image(), url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
