@@ -431,7 +431,7 @@ table.lt thead th { white-space: nowrap; }
             <li>Outil <b>Barre</b> : glissez d'un point à un autre pour dessiner la géométrie du solide actif. Les extrémités s'accrochent à la grille et aux liaisons.</li>
             <li>Choisissez une liaison dans la palette puis cliquez à l'endroit voulu. Réglez ensuite dans le panneau de droite les deux solides, l'orientation de l'axe (dans le plan avec un angle, ou vers l'observateur) et, si besoin, le pas.</li>
             <li>Outil <b>Bâti</b> : ajoute le symbole hachuré du bâti. Les liaisons et le bâti peuvent aussi être <b>glissés-déposés</b> depuis la palette.</li>
-            <li><b>Barres cassées</b> : avec l'outil Barre, cliquez point par point (double-clic ou Entrée pour finir) ; la barre forme un seul bloc. Double-clic sur une barre existante : ajoute une cassure. Double-clic sur une liaison : elle passe de « dans le plan » à « selon z » (et inversement). Clic droit glissé : zone de sélection multiple ; un clic gauche glissé sur un de ses points déplace tout le groupe (Échap pour annuler). Une extrémité accrochée à une liaison, un bâti ou une autre barre suit quand on déplace ce point.</li>
+            <li><b>Barres cassées</b> : avec l'outil Barre, cliquez point par point (double-clic ou Entrée pour finir) ; la barre forme un seul bloc. Double-clic sur une barre existante : ajoute une cassure. Double-clic sur une liaison : elle passe de « dans le plan » à « selon z » (et inversement). Glisser dans le vide (clic gauche) : zone de sélection multiple (liaisons, barres, bâtis, points) ; glisser un élément sélectionné déplace tout le groupe (Échap pour annuler). Clic droit glissé : déplacer la vue. Une barre peut partir ou arriver n'importe où sur une barre existante : un sommet y est ajouté. Une extrémité accrochée à une liaison, un bâti ou une autre barre suit quand on déplace ce point.</li>
             <li><b>Cotes</b> : longueurs (a, b, L…) et angles (α, β…) entre points du schéma, avec ou sans valeur.</li>
             <li><b>Points</b> : outil Point pour poser des points nommés liés à une pièce ; les points et les noms (liaisons comprises) se déplacent à la souris.</li>
             <li><b>Rotation</b> : l'élément sélectionné (liaison, bâti, repère) porte une poignée bleue à faire tourner (pas de 5°, Maj : 1°) ; l'encastrement a une poignée orange pour l'angle entre ses pièces.</li>
@@ -1478,7 +1478,7 @@ function nextCoteName(t) {
 
 /* ================= interactions ================= */
 const TOOLS = [
-  ['sel', 'Sélection', '<path d="M5 3l12 8-5.5 1.2L15 19l-2.4 1.1-3.3-6.8L5 17z" fill="currentColor"/>', 'Cliquez pour sélectionner, glissez pour déplacer (ce qui est accroché suit). Double-clic sur une liaison : dans le plan / selon z ; sur une barre : ajoute une cassure ; sur une cassure : la supprime. Clic droit glissé : sélection multiple (glissez ensuite un de ses points pour tout déplacer). Glisser le fond déplace la vue, la molette zoome.'],
+  ['sel', 'Sélection', '<path d="M5 3l12 8-5.5 1.2L15 19l-2.4 1.1-3.3-6.8L5 17z" fill="currentColor"/>', 'Cliquez pour sélectionner, glissez pour déplacer (ce qui est accroché suit). Double-clic sur une liaison : dans le plan / selon z ; sur une barre : ajoute une cassure ; sur une cassure : la supprime. Glisser dans le vide : sélection multiple (glissez ensuite un élément sélectionné pour tout déplacer). Clic droit glissé : déplacer la vue ; molette : zoom.'],
   ['barre', 'Barre', '<path d="M4 19 10 9 20 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4" cy="19" r="2" fill="currentColor"/><circle cx="20" cy="6" r="2" fill="currentColor"/>', 'Glissez pour une barre droite, ou cliquez point par point pour une barre cassée (un seul bloc) ; double-clic, Entrée ou Échap pour terminer.'],
   ['cons', 'Construction', '<path d="M3 20 21 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 2 1 2"/>', 'Trait de construction (fin, en trait mixte), lié au solide actif : cliquez les sommets, double-clic ou clic sur le dernier point pour finir. La case « Construction » les affiche ou les masque.'],
   ['bati', 'Bâti', '<path d="M3 12h18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6 12l-3 5M11 12l-3 5M16 12l-3 5M21 12l-3 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>', 'Cliquez (ou glissez le bouton sur le dessin) pour poser un symbole de bâti.'],
@@ -1578,10 +1578,14 @@ function hoverPts(px, py, excl) { // survol : points de connexion près de la so
   S.liaisons.forEach((j, i) => { if (isTrans(j) || (excl && excl.k === 'j' && excl.i === i)) return; tryP(j.x, j.y, j.a, -9); tryP(j.x, j.y, j.b, 9); });
   S.batis.forEach((t, i) => { if (!(excl && excl.k === 't' && excl.i === i)) tryP(t.x, t.y, 0); });
   S.barres.forEach((b, i) => { if (b.cons && S.showC === false) return; b.pts.forEach((q, k) => { if (excl && excl.k === 'b' && excl.i === i && (excl.v == null || excl.v === k)) return; if (S.liaisons.some(j => !isTrans(j) && near(q, [j.x, j.y]))) return; tryP(q[0], q[1], b.s); }); });
+  if (!near1) { let bs = 7; S.barres.forEach((b, i) => { if (b.cons && S.showC === false) return; if (excl && excl.k === 'b' && excl.i === i) return; for (let k = 0; k < b.pts.length - 1; k++) { const A = toS(...b.pts[k]), B = toS(...b.pts[k + 1]), dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy; if (L2 < 1) continue; const t = ((px - A[0]) * dx + (py - A[1]) * dy) / L2; if (t <= 0 || t >= 1) continue; const d = Math.hypot(px - A[0] - t * dx, py - A[1] - t * dy); if (d < bs) { bs = d; const P = b.pts[k], Q = b.pts[k + 1]; near1 = { x: +(P[0] + t * (Q[0] - P[0])).toFixed(2), y: +(P[1] + t * (Q[1] - P[1])).toFixed(2), s: b.s, ox: 0 }; } } }); }
   return { all, near: near1 };
 }
-function mselSVG() { // sélection multiple (carrés) et zone en cours (clic droit glissé)
-  let g = (E.msel || []).map(r => { let p; try { p = getP(r); } catch (_) { return ''; } if (!p) return ''; const [x, y] = toS(...p); return `<rect x="${fmtn(x - 5)}" y="${fmtn(y - 5)}" width="10" height="10" fill="#2BAAE2" fill-opacity=".25" stroke="#2BAAE2" stroke-width="1.6"/>`; }).join('');
+function mselSVG() { // sélection multiple : barres et liaisons surlignées, points en carrés ; zone en cours
+  const ms = E.msel || [], has = (k, i, v) => ms.some(r => r.k === k && r.i === i && (v == null || r.v === v)); let g = '';
+  S.barres.forEach((b, i) => { for (let v = 0; v < b.pts.length - 1; v++) if (has('b', i, v) && has('b', i, v + 1)) { const [x1, y1] = toS(...b.pts[v]), [x2, y2] = toS(...b.pts[v + 1]); g += `<line x1="${fmtn(x1)}" y1="${fmtn(y1)}" x2="${fmtn(x2)}" y2="${fmtn(y2)}" stroke="#2BAAE2" stroke-opacity=".35" stroke-width="11" stroke-linecap="round"/>`; } });
+  ms.forEach(r => { if (r.k !== 'j' && r.k !== 't') return; const it = r.k === 'j' ? S.liaisons[r.i] : S.batis[r.i]; if (!it) return; const [x, y] = toS(it.x, it.y); g += `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="${r.k === 'j' ? 24 : 18}" fill="#2BAAE2" fill-opacity=".14" stroke="#2BAAE2" stroke-width="1.4" stroke-dasharray="4 3"/>`; });
+  g += (E.msel || []).map(r => { let p; try { p = getP(r); } catch (_) { return ''; } if (!p) return ''; const [x, y] = toS(...p); return `<rect x="${fmtn(x - 5)}" y="${fmtn(y - 5)}" width="10" height="10" fill="#2BAAE2" fill-opacity=".25" stroke="#2BAAE2" stroke-width="1.6"/>`; }).join('');
   if (drag && drag.box) { const [a, b] = [drag.p0, drag.p1]; g += `<rect x="${fmtn(Math.min(a[0], b[0]))}" y="${fmtn(Math.min(a[1], b[1]))}" width="${fmtn(Math.abs(b[0] - a[0]))}" height="${fmtn(Math.abs(b[1] - a[1]))}" fill="#2BAAE2" fill-opacity=".08" stroke="#2BAAE2" stroke-width="1.2" stroke-dasharray="5 3"/>`; }
   return g;
 }
@@ -1603,6 +1607,10 @@ function snapPt(px, py, excl) {
   if (E.poly) E.poly.pts.slice(0, -1).forEach(q => tryP(q[0], q[1]));
   const sols = S.liaisons.filter(j => j.t === 'roue').map(j => { const G = roueGeom(j); if (!G) return null; const [gl, gr] = solLR(j, G), tr = [G.n0[1], -G.n0[0]]; return { G, gl, gr, tr }; }).filter(Boolean);
   sols.forEach(({ G, gl, gr, tr }) => { tryP(G.I0[0] - gl * tr[0], G.I0[1] - gl * tr[1]); tryP(G.I0[0] + gr * tr[0], G.I0[1] + gr * tr[1]); }); // bouts du sol de la roue-sol
+  if (best) return best;
+  { let bs = 7; S.barres.forEach((b, i) => { if (b.cons && S.showC === false) return; if (excl && excl.k === 'b' && excl.i === i) return; for (let k = 0; k < b.pts.length - 1; k++) { // n'importe quel point d'une barre existante
+      const A = toS(...b.pts[k]), B = toS(...b.pts[k + 1]), dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy; if (L2 < 1) continue; const t = ((px - A[0]) * dx + (py - A[1]) * dy) / L2; if (t <= 0 || t >= 1) continue; const d = Math.hypot(px - A[0] - t * dx, py - A[1] - t * dy);
+      if (d < bs) { bs = d; const P = b.pts[k], Q = b.pts[k + 1]; best = [+(P[0] + t * (Q[0] - P[0])).toFixed(2), +(P[1] + t * (Q[1] - P[1])).toFixed(2)]; } } }); }
   if (best) return best;
   const [x, y] = toW(px, py);
   for (const { G, gl, gr, tr } of sols) { const c = (x - G.I0[0]) * tr[0] + (y - G.I0[1]) * tr[1], dn = (x - G.I0[0]) * G.n0[0] + (y - G.I0[1]) * G.n0[1]; if (c >= -gl && c <= gr && Math.abs(dn) * V.k < 7) return [+(G.I0[0] + c * tr[0]).toFixed(2), +(G.I0[1] + c * tr[1]).toFixed(2)]; } // sur la ligne du sol
@@ -1682,7 +1690,8 @@ function polyPreview() {
 function finishPoly() {
   const P = E.poly; E.poly = null; if (!P) return;
   const pts = P.pts.slice(0, -1).filter((q, k, a) => !k || !near(q, a[k - 1]));
-  if (pts.length >= 2) { snap(); S.barres.push(P.cons ? { s: P.s, pts, cons: true } : { s: P.s, pts }); if (P.cons && S.showC === false) { S.showC = true; $('#cv-cons').checked = true; } E.sel = { k: 'b', i: S.barres.length - 1 }; E.tool = 'sel'; renderTools(); }
+  if (pts.length >= 2) { snap(); [pts[0], pts[pts.length - 1]].forEach(q => S.barres.forEach(b => { if (b.cons) return; for (let k = 0; k < b.pts.length - 1; k++) { const A = b.pts[k], B = b.pts[k + 1], dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy || 1, t = ((q[0] - A[0]) * dx + (q[1] - A[1]) * dy) / L2; if (t > 1e-6 && t < 1 - 1e-6 && Math.hypot(q[0] - A[0] - t * dx, q[1] - A[1] - t * dy) < 0.05) { zSplice(b, k + 1, 0, (bz(b, k) + bz(b, k + 1)) / 2); b.pts.splice(k + 1, 0, q.slice()); return; } } })); // extrémité posée au milieu d'une barre : un sommet y est ajouté, la liaison suit cette barre
+    S.barres.push(P.cons ? { s: P.s, pts, cons: true } : { s: P.s, pts }); if (P.cons && S.showC === false) { S.showC = true; $('#cv-cons').checked = true; } E.sel = { k: 'b', i: S.barres.length - 1 }; E.tool = 'sel'; renderTools(); }
   update({ props: true });
 }
 let vdrag = null;
@@ -1691,19 +1700,18 @@ cv.addEventListener('pointerdown', e => {
   if (e.button === 0 && E.tool === 'sel') { const [qx, qy] = evPt(e), now = Date.now(), dbl = now - lastDown.t < 400 && Math.hypot(qx - lastDown.x, qy - lastDown.y) < 6; lastDown = { t: dbl ? 0 : now, x: qx, y: qy }; if (dbl && onDbl(qx, qy)) { drag = null; return; } }
   if (e.button === 1 || e.button === 2) {
     if (e.button === 2 && E.poly) { finishPoly(); return; }
-    if (e.button === 2 && E.tool === 'sel') { const q = evPt(e); drag = { box: true, p0: q, p1: q }; cv.setPointerCapture(e.pointerId); e.preventDefault(); return; } // clic droit glissé : zone de sélection multiple
     drag = { pan: true, p: evPt(e), c: [V.cx, V.cy] }; cv.setPointerCapture(e.pointerId); e.preventDefault(); return;
   }
   const [px, py] = evPt(e);
   if (E.tool === 'sel') {
     const h = hit(px, py);
     if (E.msel && E.msel.length) { // sélection multiple : un clic sur un de ses éléments la déplace en bloc, ailleurs il l'annule
-      const inSel = E.msel.some(r => { const [x, y] = toS(...getP(r)); return Math.hypot(x - px, y - py) < 9; }) || (h && E.msel.some(r => r.k === h.k && r.i === h.i && (h.v == null || r.v == null || r.v === h.v)));
+      const inSel = E.msel.some(r => { const [x, y] = toS(...getP(r)); return Math.hypot(x - px, y - py) < 12; }) || (h && (h.k === 'b' || h.k === 'j' || h.k === 't' || h.k === 'm') && E.msel.some(r => r.k === h.k && r.i === h.i));
       if (inSel) { const keys = new Set(), group = []; const add = r => { const k = JSON.stringify([r.k, r.i, r.v]); if (!keys.has(k)) { keys.add(k); group.push(r); } };
         E.msel.forEach(r => { add(r); if (r.k !== 'm') attachedAt(getP(r), r).forEach(add); });
         drag = { item: { k: 'multi' }, group, orig: group.map(r => getP(r).slice()), p0: [px, py], w0: toW(px, py), start: JSON.stringify(S), moved: false }; return; }
       E.msel = null; }
-    if (!h) { E.sel = null; drag = { pan: true, p: [px, py], c: [V.cx, V.cy] }; update({ quiet: true, props: true }); }
+    if (!h) { E.sel = null; drag = { box: true, p0: [px, py], p1: [px, py] }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} update({ quiet: true, props: true }); } // clic gauche glissé dans le vide : zone de sélection multiple (clic droit : déplacer la vue)
     else if (h.k === 'rot') { drag = { rot: h, start: JSON.stringify(S), moved: false }; }
     else if (h.k === 'lab') { const it = h.of === 'j' ? S.liaisons[h.i] : S.marks[h.i]; E.sel = { k: h.of, i: h.i }; drag = { lab: h, it, start: JSON.stringify(S), moved: false, p0: [px, py], lo0: (it.lo || (h.of === 'j' ? [9, -9] : [8, -8])).slice() }; update({ quiet: true, props: true }); }
     else if (h.k === 'c' && h.v == null) { E.sel = { k: 'c', i: h.i }; drag = { cote: h.i, start: JSON.stringify(S), moved: false, p0: [px, py] }; update({ quiet: true, props: true }); }
@@ -1857,7 +1865,7 @@ function endDrag(e) {
   if (drag.box) { const [a, b] = [drag.p0, drag.p1], x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]), inB = p => { const [x, y] = toS(...p); return x >= x0 && x <= x1 && y >= y0 && y <= y1; }, out = [];
     if (x1 - x0 > 3 || y1 - y0 > 3) { S.liaisons.forEach((j, i) => { if (!isTrans(j) && inB([j.x, j.y])) out.push({ k: 'j', i }); }); S.batis.forEach((t, i) => { if (inB([t.x, t.y])) out.push({ k: 't', i }); });
       (S.marks || []).forEach((m, i) => { if (inB([m.x, m.y])) out.push({ k: 'm', i }); }); S.barres.forEach((b, i) => { if (b.cons && S.showC === false) return; b.pts.forEach((q, v) => { if (inB(q)) out.push({ k: 'b', i, v }); }); }); }
-    drag = null; E.msel = out.length ? out : null; if (out.length) { E.sel = null; renderProps(); toast(`${out.length} point${out.length > 1 ? 's' : ''} sélectionné${out.length > 1 ? 's' : ''} : glissez-en un (clic gauche) pour tout déplacer ; Échap pour annuler.`); } draw(); return; }
+    drag = null; E.msel = out.length ? out : null; if (out.length) { E.sel = null; renderProps(); toast('Sélection : glissez un élément sélectionné pour tout déplacer ; Échap ou clic ailleurs pour annuler.'); } draw(); return; }
   if (drag.poly) { const dr = drag.dragged; drag = null; if (dr) { E.poly.pts.push(E.poly.pts[E.poly.pts.length - 1].slice()); finishPoly(); } else { E.poly.pts.push(E.poly.pts[0].slice()); E.poly.pts.splice(1, 1); } return; }
   if (drag.item && drag.moved && drag.item.k === 'c') { const c = S.cotes[drag.item.i]; c.s[drag.item.v] = solidAt(c.pts[drag.item.v]); }
   if (drag.item && drag.moved && drag.item.k === 'm') { const q = S.marks[drag.item.i]; q.s = solidAt([q.x, q.y]); }
@@ -2956,7 +2964,7 @@ let start = null;
 try { const j = JSON.parse(localStorage.getItem('cinematiquelab') || 'null'); if (j && Array.isArray(j.liaisons)) start = j; } catch (e) {}
 S = normalize(start || JSON.parse(JSON.stringify(EXAMPLES[0].s))); $("#cv-cons").checked = S.showC !== false;
 update();
-window.__CL = { viewScene, E, SIM, simCompute, simOutputs, jointCoord, analyse, get S() { return S; }, load, EXAMPLES, hm, exportSVG, svgToTikz };
+window.__CL = { viewScene, E, toS, V, SIM, simCompute, simOutputs, jointCoord, analyse, get S() { return S; }, load, EXAMPLES, hm, exportSVG, svgToTikz };
 
 /* ================= export TikZ du schéma ================= */
 function svgToTikz(svgStr, title) {
