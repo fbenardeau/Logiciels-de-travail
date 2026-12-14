@@ -1710,7 +1710,7 @@ cv.addEventListener('pointerdown', e => {
     }
   } else if (E.tool === 'barre' || E.tool === 'cons') {
     const p = snapPt(px, py);
-    if (!E.poly) { const hn = E.hov && E.hov.near, s0 = hn && near(p, [hn.x, hn.y]) && hn.s != null ? hn.s : startSolid(p); // point d'accroche survolé : son solide (couleur) if (s0 != null && s0 !== S.act) { S.act = s0; renderSolids(); toast(`Barre du solide ${s0} (${S.solides[s0].nom}) : elle part de ce solide.`); }
+    if (!E.poly) { const hn = E.hov && E.hov.near; if (hn) { p[0] = hn.x; p[1] = hn.y; } const s0 = hn && hn.s != null ? hn.s : startSolid(p); /* point d'accroche survolé : son solide (couleur) */ if (s0 != null && s0 !== S.act) { S.act = s0; renderSolids(); toast(`Barre du solide ${s0} (${S.solides[s0].nom}) : elle part de ce solide.`); }
       E.poly = { s: S.act, pts: [p, p], cons: E.tool === 'cons' }; drag = { poly: true, p0: [px, py] }; }
     else { // clic suivant : nouveau sommet (un clic sur le dernier point termine)
       const last = E.poly.pts[E.poly.pts.length - 2];
