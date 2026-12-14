@@ -431,7 +431,7 @@ table.lt thead th { white-space: nowrap; }
             <li>Outil <b>Barre</b> : glissez d'un point à un autre pour dessiner la géométrie du solide actif. Les extrémités s'accrochent à la grille et aux liaisons.</li>
             <li>Choisissez une liaison dans la palette puis cliquez à l'endroit voulu. Réglez ensuite dans le panneau de droite les deux solides, l'orientation de l'axe (dans le plan avec un angle, ou vers l'observateur) et, si besoin, le pas.</li>
             <li>Outil <b>Bâti</b> : ajoute le symbole hachuré du bâti. Les liaisons et le bâti peuvent aussi être <b>glissés-déposés</b> depuis la palette.</li>
-            <li><b>Barres cassées</b> : avec l'outil Barre, cliquez point par point (double-clic ou Entrée pour finir) ; la barre forme un seul bloc. Double-clic sur une barre existante : ajoute une cassure. Double-clic sur une liaison : elle passe de « dans le plan » à « selon z » (et inversement). Glisser dans le vide (clic gauche) : zone de sélection multiple (liaisons, barres, bâtis, points) ; glisser un élément sélectionné déplace tout le groupe (Échap pour annuler). Clic droit glissé : déplacer la vue. Une barre peut partir ou arriver n'importe où sur une barre existante : un sommet y est ajouté. Une extrémité accrochée à une liaison, un bâti ou une autre barre suit quand on déplace ce point.</li>
+            <li><b>Barres cassées</b> : avec l'outil Barre, cliquez point par point (double-clic ou Entrée pour finir) ; la barre forme un seul bloc. Double-clic sur une barre existante : ajoute une cassure. Double-clic sur une liaison : elle passe de « dans le plan » à « selon z » (et inversement). Glisser dans le vide (clic gauche) : zone de sélection multiple (liaisons, barres, bâtis, points) ; glisser un élément sélectionné déplace tout le groupe, Suppr ou la Gomme l'efface (Échap pour annuler). Clic droit glissé : déplacer la vue. Une barre peut partir ou arriver n'importe où sur une barre existante : un sommet y est ajouté. Une extrémité accrochée à une liaison, un bâti ou une autre barre suit quand on déplace ce point.</li>
             <li><b>Cotes</b> : longueurs (a, b, L…) et angles (α, β…) entre points du schéma, avec ou sans valeur.</li>
             <li><b>Points</b> : outil Point pour poser des points nommés liés à une pièce ; les points et les noms (liaisons comprises) se déplacent à la souris.</li>
             <li><b>Rotation</b> : l'élément sélectionné (liaison, bâti, repère) porte une poignée bleue à faire tourner (pas de 5°, Maj : 1°) ; l'encastrement a une poignée orange pour l'angle entre ses pièces.</li>
@@ -1478,7 +1478,7 @@ function nextCoteName(t) {
 
 /* ================= interactions ================= */
 const TOOLS = [
-  ['sel', 'Sélection', '<path d="M5 3l12 8-5.5 1.2L15 19l-2.4 1.1-3.3-6.8L5 17z" fill="currentColor"/>', 'Cliquez pour sélectionner, glissez pour déplacer (ce qui est accroché suit). Double-clic sur une liaison : dans le plan / selon z ; sur une barre : ajoute une cassure ; sur une cassure : la supprime. Glisser dans le vide : sélection multiple (glissez ensuite un élément sélectionné pour tout déplacer). Clic droit glissé : déplacer la vue ; molette : zoom.'],
+  ['sel', 'Sélection', '<path d="M5 3l12 8-5.5 1.2L15 19l-2.4 1.1-3.3-6.8L5 17z" fill="currentColor"/>', 'Cliquez pour sélectionner, glissez pour déplacer (ce qui est accroché suit). Double-clic sur une liaison : dans le plan / selon z ; sur une barre : ajoute une cassure ; sur une cassure : la supprime. Glisser dans le vide : sélection multiple (glissez ensuite un élément sélectionné pour tout déplacer, Suppr pour tout effacer). Clic droit glissé : déplacer la vue ; molette : zoom.'],
   ['barre', 'Barre', '<path d="M4 19 10 9 20 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4" cy="19" r="2" fill="currentColor"/><circle cx="20" cy="6" r="2" fill="currentColor"/>', 'Glissez pour une barre droite, ou cliquez point par point pour une barre cassée (un seul bloc) ; double-clic, Entrée ou Échap pour terminer.'],
   ['cons', 'Construction', '<path d="M3 20 21 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 2 1 2"/>', 'Trait de construction (fin, en trait mixte), lié au solide actif : cliquez les sommets, double-clic ou clic sur le dernier point pour finir. La case « Construction » les affiche ou les masque.'],
   ['bati', 'Bâti', '<path d="M3 12h18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6 12l-3 5M11 12l-3 5M16 12l-3 5M21 12l-3 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>', 'Cliquez (ou glissez le bouton sur le dessin) pour poser un symbole de bâti.'],
@@ -1797,7 +1797,9 @@ cv.addEventListener('pointerdown', e => {
   } else if (E.tool === 'lia') {
     placeJoint(E.lt, snapPt(px, py));
   } else if (E.tool === 'gomme') {
-    const h = hit(px, py); if (h) { snap(); removeItem(h); update({ props: true }); }
+    const h = hit(px, py);
+    if (h && E.msel && E.msel.length && E.msel.some(r => r.k === h.k && r.i === h.i)) { snap(); removeMsel(); update({ props: true }); } // gomme sur un élément de la sélection multiple : tout le groupe
+    else if (h) { snap(); removeItem(h); update({ props: true }); }
   }
   cv.setPointerCapture(e.pointerId);
 });
@@ -1894,6 +1896,17 @@ cv.addEventListener('wheel', e => {
 }, { passive: false });
 function nextLetter() { const u = new Set([...S.liaisons.map(j => j.nom), ...S.marks.map(m => m.nom), ...S.points.map(m => m.nom)]); return [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].find(c => !u.has(c)) || nextName(); }
 function nextName() { let i = 1; const s = new Set(S.liaisons.map(j => j.nom)); while (s.has('L' + i)) i++; return 'L' + i; }
+function removeMsel() { // supprime la sélection multiple : liaisons, bâtis, points, et barres dont tous les sommets sont pris (sinon leurs cassures prises)
+  const L = E.msel || []; if (!L.length) return false;
+  const del = { j: new Set(), t: new Set(), m: new Set(), b: new Set() }, bv = {};
+  L.forEach(r => { if (r.k === 'b') (bv[r.i] = bv[r.i] || new Set()).add(r.v); else if (del[r.k]) del[r.k].add(r.i); });
+  Object.keys(bv).forEach(i => { const b = S.barres[+i]; if (!b) return; const sv = bv[i];
+    if (b.pts.every((_, v) => sv.has(v))) del.b.add(+i);
+    else [...sv].filter(v => v > 0 && v < b.pts.length - 1).sort((x, y) => y - x).forEach(v => { if (b.pts.length > 2) { b.pts.splice(v, 1); zSplice(b, v, 1); } }); });
+  const cut = (arr, set) => [...set].sort((x, y) => y - x).forEach(i => arr.splice(i, 1));
+  cut(S.liaisons, del.j); cut(S.batis, del.t); cut(S.marks, del.m); cut(S.barres, del.b);
+  E.msel = null; E.sel = null; return true;
+}
 function removeItem(h) {
   if (h.k === 'j') S.liaisons.splice(h.i, 1);
   else if (h.k === 'b') { const b = S.barres[h.i]; if (h.v != null && b.pts.length > 2 && h.v > 0 && h.v < b.pts.length - 1) { b.pts.splice(h.v, 1); zSplice(b, h.v, 1); } else S.barres.splice(h.i, 1); }
@@ -1910,6 +1923,7 @@ document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
   if ($('#sec-schema').hidden) return;
   if (E.poly && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); finishPoly(); return; }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && E.msel && E.msel.length) { e.preventDefault(); snap(); removeMsel(); update({ props: true }); return; }
   if ((e.key === 'Delete' || e.key === 'Backspace') && E.sel) { e.preventDefault(); snap(); removeItem(E.sel); update({ props: true }); }
   if (e.key === 'Escape') { E.msel = null; E.sel = null; E.tool = 'sel'; renderTools(); update({ props: true }); }
 });
