@@ -1,5 +1,7 @@
 # ChaineLab — v1.3
 
+## En cours de construction, non exploitable en l'état
+
 **Rôle** : fiches de cours interactives sur la chaîne d'information et d'énergie (CPGE PT) : Acquérir, Traiter, Alimenter, Moduler, Convertir, Transmettre, avec photos, modèles, relations, simulateurs et associations type.
 
 **Auteur** : Florian Benardeau (Sciences de l'ingénieur, lycée Henri Loritz, Nancy), réalisé avec l'aide de Claude (IA), 2026.
