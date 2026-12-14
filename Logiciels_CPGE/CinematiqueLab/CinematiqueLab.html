@@ -928,7 +928,7 @@ function symbol(j, ca, cb, opt = {}) {
             : Rc(-10, -7, 20, 14, ca) + L(-24, 0, 24, 0, cb) + L(-13.5, -5.5, -13.5, 5.5, cb) + L(13.5, -5.5, 13.5, 5.5, cb); break;
     case 'pivglis':    // rectangle traversé par l'axe ; vu de bout : cercle et point
       g = p ? C(0, 0, 8, ca) + C(0, 0, 1.9, cb, cb)
-            : L(-24, 0, 24, 0, rodB(j, cb)) + Rc(-10, -7, 20, 14, ca); break;
+            : Rc(-10, -7, 20, 14, ca) + (rodB(j, cb) === 'none' ? L(-10, 0, 10, 0, cb) : L(-24, 0, 24, 0, cb)); break; // l'axe traverse le rectangle (dessiné par-dessus)
     case 'glissiere':  // tige cachée par le rectangle ; vu de bout : carré barré d'une croix
       g = p ? Rc(-8, -8, 16, 16, ca) + L(-8, -8, 8, 8, cb) + L(-8, 8, 8, -8, cb)
             : L(-24, 0, 24, 0, rodB(j, cb)) + Rc(-10, -7, 20, 14, ca); break; // la tige passe derrière le rectangle
@@ -978,7 +978,7 @@ function tailB(j, cx, cy, r0, r1, cb) {
 }
 function rodB(j, cb) { // la tige du symbole est masquée quand une barre du solide b traverse la liaison : la pièce garde sa longueur
   if (cb === 'none' || !S || !S.barres || j.b == null) return cb;
-  const p = [j.x, j.y], on = S.barres.some(b => b.s === j.b && !b.cons && b.pts.some((A, k) => { const B = b.pts[k + 1]; if (near(p, A)) return true; if (!B) return false; const dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy || 1, t = ((p[0] - A[0]) * dx + (p[1] - A[1]) * dy) / L2; return t >= 0 && t <= 1 && Math.hypot(p[0] - A[0] - t * dx, p[1] - A[1] - t * dy) < 0.6; }));
+  const p = [j.x, j.y], ua = [Math.cos((+j.ang || 0) * D2R), Math.sin((+j.ang || 0) * D2R)], on = S.barres.some(b => b.s === j.b && !b.cons && b.pts.some((A, k) => { const B = b.pts[k + 1]; if (!B) return false; const dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy || 1; if (Math.abs(dx * ua[1] - dy * ua[0]) > 0.05 * Math.sqrt(L2)) return false; /* seule une barre dans l'axe de la liaison remplace la tige */ const t = ((p[0] - A[0]) * dx + (p[1] - A[1]) * dy) / L2; return t >= 0 && t <= 1 && Math.hypot(p[0] - A[0] - t * dx, p[1] - A[1] - t * dy) < 0.6; }));
   return on ? 'none' : cb;
 }
 function batiSym(x, y, ang, c = '#231F20', s = 1) {
