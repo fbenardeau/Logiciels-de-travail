@@ -462,7 +462,7 @@ table.lt thead th { white-space: nowrap; }
             <li>Choisissez la <b>liaison motrice</b> (pivot d'axe z, glissière…) et la plage de l'entrée : angle en degrés ou course en mm, comptés depuis la position dessinée.</li>
             <li>Les positions sont calculées à partir des liaisons dans le plan (Levenberg-Marquardt, de proche en proche). Si le mécanisme se bloque (point mort, position limite), la plage est réduite et un message l'indique.</li>
             <li><b>+ Point</b> puis un clic sur une barre ajoute un point tracé : sa trajectoire s'affiche, et ses coordonnées peuvent être tracées en fonction de l'entrée.</li>
-            <li><b>Vues</b> (Face, Dessus, Gauche, 3D, en haut du schéma) : chaque liaison, sommet de barre et bâti a une profondeur z (vers l'observateur). En vue de dessus ou de gauche, glissez un élément pour régler sa position et sa profondeur ; en 3D, glissez pour tourner, ou glissez une cassure de barre (point plein) ou un coude tracé automatiquement (point creux, il devient une cassure) pour le déplacer dans le plan de l'écran. Les symboles prennent la forme vue de face ou de bout selon l'axe. La profondeur sert aussi au calcul des fermetures (bras de levier selon z). Exports PNG et TikZ de la vue affichée.</li>
+            <li><b>Vues</b> (Face, Dessus, Gauche, 3D, en haut du schéma) : chaque liaison, sommet de barre et bâti a une profondeur z (vers l'observateur). En vue de dessus ou de gauche, glissez un élément pour régler sa position et sa profondeur ; en 3D, glissez pour tourner, ou glissez un tronçon de barre : il se déplace parallèlement à lui-même (ses bouts deviennent des cassures). Les symboles prennent la forme vue de face ou de bout selon l'axe. La profondeur sert aussi au calcul des fermetures (bras de levier selon z). Exports PNG et TikZ de la vue affichée.</li>
             <li><b>Construction</b> (outil) : traits fins en trait mixte, liés au solide actif (ils le suivent en simulation). Les cases « Construction » de Schéma et de Simulation les affichent ou les masquent ; une barre peut aussi devenir trait de construction dans ses propriétés.</li>
             <li><b>Vérin</b> (encadré Transmissions) : cliquez le point d'attache du corps, puis celui de la tige. Le corps et la tige sont créés avec deux pivots et un pivot glissant, qui peut piloter la simulation.</li>
             <li><b>Came à profil quelconque</b> : cliquez le pivot de la came, puis le point du suiveur qui la touche. Réglez le suiveur (plat, à galet, à pointe), la loi de levée (harmonique, cycloïdale, polynomiale, vitesse constante, ou aucune pour un excentrique : disque décalé de e), la levée et les angles de montée, d'arrêt et de descente. La simulation trace la levée réelle.</li>
@@ -906,7 +906,7 @@ function normalize(st) {
   s.act = Math.min(Math.max(0, +s.act || 0), s.solides.length - 1);
   return s;
 }
-function load(st) { S = normalize(st); hist = []; E.sel = null; E.poly = null; const c = document.getElementById('cv-cons'); if (c) c.checked = S.showC !== false; fit(); update(); }
+function load(st) { S = normalize(st); hist = []; E.vfix = null; E.sel = null; E.poly = null; const c = document.getElementById('cv-cons'); if (c) c.checked = S.showC !== false; fit(); update(); }
 
 /* ================= symboles (cours : liaisons normalisées, schémas plans) ================= */
 // coordonnées locales en px écran : u = axe ou normale (vers la droite), y écran vers le bas
@@ -1147,8 +1147,8 @@ function pts3() { // tous les points 3D du schéma (cadrage des vues)
 }
 function viewV(W, H) { // cadrage : centre 3D projeté, échelle d'après la taille 3D (constante pendant la rotation)
   const P = pts3(), R = camR(); if (!P.length) return { k: 3, cx: 0, cy: 0, W, H };
-  const lo = [0, 1, 2].map(c => Math.min(...P.map(p => p[c]))), hi = [0, 1, 2].map(c => Math.max(...P.map(p => p[c]))), C = lo.map((v, c) => (v + hi[c]) / 2);
-  const rad = Math.max(20, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2), k = Math.min(W, H) / (2.3 * rad) * (E.vk || 1);
+  const lo = [0, 1, 2].map(c => Math.min(...P.map(p => p[c]))), hi = [0, 1, 2].map(c => Math.max(...P.map(p => p[c]))), C = E.vfix ? E.vfix.C : lo.map((v, c) => (v + hi[c]) / 2);
+  const rad = E.vfix ? E.vfix.rad : Math.max(20, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2); if (E.vfreeze) E.vfix = { C, rad }, E.vfreeze = false; /* cadrage figé pendant un glisser */ const k = Math.min(W, H) / (2.3 * rad) * (E.vk || 1);
   return { k, cx: dot3(R[0], C) - (E.vpan ? E.vpan[0] : 0) / k, cy: dot3(R[1], C) + (E.vpan ? E.vpan[1] : 0) / k, W, H };
 }
 let VIEWPOSE = null; // positions de la simulation [θ, tx, ty] par solide, appliquées au dessin des vues
@@ -1328,13 +1328,17 @@ function viewSVG(v, opt = {}) {
   S = T; let g;
   const over = () => { S = S0; const out = joints3D(v, R, opt.noSel ? null : E.sel, bars3); S = T; return out; };
   try { g = renderScene(v, { grid: false, names: E.names, sel, triad: false, cotes: false, hideC: S0.showC === false, under: () => under, over }); } finally { S = S0; }
-  if (E.view === '3d' && !opt.noSel && E.tool === 'sel') { const sp = p => toS(dot3(R[0], p), dot3(R[1], p), v); g += elbows3(bars3).map(o => { const [x, y] = sp(o.p), c = col(S.barres[o.ref.i].s); return `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="3" fill="#fff" stroke="${c}" stroke-width="1.5"><title>Coude : glisser pour en faire une cassure et la déplacer</title></circle>`; }).join('') + cass3().map(o => { const [x, y] = sp(o.p), c = col(S.barres[o.ref.i].s), on = E.sel && E.sel.k === 'b' && E.sel.i === o.ref.i; return `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="${on ? 4 : 3}" fill="${c}" stroke="#fff" stroke-width="1"><title>Cassure : glisser pour la déplacer (dans le plan de l'écran)</title></circle>`; }).join(''); }
   return g + viewTriad(v, R) + (opt.noLabel ? '' : `<text x="${v.W - 14}" y="${v.H - 60}" text-anchor="end" font-family="Poppins, sans-serif" font-size="13" font-weight="600" fill="#2C7FBF">${VIEW_NOM[E.view]}</text>`);
 }
 function cass3() { // cassures des barres (sommets intérieurs libres) : déplaçables en 3D
   const out = [], onJ = q => S.liaisons.some(j => !isTrans(j) && near(q, [j.x, j.y])) || S.batis.some(t => near(q, [t.x, t.y]));
   S.barres.forEach((b, i) => { if (b.cons && S.showC === false) return; b.pts.forEach((q, k) => { if (k > 0 && k < b.pts.length - 1 && !onJ(q)) out.push({ p: [q[0], q[1], bz(b, k)], ref: { k: 'b', i, v: k } }); }); });
   return out;
+}
+function barVertex(i, p) { // indice du sommet de la barre i en p (3D) ; s'il n'existe pas, il est ajouté sur le segment le plus proche
+  const b = S.barres[i]; let k0 = b.pts.findIndex((q, k) => Math.hypot(q[0] - p[0], q[1] - p[1], bz(b, k) - p[2]) < 1e-3); if (k0 >= 0) return k0;
+  let seg = 0, bd = Infinity; for (let k = 0; k < b.pts.length - 1; k++) { const A = [...b.pts[k], bz(b, k)], B = [...b.pts[k + 1], bz(b, k + 1)], U = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L2 = dotv(U, U) || 1, t = Math.max(0, Math.min(1, dotv([p[0] - A[0], p[1] - A[1], p[2] - A[2]], U) / L2)), d = Math.hypot(...add(A, mul(U, t)).map((c, m) => c - p[m])); if (d < bd) { bd = d; seg = k; } }
+  if (!b.zs && Math.abs(p[2]) > 1e-9) b.zs = b.pts.map(() => 0); zSplice(b, seg + 1, 0, p[2]); b.pts.splice(seg + 1, 0, [p[0], p[1]]); return seg + 1;
 }
 function elbows3(bars3) { // coudes tracés automatiquement en 3D (pas des sommets du modèle) : un glisser en fait une vraie cassure
   const out = [], vx = S.barres.flatMap(b => b.pts.map((q, k) => [q[0], q[1], bz(b, k)]));
@@ -1346,7 +1350,9 @@ function elbows3(bars3) { // coudes tracés automatiquement en 3D (pas des somme
 function viewPick(px, py, v) { // élément le plus proche à l'écran dans une vue (liaison, sommet de barre, bâti)
   const R = camR(), sp = p => toS(dot3(R[0], p), dot3(R[1], p), v); let best = null, bd = 9;
   const tryP = (p, ref) => { const [x, y] = sp(p), d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = { p, ref }; } };
-  if (E.view === '3d') { cass3().forEach(o => tryP(o.p, o.ref)); if (!best) elbows3(viewScene(v).bars3).forEach(o => { const [x, y] = sp(o.p), d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = o; } }); return best; } // en 3D : seules les cassures se déplacent (ailleurs : rotation)
+  if (E.view === '3d') { // en 3D : on saisit un tronçon de barre, qui se déplace parallèlement à lui-même (ailleurs : rotation)
+    let bl = 7; viewScene(v).bars3.forEach(o => { const n = o.p3.length; for (let k = 0; k < n - 1; k++) { const A = sp(o.p3[k]), B = sp(o.p3[k + 1]), dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy; if (L2 < 4) continue; const t = Math.max(0, Math.min(1, ((px - A[0]) * dx + (py - A[1]) * dy) / L2)), d = Math.hypot(px - A[0] - t * dx, py - A[1] - t * dy); if (d < bl) { bl = d; best = { leg: { i: o.i, P: o.p3[k].slice(), Q: o.p3[k + 1].slice(), end: k === 0 || k + 1 === n - 1 }, ref: { k: 'b', i: o.i }, p: o.p3[k].slice() }; } } });
+    return best; } // en 3D : seules les cassures se déplacent (ailleurs : rotation)
   S.liaisons.forEach((j, i) => { if (!isTrans(j)) tryP([j.x, j.y, +j.z || 0], { k: 'j', i }); });
   S.batis.forEach((t, i) => tryP([t.x, t.y, +t.z || 0], { k: 't', i }));
   S.barres.forEach((b, i) => { if (b.cons && S.showC === false) return; b.pts.forEach((q, k) => tryP([q[0], q[1], bz(b, k)], { k: 'b', i, v: k })); });
@@ -1481,7 +1487,7 @@ function renderTools() {
     const j = { t, perp: false, ang: ['appui', 'rectiligne', 'ponctuelle'].includes(t) ? 90 : 0, ligne: 'perp' };
     return `<button type="button" class="tbtn" data-lt="${t}" aria-pressed="${E.tool === 'lia' && E.lt === t}" title="${esc(TYPES[t].nom)} : ${esc(TYPES[t].ex)} (cliquez puis cliquez sur le dessin, ou glissez-déposez)"><svg viewBox="-27 -19 54 38" aria-hidden="true">${symbol(j, '#2C7FBF', '#E5007D', { lib: 1 })}</svg>${esc(TYPES[t].nom)}</button>`;
   }).join('');
-  const tip = E.view && E.view !== 'face' ? (E.view === '3d' ? 'Vue 3D : glissez pour tourner, molette pour zoomer, clic droit pour déplacer la vue. Le dessin se fait en vue de face ; la profondeur z se règle dans les vues de dessus et de gauche ou dans les propriétés.' : `${VIEW_NOM[E.view]} : glissez une liaison, un sommet de barre ou un bâti pour régler sa position et sa profondeur z (Maj : pas de 0,1 mm) ; ce qui est confondu suit. Glisser le fond déplace la vue. Le dessin se fait en vue de face.`) : E.tool === 'lia' && E.lt === 'roue' ? (E.gear ? `Roue-sol : cliquez sur le point de contact de la roue avec le sol (pivot de la roue : ${E.gear.pa}).` : 'Roue-sol : cliquez sur le pivot (axe selon z) de la roue.') : E.tool === 'verin' ? (E.vr ? 'Vérin : cliquez le point d\'attache de la tige.' : 'Vérin : cliquez le point d\'attache du corps (sur une barre, une liaison ou le bâti).') : E.tool === 'lia' && E.lt === 'came' ? (E.gear ? `Came : cliquez sur le point du suiveur qui touche la came (pivot de la came : ${E.gear.pa}).` : 'Came : cliquez sur le pivot (axe selon z) de la came.') : E.tool === 'lia' && TYPES[E.lt].trans ? (E.gear ? `${TYPES[E.lt].nom} : cliquez sur le pivot de la 2e roue (1re roue : pivot ${E.gear.pa}).` : `${TYPES[E.lt].nom} : cliquez sur le pivot (axe selon z) de la 1re roue.`) : E.tool === 'lia' ? `Cliquez pour poser une liaison ${TYPES[E.lt].nom.toLowerCase()} entre « ${S.solides[defA()]?.nom} » et le solide actif « ${S.solides[defB()]?.nom} ».` : (TOOLS.find(x => x[0] === E.tool) || [])[3];
+  const tip = E.view && E.view !== 'face' ? (E.view === '3d' ? 'Vue 3D : glissez un tronçon de barre pour le déplacer parallèlement à lui-même ; ailleurs, glissez pour tourner, molette pour zoomer, clic droit pour déplacer la vue. Le dessin se fait en vue de face ; la profondeur z se règle dans les vues de dessus et de gauche ou dans les propriétés.' : `${VIEW_NOM[E.view]} : glissez une liaison, un sommet de barre ou un bâti pour régler sa position et sa profondeur z (Maj : pas de 0,1 mm) ; ce qui est confondu suit. Glisser le fond déplace la vue. Le dessin se fait en vue de face.`) : E.tool === 'lia' && E.lt === 'roue' ? (E.gear ? `Roue-sol : cliquez sur le point de contact de la roue avec le sol (pivot de la roue : ${E.gear.pa}).` : 'Roue-sol : cliquez sur le pivot (axe selon z) de la roue.') : E.tool === 'verin' ? (E.vr ? 'Vérin : cliquez le point d\'attache de la tige.' : 'Vérin : cliquez le point d\'attache du corps (sur une barre, une liaison ou le bâti).') : E.tool === 'lia' && E.lt === 'came' ? (E.gear ? `Came : cliquez sur le point du suiveur qui touche la came (pivot de la came : ${E.gear.pa}).` : 'Came : cliquez sur le pivot (axe selon z) de la came.') : E.tool === 'lia' && TYPES[E.lt].trans ? (E.gear ? `${TYPES[E.lt].nom} : cliquez sur le pivot de la 2e roue (1re roue : pivot ${E.gear.pa}).` : `${TYPES[E.lt].nom} : cliquez sur le pivot (axe selon z) de la 1re roue.`) : E.tool === 'lia' ? `Cliquez pour poser une liaison ${TYPES[E.lt].nom.toLowerCase()} entre « ${S.solides[defA()]?.nom} » et le solide actif « ${S.solides[defB()]?.nom} ».` : (TOOLS.find(x => x[0] === E.tool) || [])[3];
   $('#cv-tip').textContent = tip || '';
 }
 function TRANS_ICONS() {
@@ -1844,13 +1850,14 @@ document.addEventListener('keydown', e => {
   if ((e.key === 'Delete' || e.key === 'Backspace') && E.sel) { e.preventDefault(); snap(); removeItem(E.sel); update({ props: true }); }
   if (e.key === 'Escape') { E.sel = null; E.tool = 'sel'; renderTools(); update({ props: true }); }
 });
-$('#cv-fit').addEventListener('click', () => { E.vk = 1; E.vpan = [0, 0]; fit(); draw(); });
+$('#cv-fit').addEventListener('click', () => { E.vfix = null; E.vk = 1; E.vpan = [0, 0]; fit(); draw(); });
 function setView(v) { E.view = v; E.vk = 1; E.vpan = [0, 0]; if (v !== 'face') { if (E.poly) finishPoly(); E.tool = 'sel'; E.gear = null; E.vr = null; E.cote = null; preview = ''; } $$('#cv-view button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === v))); renderTools(); draw(); }
-$('#cv-view').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) setView(b.dataset.v); });
+$('#cv-view').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) { E.vfix = null; setView(b.dataset.v); } });
 function viewDown(e) {
   const [px, py] = evPt(e), v = viewV(V.W, V.H);
   if (e.button === 1 || e.button === 2) { vdrag = { pan: true, p0: [px, py], pan0: (E.vpan || [0, 0]).slice() }; return; }
   const h = viewPick(px, py, v);
+  if (h && h.leg) { E.sel = { k: 'b', i: h.leg.i }; renderProps(); vdrag = { leg: h.leg, p0: [px, py], start: JSON.stringify(S), moved: false, k: v.k }; draw(); return; }
   if (h) { E.sel = h.ref.k === 'b' ? { k: 'b', i: h.ref.i } : { ...h.ref }; renderProps(); vdrag = { grp: h.ins ? [h.ref] : viewGroup(h.p), ins: h.ins ? h.ref : null, p: h.p.slice(), p0: [px, py], start: JSON.stringify(S), moved: false, k: v.k }; draw(); return; }
   if (E.view === '3d') vdrag = { rot: true, p0: [px, py], yaw: E.yaw, pitch: E.pitch };
   else { if (E.sel) { E.sel = null; renderProps(); } vdrag = { pan: true, p0: [px, py], pan0: (E.vpan || [0, 0]).slice() }; draw(); }
@@ -1860,7 +1867,13 @@ function viewMove(e) {
   if (vdrag.rot) { E.yaw = vdrag.yaw + dx * 0.5; E.pitch = Math.max(-89, Math.min(89, vdrag.pitch + dy * 0.5)); draw(); return; }
   if (vdrag.pan) { E.vpan = [vdrag.pan0[0] + dx, vdrag.pan0[1] + dy]; draw(); return; }
   if (!vdrag.moved && Math.hypot(dx, dy) < 3) return;
-  if (!vdrag.moved) { hist.push(vdrag.start); vdrag.moved = true; if (vdrag.ins) { const b = S.barres[vdrag.ins.i], k = vdrag.ins.v; if (!b.zs && vdrag.p[2]) b.zs = b.pts.map(() => 0); zSplice(b, k, 0, vdrag.p[2]); b.pts.splice(k, 0, [vdrag.p[0], vdrag.p[1]]); if (!b.zs || !b.zs.some(q => q)) delete b.zs; } } // coude automatique : il devient une cassure
+  if (vdrag.leg) { // tronçon : ses deux bouts deviennent des cassures (si besoin) et glissent ensemble, perpendiculairement au tronçon
+    const L = vdrag.leg; if (!vdrag.moved) { E.vfreeze = true; viewV(1, 1); hist.push(vdrag.start); vdrag.moved = true; L.ia = barVertex(L.i, L.P); L.ib = barVertex(L.i, L.Q); L.ia = barVertex(L.i, L.P); const b = S.barres[L.i]; L.o = [[...b.pts[L.ia], bz(b, L.ia)], [...b.pts[L.ib], bz(b, L.ib)]]; }
+    const R = camR(), a = dx / vdrag.k, b2 = -dy / vdrag.k, u = norm3(L.Q.map((c, m) => c - L.P[m])) || [1, 0, 0], st = e.shiftKey ? 0.1 : 0.5;
+    let D = [0, 1, 2].map(c => a * R[0][c] + b2 * R[1][c]); D = add(D, mul(u, -dotv(D, u))); D = D.map(c => Math.round(c / st) * st);
+    [L.ia, L.ib].forEach((vi, m) => viewSet({ k: 'b', i: L.i, v: vi }, add(L.o[m], D))); draw();
+    $('#cv-coord').textContent = `déplacement ${fmt(Math.hypot(...D), 1)} mm`; return; }
+  if (!vdrag.moved) { E.vfreeze = true; viewV(1, 1); hist.push(vdrag.start); vdrag.moved = true; if (vdrag.ins) { const b = S.barres[vdrag.ins.i], k = vdrag.ins.v; if (!b.zs && vdrag.p[2]) b.zs = b.pts.map(() => 0); zSplice(b, k, 0, vdrag.p[2]); b.pts.splice(k, 0, [vdrag.p[0], vdrag.p[1]]); if (!b.zs || !b.zs.some(q => q)) delete b.zs; } } // coude automatique : il devient une cassure
   const R = camR(), a = dx / vdrag.k, b = -dy / vdrag.k, st = e.shiftKey ? 0.1 : 0.5;
   const np = [0, 1, 2].map(c => Math.round((vdrag.p[c] + a * R[0][c] + b * R[1][c]) / st) * st);
   vdrag.grp.forEach(r => viewSet(r, np)); draw();
