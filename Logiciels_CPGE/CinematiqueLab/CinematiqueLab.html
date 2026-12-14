@@ -457,7 +457,7 @@ table.lt thead th { white-space: nowrap; }
             <li><b>Vues</b> (Face, Dessus, Gauche, 3D, en haut du schéma) : chaque liaison, sommet de barre et bâti a une profondeur z (vers l'observateur). En vue de dessus ou de gauche, glissez un élément pour régler sa position et sa profondeur ; en 3D, glissez pour tourner. Les symboles prennent la forme vue de face ou de bout selon l'axe. La profondeur sert aussi au calcul des fermetures (bras de levier selon z). Exports PNG et TikZ de la vue affichée.</li>
             <li><b>Construction</b> (outil) : traits fins en trait mixte, liés au solide actif (ils le suivent en simulation). Les cases « Construction » de Schéma et de Simulation les affichent ou les masquent ; une barre peut aussi devenir trait de construction dans ses propriétés.</li>
             <li><b>Vérin</b> (encadré Transmissions) : cliquez le point d'attache du corps, puis celui de la tige. Le corps et la tige sont créés avec deux pivots et un pivot glissant, qui peut piloter la simulation.</li>
-            <li><b>Came à profil quelconque</b> : cliquez le pivot de la came, puis le point du suiveur qui la touche. Réglez le suiveur (plat, à galet, à pointe), la loi de levée (harmonique, cycloïdale, polynomiale, vitesse constante), la levée et les angles de montée, d'arrêt et de descente. La simulation trace la levée réelle.</li>
+            <li><b>Came à profil quelconque</b> : cliquez le pivot de la came, puis le point du suiveur qui la touche. Réglez le suiveur (plat, à galet, à pointe), la loi de levée (harmonique, cycloïdale, polynomiale, vitesse constante, ou aucune pour un excentrique : disque décalé de e), la levée et les angles de montée, d'arrêt et de descente. La simulation trace la levée réelle.</li>
             <li><b>Roue-sol</b> : cliquez le pivot de la roue, puis son point de contact avec le sol. Roulement sans glissement (contact ponctuel ou linéique) ; en simulation, le centre avance de R·Δθ.</li>
             <li><b>Engrenages et poulies-courroie</b> (encadré Transmissions) : cliquez le pivot (axe z) de la première roue puis celui de la seconde. Le rayon primitif de a se règle dans les propriétés ; le rapport s'affiche et la simulation le respecte (roulement sans glissement au point I, modélisé par une cylindre-plan).</li>
             <li>Pour un contact (sphère-plan, cylindre-plan), le côté <b>a</b> porte le plan et le côté <b>b</b> la surface courbe : renseignez son <b>rayon</b> (came circulaire, galet ; 0 pour une pointe).</li>
@@ -542,6 +542,7 @@ table.lt thead th { white-space: nowrap; }
         <div class="cv-bar">
           <button type="button" class="btn" id="sim-play">▶ Lecture</button>
           <button type="button" class="btn ghost" id="sim-fit" title="Cadrer tout le mouvement">Ajuster</button>
+          <span class="seg" id="sim-view" role="radiogroup" aria-label="Vue" style="background:#fff"><button type="button" role="radio" data-v="face" aria-checked="true">Face</button><button type="button" role="radio" data-v="dessus" aria-checked="false">Dessus</button><button type="button" role="radio" data-v="gauche" aria-checked="false">Gauche</button><button type="button" role="radio" data-v="3d" aria-checked="false">3D</button></span>
           <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="sim-traj" checked> Trajectoires</label>
           <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="sim-showL" checked> Longueurs</label>
           <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="sim-showA" checked> Angles</label>
@@ -734,10 +735,11 @@ function transGeom(j, S0 = S, P = null) {
   return { A, B, ca, cb, Oa, Ob, d, u, ra, rb, C, s, ang: Math.atan2(u[1], u[0]) / D2R + 90, disp: j.t === 'engrenage' ? C : [(Oa[0] + Ob[0]) / 2, (Oa[1] + Ob[1]) / 2] };
 }
 /* came à profil quelconque : profil polaire ρ(φ) = R0 + s(ψ0 + φ0 − φ), suiveur plat, à galet ou à pointe sur le solide b au point j.fp */
-const CAM_LOIS = { harm: 'harmonique (sinusoïdale)', cyclo: 'cycloïdale', poly: 'polynomiale 3-4-5', unif: 'vitesse constante' };
+const CAM_LOIS = { harm: 'harmonique (sinusoïdale)', cyclo: 'cycloïdale', poly: 'polynomiale 3-4-5', unif: 'vitesse constante', exc: 'aucune : excentrique (disque décalé)' };
 function camLaw(j, psi) { // levée s(ψ), ψ en degrés
   const h = +j.h || 0, b1 = Math.max(1, +j.b1 || 0), b2 = Math.max(0, +j.b2 || 0), b3 = Math.max(1, +j.b3 || 0);
   psi = ((psi % 360) + 360) % 360;
+  if (j.loi === 'exc') return h * (1 - Math.cos(psi * D2R)); // excentrique : disque de centre décalé de e = h (levée d'un poussoir plat)
   const f = x => { x = Math.max(0, Math.min(1, x)); switch (j.loi) { case 'cyclo': return x - Math.sin(2 * Math.PI * x) / (2 * Math.PI); case 'poly': return x * x * x * (10 - 15 * x + 6 * x * x); case 'unif': return x; default: return (1 - Math.cos(Math.PI * x)) / 2; } };
   if (psi < b1) return h * f(psi / b1);
   if (psi < b1 + b2) return h;
@@ -750,7 +752,7 @@ function camGeom(j, S0 = S, P = null) {
   const ca = A.a === j.a ? A.b : A.a, O0 = [A.x, A.y], F0 = j.fp, D = Math.hypot(F0[0] - O0[0], F0[1] - O0[1]) || 1, ph0 = Math.atan2(F0[1] - O0[1], F0[0] - O0[0]);
   const sv = j.sv || 'plat', rg = sv === 'galet' ? Math.max(0.5, +j.rg || 0) : 0, R0 = Math.max(1, D - rg);
   const b4 = Math.max(0, 360 - (+j.b1 || 0) - (+j.b2 || 0) - (+j.b3 || 0)), psi0 = 360 - b4 / 2;
-  const rho = ph => R0 + camLaw(j, psi0 + (ph0 - ph) / D2R);
+  const rho = j.loi === 'exc' ? (ph => { const e = Math.max(0, +j.h || 0), Rc = R0 + e, c = Math.cos(ph - ph0); return -e * c + Math.sqrt(Math.max(0, e * e * c * c - e * e + Rc * Rc)); }) /* disque de rayon R0 + e, centre à e du pivot, côté opposé au suiveur */ : ph => R0 + camLaw(j, psi0 + (ph0 - ph) / D2R);
   const pa = P ? P[j.a] || [0, 0, 0] : [0, 0, 0], pb = P ? P[j.b] || [0, 0, 0] : [0, 0, 0];
   const pts = []; for (let k = 0; k < CAM_N; k++) { const ph = 2 * Math.PI * k / CAM_N, r = rho(ph); pts.push(WP(pa, [O0[0] + r * Math.cos(ph), O0[1] + r * Math.sin(ph)])); }
   const u0 = [Math.cos(ph0), Math.sin(ph0)];
@@ -758,7 +760,7 @@ function camGeom(j, S0 = S, P = null) {
     C: sv === 'galet' ? [O0[0] + R0 * u0[0], O0[1] + R0 * u0[1]] : F0, ang: ph0 / D2R }; // d = normale au contact (vers le suiveur)
 }
 function camLawSVG(j) { // levée s(θ) sur un tour
-  const W = 300, H = 90, h = Math.max(1e-6, +j.h || 0), n = 180;
+  const W = 300, H = 90, h = Math.max(1e-6, (+j.h || 0) * (j.loi === 'exc' ? 2 : 1)), n = 180;
   let d = ''; for (let k = 0; k <= n; k++) { const th = 360 * k / n, x = 24 + (W - 32) * k / n, y = H - 16 - (H - 30) * camLaw(j, th) / h; d += (k ? 'L' : 'M') + fmtn(x) + ' ' + fmtn(y); }
   const c = col(j.a);
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;display:block" font-family="IBM Plex Sans, sans-serif" font-size="10"><line x1="24" y1="${H - 16}" x2="${W - 6}" y2="${H - 16}" stroke="#9aa3ad"/><line x1="24" y1="8" x2="24" y2="${H - 16}" stroke="#9aa3ad"/><path d="${d}" fill="none" stroke="${c}" stroke-width="2"/><text x="${W - 8}" y="${H - 4}" text-anchor="end" fill="#5d6470">θ (°) 360</text><text x="26" y="${H - 4}" fill="#5d6470">0</text><text x="20" y="14" text-anchor="end" fill="#5d6470">${fmt(h, 1)}</text><text x="28" y="14" fill="#5d6470">s (mm)</text></svg>`;
@@ -883,7 +885,7 @@ function normalize(st) {
     if (x.rep && typeof x.rep === 'object') o.rep = { on: x.rep.on !== false, x: +x.rep.x || 0, y: +x.rep.y || 0, ang: +x.rep.ang || 0, o: String(x.rep.o || ''), lx: +x.rep.lx || 42, ly: +x.rep.ly || 42 };
     return o;
   });
-  s.liaisons = (s.liaisons || []).map((j, i) => ({ t: TYPES[j.t] ? j.t : 'pivot', a: +j.a || 0, b: +j.b || 0, x: +j.x || 0, y: +j.y || 0, perp: !!j.perp, ang: +j.ang || 0, pas: j.pas == null ? 5 : +j.pas, sens: j.sens === 'g' ? 'g' : 'd', ligne: j.ligne === 'plan' ? 'plan' : 'perp', r: +j.r || 0, nom: String(j.nom || 'L' + (i + 1)), ...(Array.isArray(j.lo) ? { lo: [+j.lo[0] || 0, +j.lo[1] || 0] } : {}), ...(j.ea != null ? { ea: +j.ea || 0 } : {}), ...(j.aa != null ? { aa: +j.aa || 0 } : {}), ...(j.vr ? { vr: true } : {}), ...(+j.z ? { z: +j.z } : {}), ...(TYPES[j.t] && TYPES[j.t].trans ? { pa: String(j.pa || ''), pb: String(j.pb || ''), ra: +j.ra || 0, rb: +j.rb || 0, int: !!j.int } : {}), ...(j.t === 'roue' ? { fp: Array.isArray(j.fp) ? [+j.fp[0] || 0, +j.fp[1] || 0] : [0, 0], lin: !!j.lin, ...(j.lg ? { lg: +j.lg } : {}), ...(j.lgl != null ? { lgl: +j.lgl } : {}), ...(j.lgr != null ? { lgr: +j.lgr } : {}) } : {}), ...(j.t === 'came' ? { fp: Array.isArray(j.fp) ? [+j.fp[0] || 0, +j.fp[1] || 0] : [0, 0], sv: ['plat', 'galet', 'pointe'].includes(j.sv) ? j.sv : 'plat', rg: j.rg == null ? 8 : +j.rg, loi: CAM_LOIS[j.loi] ? j.loi : 'harm', h: j.h == null ? 10 : +j.h, b1: j.b1 == null ? 120 : +j.b1, b2: j.b2 == null ? 60 : +j.b2, b3: j.b3 == null ? 120 : +j.b3 } : {}) }));
+  s.liaisons = (s.liaisons || []).map((j, i) => ({ t: TYPES[j.t] ? j.t : 'pivot', a: +j.a || 0, b: +j.b || 0, x: +j.x || 0, y: +j.y || 0, perp: !!j.perp, ang: +j.ang || 0, pas: j.pas == null ? 5 : +j.pas, sens: j.sens === 'g' ? 'g' : 'd', ligne: j.ligne === 'plan' ? 'plan' : 'perp', r: +j.r || 0, nom: String(j.nom || 'L' + (i + 1)), ...(Array.isArray(j.lo) ? { lo: [+j.lo[0] || 0, +j.lo[1] || 0] } : {}), ...(j.ea != null ? { ea: +j.ea || 0 } : {}), ...(j.aa != null ? { aa: +j.aa || 0 } : {}), ...(j.vr ? { vr: true } : {}), ...(j.ou === 'z' ? { ou: 'z' } : {}), ...(+j.z ? { z: +j.z } : {}), ...(TYPES[j.t] && TYPES[j.t].trans ? { pa: String(j.pa || ''), pb: String(j.pb || ''), ra: +j.ra || 0, rb: +j.rb || 0, int: !!j.int } : {}), ...(j.t === 'roue' ? { fp: Array.isArray(j.fp) ? [+j.fp[0] || 0, +j.fp[1] || 0] : [0, 0], lin: !!j.lin, ...(j.lg ? { lg: +j.lg } : {}), ...(j.lgl != null ? { lgl: +j.lgl } : {}), ...(j.lgr != null ? { lgr: +j.lgr } : {}) } : {}), ...(j.t === 'came' ? { fp: Array.isArray(j.fp) ? [+j.fp[0] || 0, +j.fp[1] || 0] : [0, 0], sv: ['plat', 'galet', 'pointe'].includes(j.sv) ? j.sv : 'plat', rg: j.rg == null ? 8 : +j.rg, loi: CAM_LOIS[j.loi] ? j.loi : 'harm', h: j.h == null ? 10 : +j.h, b1: j.b1 == null ? 120 : +j.b1, b2: j.b2 == null ? 60 : +j.b2, b3: j.b3 == null ? 120 : +j.b3 } : {}) }));
   s.points = (s.points || []).map((p, i) => ({ nom: String(p.nom || 'P' + (i + 1)), s: Math.min(Math.max(0, +p.s || 0), s.solides.length - 1), x: +p.x || 0, y: +p.y || 0 }));
   s.sim = (s.sim && typeof s.sim === 'object') ? s.sim : {};
   // barres : lignes brisées d'un seul bloc ; ancien format (x1, y1, x2, y2) converti
@@ -926,9 +928,10 @@ function symbol(j, ca, cb, opt = {}) {
       g = p ? C(0, 0, 8.5, ca) + Pt('M3.2 -3.6A4.8 4.8 0 1 0 3.9 2.8', cb, 'none', 2.6)
             : Rc(-11, -7, 22, 14, ca) + L(-24, 0, -11, 0, rodB(j, cb)) + L(11, 0, 24, 0, rodB(j, cb)) + Pt('M-9 0Q-6.75 -9 -4.5 0T0 0T4.5 0T9 0', cb); break;
     case 'rotule':     // sphérique : boule (côté b) dans une calotte (côté a)
-      g = Pt(arc(10.5, -10, 280), ca) + C(0, 0, 6, cb) + (lib ? L(4.3, -4.3, 15, -15, cb) : ''); break;
+      g = Pt(arc(10.5, 0, 180), ca) + C(0, 0, 6.5, cb) + (lib ? L(0, 10.5, 0, 18, ca) + L(0, -6.5, 0, -17, cb) : ''); break; // calotte ouverte vers le haut
     case 'doigt':      // sphérique à doigt : idem avec le doigt
-      g = Pt(arc(10.5, 5, 255), ca) + C(0, 0, 6, cb) + (lib ? L(4.3, -4.3, 15, -15, cb) : '') + L(0, -6, 0, -14, cb); break;
+      g = Pt(arc(10.5, 0, 180), ca) + C(0, 0, 6.5, cb) + (lib ? L(0, 10.5, 0, 18, ca) + L(0, -6.5, 0, -17, cb) : '')
+            + L(6.5, 0, 19, 0, cb); break; // doigt à 90° de l'ouverture de la calotte (demande utilisateur)
     case 'appui':      // deux plans parallèles
       g = p ? Rc(-11, -11, 15, 15, ca) + Rc(-4, -4, 15, 15, cb, 'none')
             : L(-2.5, -15, -2.5, 15, ca) + L(2.5, -15, 2.5, 15, cb) + (lib ? L(-2.5, 0, -11, 0, ca) + L(2.5, 0, 11, 0, cb) : ''); break;
@@ -1103,7 +1106,7 @@ function renderScene(v, o) {
   if (false && o.edit) (S.points || []).forEach((q, i) => { const [x, y] = toS(q.x, q.y, v), c = PTCOL[i % PTCOL.length], sl = o.sel && o.sel.k === 'p' && o.sel.i === i; g += `${sl ? `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="10" fill="#E5007D" fill-opacity=".16"/>` : ''}<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="4.5" fill="${c}" stroke="#fff" stroke-width="1.5"/><text x="${fmtn(x + 7)}" y="${fmtn(y + 14)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(q.nom)}</text>`; });
   if (o.edit) rotHandles(v).forEach(h => { if (h.k === 'gl' || h.k === 'gr' || h.k === 'rr') { g += `<rect x="${fmtn(h.hx - 4.5)}" y="${fmtn(h.hy - 4.5)}" width="9" height="9" fill="#fff" stroke="#E5007D" stroke-width="1.8"><title>${h.k === 'rr' ? 'Rayon de la roue (glisser)' : 'Longueur du sol (glisser)'}</title></rect>`; return; }
     if (h.k === 'lx' || h.k === 'ly') { g += `<rect x="${fmtn(h.hx - 4.5)}" y="${fmtn(h.hy - 4.5)}" width="9" height="9" fill="#fff" stroke="#E5007D" stroke-width="1.8"><title>Longueur de l'axe (glisser)</title></rect>`; return; }
-    const c = h.k === 'ea' ? '#E8541A' : h.k === 'aa' ? '#73C832' : '#2BAAE2'; g += `<line x1="${fmtn(h.cx)}" y1="${fmtn(h.cy)}" x2="${fmtn(h.hx)}" y2="${fmtn(h.hy)}" stroke="${c}" stroke-width="1" stroke-dasharray="3 2"/><circle cx="${fmtn(h.hx)}" cy="${fmtn(h.hy)}" r="5.5" fill="#fff" stroke="${c}" stroke-width="2"><title>${h.k === 'ea' ? 'Orientation de la pièce b' : h.k === 'aa' ? 'Orientation de la pièce a' : 'Rotation'} (glisser)</title></circle>`; });
+    const c = h.k === 'ea' ? '#E8541A' : h.k === 'aa' ? '#73C832' : '#2BAAE2'; g += `<line x1="${fmtn(h.cx)}" y1="${fmtn(h.cy)}" x2="${fmtn(h.hx)}" y2="${fmtn(h.hy)}" stroke="${c}" stroke-width="1" stroke-dasharray="3 2"/><circle cx="${fmtn(h.hx)}" cy="${fmtn(h.hy)}" r="5.5" fill="#fff" stroke="${c}" stroke-width="2"><title>${h.k === 'ea' ? 'Orientation de la pièce b' : h.k === 'aa' ? 'Orientation de la pièce a' : h.k === 'op' ? 'Ouverture de la calotte' : 'Rotation'} (glisser)</title></circle>`; });
   if (o.preview) g += o.preview;
   if (o.over) g += o.over(v);
   if (o.triad !== false) {
@@ -1140,33 +1143,63 @@ function viewV(W, H) { // cadrage : centre 3D projeté, échelle d'après la tai
   const rad = Math.max(20, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2), k = Math.min(W, H) / (2.3 * rad) * (E.vk || 1);
   return { k, cx: dot3(R[0], C) - (E.vpan ? E.vpan[0] : 0) / k, cy: dot3(R[1], C) + (E.vpan ? E.vpan[1] : 0) / k, W, H };
 }
+let VIEWPOSE = null; // positions de la simulation [θ, tx, ty] par solide, appliquées au dessin des vues
+const vposeJ = j => { if (!VIEWPOSE) return j; const ps = VIEWPOSE[j.a] || [0, 0, 0], q = WP(ps, [j.x, j.y]); return { ...j, x: q[0], y: q[1], ang: (+j.ang || 0) + ps[0] / D2R }; };
 function viewScene(v) { // copie du schéma projetée dans le plan de la vue : barres, bâtis ; les liaisons sont dessinées en perspective (sym3D)
   const R = camR(), pr = p => [dot3(R[0], p), dot3(R[1], p)], ax = a => { const x = dot3(R[0], a), y = dot3(R[1], a); return Math.hypot(x, y) < 0.4 ? null : Math.atan2(y, x) / D2R; };
   const T = JSON.parse(JSON.stringify(S)), jmap = {};
-  T.liaisons = []; S.liaisons.forEach((j, i) => { if (isTrans(j) || j.t !== 'encastrement') return; const q = JSON.parse(JSON.stringify(j)), P = pr([j.x, j.y, +j.z || 0]), r = (+j.ang || 0) * D2R; q.x = P[0]; q.y = P[1];
+  T.liaisons = []; S.liaisons.forEach((j0, i) => { if (isTrans(j0) || j0.t !== 'encastrement') return; const j = vposeJ(j0), q = JSON.parse(JSON.stringify(j)), P = pr([j.x, j.y, +j.z || 0]), r = (+j.ang || 0) * D2R; q.x = P[0]; q.y = P[1];
     if (j.t === 'encastrement' || j.t === 'rotule') { const g = ax([Math.cos(r), Math.sin(r), 0]); q.ang = g == null ? 0 : g; }
     else { const g = ax(j.perp ? [0, 0, 1] : [Math.cos(r), Math.sin(r), 0]); if (g == null) { q.perp = true; q.ang = 0; } else { q.perp = false; q.ang = g; } }
     jmap[i] = T.liaisons.length; T.liaisons.push(q); });
   const k0 = v ? v.k : 3, ss = (v ? symScale(v) : 1) * 1.35;
-  T.barres = S.barres.map(b => { const P3 = b.pts.map((q, k) => [q[0], q[1], bz(b, k)]), n = P3.length;
-    [0, n - 1].forEach(k => { const C = P3[k], N = P3[k === 0 ? 1 : n - 2]; // extrémité sur une liaison : la barre s'accroche à la pièce de son solide
+  const basis3 = d => { const t = Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], e1 = norm3(cross(d, t)); return [e1, cross(d, e1)]; };
+  const SHAFT = ['pivot', 'pivglis', 'helico', 'glissiere'], HUB = { pivot: 13, pivglis: 13, helico: 13, annulaire: 13 };
+  const nShaft = {}; // plusieurs barres d'une même pièce sur un arbre : un bout chacune (+axe, puis −axe…)
+  const onJ = (b, k) => S.liaisons.some(q => !isTrans(q) && q.t !== 'encastrement' && (q.a === b.s || q.b === b.s) && Math.hypot(q.x - b.pts[k][0], q.y - b.pts[k][1], (+q.z || 0) - bz(b, k)) < 1e-6);
+  const SB = []; S.barres.forEach((b0, i) => { let k0b = 0; const b = JSON.parse(JSON.stringify(b0)); // liaison de la pièce posée au milieu d'un segment : on y ajoute un sommet
+    if (!b.cons) for (let k = 0; k < b.pts.length - 1; k++) { const A = [...b.pts[k], bz(b, k)], B = [...b.pts[k + 1], bz(b, k + 1)], U = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L2 = dotv(U, U); if (L2 < 1e-12) continue;
+      const hit = S.liaisons.map(q => { if (isTrans(q) || q.t === 'encastrement' || (q.a !== b.s && q.b !== b.s)) return null; const P = [q.x, q.y, +q.z || 0], t = dotv([P[0] - A[0], P[1] - A[1], P[2] - A[2]], U) / L2; if (t < 1e-6 || t > 1 - 1e-6) return null; const X = add(A, mul(U, t)); return Math.hypot(X[0] - P[0], X[1] - P[1], X[2] - P[2]) < 1e-6 ? { t, P } : null; }).filter(Boolean).sort((x, y) => x.t - y.t)[0];
+      if (hit) { b.pts.splice(k + 1, 0, [hit.P[0], hit.P[1]]); if (b.zs || hit.P[2]) { b.zs = b.zs || b0.pts.map(() => 0); b.zs.splice(k + 1, 0, hit.P[2]); } } } // une barre qui traverse une liaison de sa pièce est coupée là : elle entre par un bout de l'arbre et ressort par l'autre
+    for (let k = 1; k < b.pts.length; k++) if (k === b.pts.length - 1 || (!b.cons && onJ(b, k))) { const sub = { ...b, pts: b.pts.slice(k0b, k + 1), _i: i }; if (b.zs) sub.zs = b.zs.slice(k0b, k + 1); SB.push(sub); k0b = k; } });
+  T.barres = SB.map(b => { const P3 = b.pts.map((q, k) => [q[0], q[1], bz(b, k)]), n = P3.length, info = {};
+    [0, n - 1].forEach(k => { if (n < 2 || info[k]) return; const C = P3[k], N = P3[k === 0 ? 1 : n - 2]; // extrémité sur une liaison : la barre s'accroche à la pièce de son solide
       const j = S.liaisons.find(q => !isTrans(q) && q.t !== 'encastrement' && (q.a === b.s || q.b === b.s) && Math.hypot(q.x - C[0], q.y - C[1], (+q.z || 0) - C[2]) < 1e-6); if (!j) return;
-      const sp = sym3Spec(j, ss), side = j.a === b.s ? sp.a : sp.b, w0 = norm3([N[0] - C[0], N[1] - C[1], N[2] - C[2]]); if (!side || !w0) return;
-      const o = side.o(w0), A = add(C, mul(o, 1 / k0)), w = norm3([N[0] - A[0], N[1] - A[1], N[2] - A[2]]) || w0, t = side.t(w);
-      P3[k] = add(A, mul(w, t / k0)); });
-    return { ...JSON.parse(JSON.stringify(b)), pts: P3.map(q => pr(q)) }; });
-  T.batis = S.batis.map(b => { const P = pr([b.x, b.y, +b.z || 0]), u = (+b.ang + 90) * D2R, g = ax([Math.cos(u), Math.sin(u), 0]); return g == null ? null : { x: P[0], y: P[1], ang: g - 90 }; }).filter(Boolean); // bâti vu par-dessus : non dessiné
-  T.marks = (S.marks || []).map(m => { const P = pr([m.x, m.y, +m.z || 0]); return { ...m, x: P[0], y: P[1] }; });
+      const sp = sym3Spec(j, ss), isB = j.b === b.s, side = isB ? sp.b : sp.a, w0 = norm3([N[0] - C[0], N[1] - C[1], N[2] - C[2]]); if (!side || !w0) return;
+      let sg = 1; if (isB && SHAFT.includes(j.t) && !b.cons) { const key = S.liaisons.indexOf(j); nShaft[key] = (nShaft[key] || 0) + 1; sg = nShaft[key] % 2 ? 1 : -1; }
+      const o = side.o(w0, sg), A = add(C, mul(o, 1 / k0)), w = norm3([N[0] - A[0], N[1] - A[1], N[2] - A[2]]) || w0, t = side.t(w);
+      P3[k] = add(A, mul(w, t / k0)); info[k] = { d: frame(j).d, w0, shaft: isB && SHAFT.includes(j.t), hub: !isB && HUB[j.t] ? HUB[j.t] * ss / k0 : 0, c: C, rad: (j.t === 'annulaire' ? 8 : 7.5) * ss / k0 }; });
+    // tracé à angles droits : d'abord selon la direction des points caractéristiques (w0), puis selon l'axe de la liaison
+    const route = (kE, kN) => { const E = P3[kE], fE = info[kE], fN = info[kN] && (kN === 0 || kN === n - 1) ? info[kN] : null; let Q = P3[kN], T = null;
+      const u1 = fE.w0, dd = fE.shaft ? fE.d : (fN && fN.shaft ? fN.d : fE.d), v0 = add(dd, mul(u1, -dotv(dd, u1))), u2 = norm3(v0) || basis3(u1)[0];
+      if (fN && fN.hub) { // moyeu : la barre arrive toujours au milieu du moyeu, perpendiculairement à son axe, après un coude à l'extérieur
+        const dh = fN.d, u1p = add(u1, mul(dh, -dotv(u1, dh))), c1 = (Math.hypot(...u1p) > 0.3 ? norm3(u1p) : null) || norm3(add(dd, mul(dh, -dotv(dd, dh)))) || basis3(dh)[0], c2 = cross(dh, c1), vv = add(E, mul(fN.c, -1)), r = Math.abs(dotv(vv, c1)) >= Math.abs(dotv(vv, c2)) ? mul(c1, Math.sign(dotv(vv, c1)) || 1) : mul(c2, Math.sign(dotv(vv, c2)) || 1);
+        Q = add(fN.c, mul(r, fN.rad)); P3[kN] = Q; T = add(Q, mul(r, 0.8 * fN.hub)); }
+      const u3 = cross(u1, u2), D = add(T || Q, mul(E, -1)), a = dotv(D, u1), bb = dotv(D, u2), c3 = dotv(D, u3), eps = 1e-6, out = []; let P = E;
+      if (!T && Math.abs(bb) < eps && Math.abs(c3) < eps) return [];
+      if (Math.abs(a) > eps) { P = add(P, mul(u1, a)); out.push(P); }
+      if (Math.abs(bb) > eps && (T || Math.abs(c3) > eps)) { P = add(P, mul(u2, bb)); out.push(P); }
+      if (T && Math.abs(c3) > eps) out.push(T);
+      return out; };
+    if (n >= 2) { const e0 = info[0], e1 = info[n - 1];
+      if (n === 2) { if (e0 && (e0.shaft || !(e1 && e1.shaft))) P3.splice(1, 0, ...route(0, 1)); else if (e1) P3.splice(1, 0, ...route(1, 0).reverse()); }
+      else { if (e1) { const r = route(n - 1, n - 2).reverse(); P3.splice(n - 1, 0, ...r); } if (e0) P3.splice(1, 0, ...route(0, 1)); } }
+    const P3p = VIEWPOSE ? P3.map(q => [...WP(VIEWPOSE[b.s] || [0, 0, 0], [q[0], q[1]]), q[2]]) : P3;
+    return { ...JSON.parse(JSON.stringify(b)), pts: P3p.map(q => pr(q)), p3: P3p }; });
+  const bars3 = T.barres.map((b, i) => ({ s: b.s, p3: b.p3, i: b._i })).filter((b, i) => !T.barres[i].cons); T.barres = T.barres.filter(b => b.cons);
+  T.batis = []; // bâti dessiné en perspective dans le repère x, y, z (joints3D)
+  T.marks = (S.marks || []).map(m => { const q = VIEWPOSE ? WP(VIEWPOSE[m.s] || [0, 0, 0], [m.x, m.y]) : [m.x, m.y], P = pr([q[0], q[1], +m.z || 0]); return { ...m, x: P[0], y: P[1] }; });
   T.cotes = []; T.points = []; T.solides = S.solides.map(so => ({ nom: so.nom, c: so.c }));
-  return { T, jmap, pr, R };
+  return { T, jmap, pr, R, bars3 };
 }
 function viewTransSVG(v, pr) { // engrenages, poulies, roues et cames : cercles et profils dans leur plan z = cte, projetés
   let g = ''; const line = (pts, c, w = SW, close = false) => `<polyline points="${pts.map(p => toS(...pr(p), v).map(fmtn).join(',')).join(' ')}${close ? ' ' + toS(...pr(pts[0]), v).map(fmtn).join(',') : ''}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
   const circ = (O, r, z, c) => line(Array.from({ length: 73 }, (_, k) => { const t = 2 * Math.PI * k / 72; return [O[0] + r * Math.cos(t), O[1] + r * Math.sin(t), z]; }), c);
   S.liaisons.forEach(j => {
-    if (j.t === 'came') { const G = camGeom(j); if (!G) return; const z = +G.A.z || 0; g += line(G.pts.map(q => [q[0], q[1], z]), col(j.a), SW, true); if (G.sv === 'galet') g += circ(G.F0, G.rg, z, col(j.b)); return; }
-    if (j.t === 'roue') { const G = roueGeom(j); if (!G) return; const z = +G.A.z || 0, tr = [G.n0[1], -G.n0[0]], [gl, gr] = solLR(j, G); g += circ(G.O0, G.R, z, col(j.b)) + line([[G.I0[0] - gl * tr[0], G.I0[1] - gl * tr[1], z], [G.I0[0] + gr * tr[0], G.I0[1] + gr * tr[1], z]], col(j.a)); return; }
-    if (!isTrans(j)) return; const G = transGeom(j); if (!G) return; const za = +G.A.z || 0, zb = +G.B.z || 0;
+    if (j.t === 'came') { const G = camGeom(j, S, VIEWPOSE); if (!G) return; const z = +G.A.z || 0; g += line(G.pts.map(q => [q[0], q[1], z]), col(j.a), SW, true); if (G.sv === 'galet') g += circ(G.Fw, G.rg, z, col(j.b)); return; }
+    if (j.t === 'roue') { const G = roueGeom(j, S, VIEWPOSE); if (!G) return; const z = +G.A.z || 0, tr = [G.nw[1], -G.nw[0]], [gl, gr] = solLR(j, G), Th = G.pb[0], sp = [0, 1, 2].map(k => { const a = Th + k * Math.PI / 3; return line([[G.Ow[0] - G.R * Math.cos(a), G.Ow[1] - G.R * Math.sin(a), z], [G.Ow[0] + G.R * Math.cos(a), G.Ow[1] + G.R * Math.sin(a), z]], col(j.b), 1); }).join('');
+      g += circ(G.Ow, G.R, z, col(j.b)) + (VIEWPOSE ? sp : '') + line([[G.Iw[0] - gl * tr[0], G.Iw[1] - gl * tr[1], z], [G.Iw[0] + gr * tr[0], G.Iw[1] + gr * tr[1], z]], col(j.a)); return; }
+    if (!isTrans(j)) return; const G0 = transGeom(j); if (!G0) return; const G = VIEWPOSE ? { ...G0, Oa: WP(VIEWPOSE[j.a] || [0, 0, 0], G0.Oa), Ob: WP(VIEWPOSE[j.b] || [0, 0, 0], G0.Ob) } : G0, za = +G.A.z || 0, zb = +G.B.z || 0;
     g += circ(G.Oa, G.ra, za, col(j.a)) + circ(G.Ob, G.rb, zb, col(j.b));
     if (j.t === 'poulie') { const be = Math.atan2(G.Ob[1] - G.Oa[1], G.Ob[0] - G.Oa[0]), ga = Math.acos(Math.max(-1, Math.min(1, (G.ra - G.rb) / G.d))); [1, -1].forEach(sg => { const a = be + sg * ga; g += line([[G.Oa[0] + G.ra * Math.cos(a), G.Oa[1] + G.ra * Math.sin(a), za], [G.Ob[0] + G.rb * Math.cos(a), G.Ob[1] + G.rb * Math.sin(a), zb]], '#5d6470'); }); }
   });
@@ -1178,20 +1211,20 @@ const dotv = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 function cylT(d, r, L) { return w => { const a = Math.abs(dotv(w, d)), p = Math.sqrt(Math.max(0, 1 - a * a)); return Math.min(p > 1e-9 ? r / p : 1e9, a > 1e-9 ? L / 2 / a : 1e9); }; }
 function boxT(d, e1, e2, hd, hw) { return w => Math.min(...[[d, hd], [e1, hw], [e2, hw]].map(([u, h]) => { const a = Math.abs(dotv(w, u)); return a > 1e-9 ? h / a : 1e9; })); }
 function sym3Spec(j, ss) { // dimensions en px (× ss) ; o : centre d'accroche de la pièce, t : distance jusqu'à sa surface
-  const f = frame(j), d = f.d, Z = [0, 0, 0], k = ss, shaftO = hl => w => mul(d, (Math.abs(dotv(w, d)) > 0.05 && dotv(w, d) < 0 ? -1 : 1) * hl) /* la barre de l'arbre s'accroche au bout de l'arbre, du côté où elle part (par défaut vers +axe) */, Rv = camR(), qd = [dotv(Rv[0], d), dotv(Rv[1], d)], ld = Math.max(0.3, Math.hypot(qd[0], qd[1])), ovd = 7.5 * k * Math.sqrt(Math.max(0, 1 - ld * ld)) / ld, hlP = 13 * k + ovd + 10 * k / ld /* même demi-longueur que l'arbre dessiné */, at = (u, l) => () => mul(u, l * k), zero = () => 0;
+  const f = frame(j), d = f.d, Z = [0, 0, 0], k = ss, shaftO = hl => (w, sg) => mul(d, (Math.abs(dotv(w, d)) > 0.05 ? (dotv(w, d) < 0 ? -1 : 1) : (sg || 1)) * hl) /* la barre de l'arbre s'accroche au bout de l'arbre, du côté où elle part (par défaut vers +axe) */, Rv = camR(), qd = [dotv(Rv[0], d), dotv(Rv[1], d)], ld = Math.max(0.3, Math.hypot(qd[0], qd[1])), ovd = 7.5 * k * Math.sqrt(Math.max(0, 1 - ld * ld)) / ld, hlP = 13 * k + ovd + 10 * k / ld /* même demi-longueur que l'arbre dessiné */, at = (u, l) => () => mul(u, l * k), zero = () => 0;
   const Lc = j.perp ? null : null;
   switch (j.t) {
     case 'pivot': case 'pivglis': case 'helico': return { a: { o: () => Z, t: cylT(d, 7.5 * k, 26 * k) }, b: { o: shaftO(hlP), t: zero } };
     case 'glissiere': return { a: { o: () => Z, t: boxT(d, f.b, f.c, 12 * k, 7 * k) }, b: { o: shaftO(23 * k), t: zero } };
-    case 'rotule': case 'doigt': return { a: { o: () => Z, t: () => 9.5 * k }, b: { o: () => Z, t: () => 5.5 * k } };
+    case 'rotule': case 'doigt': return { a: { o: () => Z, t: () => 9.5 * k }, b: { o: () => Z, t: () => 7 * k } };
     case 'appui': return { a: { o: at(d, -2.5), t: zero }, b: { o: at(d, 2.5), t: zero } };
-    case 'annulaire': return { a: { o: () => Z, t: cylT(d, 8 * k, 26 * k) }, b: { o: () => Z, t: () => 6.5 * k } };
+    case 'annulaire': return { a: { o: () => Z, t: cylT(d, 8 * k, 32 * k) }, b: { o: () => Z, t: w => Math.abs(dotv(w, d)) > 0.5 ? 16 * k / Math.abs(dotv(w, d)) : 6.5 * k } }; // barre dans l'axe : elle s'arrête au bout de la gouttière (la partie dans la gouttière est cachée)
     case 'rectiligne': { const L = j.perp ? f.b : (j.ligne === 'plan' ? f.b : f.c); return { a: { o: () => Z, t: zero }, b: { o: at(d, 11), t: zero } }; } // arête supérieure du prisme
     case 'ponctuelle': return { a: { o: () => Z, t: zero }, b: { o: at(d, 6), t: () => 6 * k } };
     default: return { a: null, b: null };
   }
 }
-function joints3D(v, R, sel) {
+function joints3D(v, R, sel, bars3) { // liaisons en perspective + barres, peintes ensemble de l'arrière vers l'avant
   const ss = symScale(v) * 1.35, sp = (C, u) => [C[0] + dot3(R[0], u), C[1] - dot3(R[1], u)], P2 = q => fmtn(q[0]) + ',' + fmtn(q[1]);
   const st = (c, w = SW) => `stroke="${c}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"`;
   const poly = (pts, c, fill = 'none', close = true) => `<${close ? 'polygon' : 'polyline'} points="${pts.map(P2).join(' ')}" fill="${fill}" ${st(c)}/>`;
@@ -1209,42 +1242,69 @@ function joints3D(v, R, sel) {
   const ticks = (C, d, at, c, hl) => { const q = sp([0, 0], d), l = Math.hypot(q[0], q[1]); if (l < 0.3) return ''; /* axe trop fuyant : les épaulements tomberaient sur le moyeu */ const n = [-q[1] / l, q[0] / l]; return [-1, 1].map(sg => { const P = sp(C, mul(d, sg * at)); return `<line x1="${fmtn(P[0] - n[0] * hl)}" y1="${fmtn(P[1] - n[1] * hl)}" x2="${fmtn(P[0] + n[0] * hl)}" y2="${fmtn(P[1] + n[1] * hl)}" ${st(c, SW * 1.3)}/>`; }).join(''); };
   const rings = (C, d, at, r, c, front) => { const [e1, e2] = basis(d); return [-1, 1].filter(sg => (dot3(R[2], mul(d, sg)) >= 0) === front).map(sg => poly(ring(C, mul(d, sg * at), e1, e2, r), c, 'none').replace(/stroke-width="[^"]*"/, `stroke-width="${SW * 1.3}"`)).join(''); };
   const solid = (C, V, F, c) => { const G = V.reduce((a, q) => add(a, mul(q, 1 / V.length)), [0, 0, 0]); return F.map(f => { const m = f.reduce((a, k) => add(a, mul(V[k], 1 / f.length)), [0, 0, 0]); let n = cross(add(V[f[1]], mul(V[f[0]], -1)), add(V[f[2]], mul(V[f[0]], -1))); if (dot3(n, add(m, mul(G, -1))) < 0) n = mul(n, -1); return { f, vis: dot3(R[2], n) > 1e-9 }; }).filter(o => o.vis).map(o => poly(o.f.map(k => sp(C, V[k])), c, '#fff')).join(''); };
-  const items = S.liaisons.map((j, i) => ({ j, i })).filter(({ j }) => !isTrans(j) && j.t !== 'encastrement').map(o => ({ ...o, dep: dot3(R[2], [o.j.x, o.j.y, +o.j.z || 0]) })).sort((a, b) => a.dep - b.dep);
+  const items = S.liaisons.map((j, i) => ({ j: vposeJ(j), i })).filter(({ j }) => !isTrans(j) && j.t !== 'encastrement').map(o => ({ ...o, dep: dot3(R[2], [o.j.x, o.j.y, +o.j.z || 0]) })).sort((a, b) => a.dep - b.dep);
   let g = '';
-  items.forEach(({ j, i }) => {
+  const sb = symScale(v); S.batis.forEach(t => { const Cw = [t.x, t.y, +t.z || 0], C = toS(dot3(R[0], Cw), dot3(R[1], Cw), v), a = (+t.ang || 0) * D2R, u = [Math.cos(a), Math.sin(a), 0], nn = [-Math.sin(a), Math.cos(a), 0];
+    g += line(C, mul(u, -15 * sb), mul(u, 15 * sb), col(0), SW); for (let q = -12; q <= 12; q += 6) g += line(C, mul(u, q * sb), add(mul(u, (q - 5) * sb), mul(nn, -7 * sb)), col(0), 1.5); });
+  const L3 = [];
+  items.forEach(({ j, i, dep }) => {
     const f = frame(j), d = f.d, k = ss, ca = col(j.a), cb = col(j.b), Cw = [j.x, j.y, +j.z || 0], C = toS(dot3(R[0], Cw), dot3(R[1], Cw), v), Z = [0, 0, 0];
     let h = '';
     if (sel && sel.k === 'j' && sel.i === i) h += `<circle cx="${fmtn(C[0])}" cy="${fmtn(C[1])}" r="${fmtn(24 * k)}" fill="#E5007D" fill-opacity=".14" stroke="#E5007D" stroke-dasharray="3 3"/>`;
+    const ob = VIEWPOSE ? (() => { const j0 = S.liaisons[i], q = WP(VIEWPOSE[j.b] || [0, 0, 0], [j0.x, j0.y]); return [(q[0] - j.x) * v.k, (q[1] - j.y) * v.k, 0]; })() : Z, obT = add(ob, mul(d, -dotv(ob, d))); // simulation : décalage de la pièce b (glissement dans la liaison)
+    if (VIEWPOSE && ['glissiere', 'pivglis', 'helico'].includes(j.t)) { const j0 = S.liaisons[i], Cb = WP(VIEWPOSE[j.b] || [0, 0, 0], [j0.x, j0.y]), sl = ((Cb[0] - j.x) * d[0] + (Cb[1] - j.y) * d[1]) * v.k, hl = j.t === 'glissiere' ? 23 * k : 13 * k + 10 * k;
+      if (Math.abs(sl) > 0.5) h += line(C, mul(d, sl - hl), mul(d, sl + hl), cb, SW); } // simulation : la tige (côté b) a glissé dans la liaison
     switch (j.t) {
       case 'pivot': case 'pivglis': case 'helico': {
         const q = sp([0, 0], d), l = Math.max(0.3, Math.hypot(q[0], q[1])), ov = 7.5 * k * Math.sqrt(Math.max(0, 1 - l * l)) / l; // débord nécessaire pour que l'arbre dépasse du moyeu à l'écran
-        const Ls = 2 * (13 * k + ov + 10 * k / l); h += line(C, mul(d, -Ls / 2), mul(d, Ls / 2), cb, SW * 1.3);
+        const Ls = 2 * (13 * k + ov + 10 * k / l); h += line(C, mul(d, -Ls / 2), mul(d, Ls / 2), cb, SW);
         if (j.t === 'pivot') h += rings(C, d, 13 * k + 4 * k / l, 6.5 * k, cb, false); // épaulement arrière, caché par le moyeu
         h += cyl(C, Z, d, 7.5 * k, 26 * k, ca) + axisDash(C, d, 13 * k);
+        { const sF = dot3(R[2], d) >= 0 ? 1 : -1; h += line(C, mul(d, sF * 13 * k), mul(d, sF * Ls / 2), cb, SW); } // l'arbre ressort au centre de la face visible du moyeu
         if (j.t === 'pivot') h += rings(C, d, 13 * k + 4 * k / l, 6.5 * k, cb, true); // épaulements : l'arbre ne glisse pas
         if (j.t === 'helico') { const [e1, e2] = basis(d), pts = []; for (let n = 0; n <= 60; n++) { const t = -13 * k + 26 * k * n / 60, a = 2 * Math.PI * 3 * n / 60; pts.push(sp(C, add(mul(d, t), add(mul(e1, 7.5 * k * Math.cos(a)), mul(e2, 7.5 * k * Math.sin(a)))))); } h += poly(pts.filter((q, n) => { const a = 2 * Math.PI * 3 * n / 60, u = add(mul(basis(d)[0], Math.cos(a)), mul(basis(d)[1], Math.sin(a))); return dot3(R[2], u) >= 0; }), cb, 'none', false); }
         break; }
       case 'glissiere': { const sg = dot3(R[2], d) >= 0 ? 1 : -1, F = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([a, b]) => add(mul(d, sg * 12 * k), add(mul(f.b, a * 7 * k), mul(f.c, b * 7 * k))));
-        h += line(C, mul(d, -sg * 23 * k), Z, cb, SW * 1.6) + box(C, d, f.b, f.c, 12 * k, 7 * k, ca) + axisDash(C, d, 12 * k) + line(C, F[0], F[2], cb) + line(C, F[1], F[3], cb) + line(C, mul(d, sg * 12 * k), mul(d, sg * 23 * k), cb, SW * 1.6); break; }
-      case 'rotule': case 'doigt': {
-        const r = 9.5 * k, a0 = j.t === 'doigt' ? 20 : -10, a1 = j.t === 'doigt' ? 250 : 280, P = []; for (let n = 0; n <= 40; n++) { const a = (a0 + (a1 - a0) * n / 40) * D2R; P.push([C[0] + r * Math.cos(a), C[1] - r * Math.sin(a)]); }
-        h += poly(P, ca, 'none', false) + ball(C, Z, 5.5 * k, cb);
-        if (j.t === 'doigt') h += line(C, mul(f.b, 5.5 * k), mul(f.b, 14 * k), cb);
+        h += line(C, mul(d, -sg * 23 * k), Z, cb, SW) + box(C, d, f.b, f.c, 12 * k, 7 * k, ca) + axisDash(C, d, 12 * k) + line(C, F[0], F[2], cb) + line(C, F[1], F[3], cb) + line(C, mul(d, sg * 12 * k), mul(d, sg * 23 * k), cb, SW); break; }
+      case 'rotule': case 'doigt': { // calotte hémisphérique (a) ouverte vers u, boule (b) ; doigt selon f.b
+        const r = 9.5 * k, rb = 7 * k, aa = (+j.ang || 0) * D2R, u = [-Math.sin(aa), Math.cos(aa), 0], [e1, e2] = basis(u), N = 48;
+        const rim = Array.from({ length: N }, (_, n) => { const t = 2 * Math.PI * n / N; return add(mul(e1, r * Math.cos(t)), mul(e2, r * Math.sin(t))); });
+        const X = [R[0][0], R[0][1], R[0][2]], Y = [R[1][0], R[1][1], R[1][2]], sil = Array.from({ length: N }, (_, n) => { const t = 2 * Math.PI * n / N; return add(mul(X, r * Math.cos(t)), mul(Y, r * Math.sin(t))); }).filter(q => dotv(q, u) < 0);
+        const bowl = poly(hull(rim.concat(sil).map(q => sp(C, q))), ca, '#fff'), fr = q => dot3(R[2], q) >= 0;
+        const half = front => { const pts = rim.map((q, n) => ({ q, n })).filter(o => fr(o.q) === front); if (pts.length < 2) return ''; const n0 = pts.findIndex((o, m) => m === 0 ? (pts[pts.length - 1].n + 1) % N !== o.n : pts[m - 1].n + 1 !== o.n), ord = n0 > 0 ? pts.slice(n0).concat(pts.slice(0, n0)) : pts; return poly(ord.map(o => sp(C, o.q)), ca, 'none', false); };
+        const fd = [Math.cos(aa), Math.sin(aa), 0], fing = j.t === 'doigt' ? line(C, mul(fd, rb), mul(fd, r + 9 * k), cb) : '', fingFront = dot3(R[2], fd) >= 0, bl = ball(C, mul(ob, 0), rb, cb);
+        if (dot3(R[2], u) > 0) h += bowl + half(false) + (fingFront ? '' : fing) + bl + half(true) + (fingFront ? fing : ''); // on voit l'intérieur de la calotte
+        else h += (fingFront ? '' : fing) + bl + bowl + poly(rim.map(q => sp(C, q)), ca, 'none') + (fingFront ? fing : '');
         break; }
-      case 'appui': h += plate(C, mul(d, -2.5 * k), f.b, f.c, 12 * k, ca) + plate(C, mul(d, 2.5 * k), f.b, f.c, 10 * k, cb); break;
-      case 'annulaire': { let o = add(R[1], mul(d, -dot3(R[1], d))); o = Math.hypot(...o) < 0.2 ? basis(d)[1] : norm3(o); const e = norm3(cross(o, d)), r = 8 * k, Lh = 16 * k; // gouttière ouverte vers le haut de l'écran
+      case 'appui': h += plate(C, mul(d, -2.5 * k), f.b, f.c, 12 * k, ca) + plate(C, add(obT, mul(d, 2.5 * k)), f.b, f.c, 10 * k, cb); break;
+      case 'annulaire': { const o = j.perp ? f.c : (j.ou === 'z' ? f.c : f.b); const e = norm3(cross(o, d)), r = 8 * k, Lh = 16 * k; // gouttière ouverte selon z ou dans le plan (j.ou), dans le repère du mécanisme
         const arc = (t0, a0, a1) => Array.from({ length: 25 }, (_, n) => { const t = a0 + (a1 - a0) * n / 24; return sp(C, add(mul(d, t0), add(mul(e, r * Math.cos(t)), mul(o, r * Math.sin(t))))); });
-        const band = (a0, a1) => arc(-Lh, a0, a1).concat(arc(Lh, a0, a1).reverse()), fq = dot3(R[2], e) >= 0 ? [1.5 * Math.PI, 2 * Math.PI] : [Math.PI, 1.5 * Math.PI];
-        h += poly(band(Math.PI, 2 * Math.PI), ca, '#fff') + axisDash(C, d, Lh) + ball(C, mul(o, -1.5 * k), 6.5 * k, cb) + poly(band(fq[0], fq[1]), ca, '#fff');
+        const band = (a0, a1) => arc(-Lh, a0, a1).concat(arc(Lh, a0, a1).reverse()), ce = dot3(R[2], e), co = dot3(R[2], o), ts = Array.from({ length: 49 }, (_, n) => Math.PI + Math.PI * n / 48).filter(t => Math.cos(t) * ce + Math.sin(t) * co > 0.02), fq = ts.length > 1 ? [ts[0], ts[ts.length - 1]] : null; // paroi extérieure tournée vers l'observateur : elle cache le bas de la sphère
+        h += poly(band(Math.PI, 2 * Math.PI), ca, '#fff') + axisDash(C, d, Lh) + (() => { // tige de la pièce b dans l'axe : visible dans la gouttière jusqu'à la sphère (cachée par la paroi avant)
+          const j0 = S.liaisons[i], sg = new Set(), bc = add(mul(d, dotv(ob, d)), mul(o, -1.5 * k));
+          S.barres.forEach(bb => { if (bb.s !== j.b || bb.cons) return; bb.pts.forEach((q, n) => { if (Math.hypot(q[0] - j0.x, q[1] - j0.y, bz(bb, n) - (+j0.z || 0)) > 1e-6) return; [n - 1, n + 1].forEach(m => { if (m < 0 || m >= bb.pts.length) return; const w = norm3([bb.pts[m][0] - q[0], bb.pts[m][1] - q[1], bz(bb, m) - bz(bb, n)]); if (w && Math.abs(dotv(w, frame(j0).d)) > 0.5) sg.add(Math.sign(dotv(w, frame(j0).d))); }); });
+            for (let n = 0; n < bb.pts.length - 1; n++) { const A = [...bb.pts[n], bz(bb, n)], U = [bb.pts[n + 1][0] - A[0], bb.pts[n + 1][1] - A[1], bz(bb, n + 1) - A[2]], L2 = dotv(U, U); if (L2 < 1e-12) continue; const t = dotv([j0.x - A[0], j0.y - A[1], (+j0.z || 0) - A[2]], U) / L2; if (t <= 1e-6 || t >= 1 - 1e-6) continue; const X = add(A, mul(U, t)); if (Math.hypot(X[0] - j0.x, X[1] - j0.y, X[2] - (+j0.z || 0)) > 1e-6) continue; const w = norm3(U); if (Math.abs(dotv(w, frame(j0).d)) > 0.5) { sg.add(1); sg.add(-1); } } });
+          return [...sg].map(s2 => line(C, add(bc, mul(d, s2 * 6.5 * k)), mul(d, s2 * Lh), cb, SW)).join(''); })() + ball(C, add(mul(d, dotv(ob, d)), mul(o, -1.5 * k)), 6.5 * k, cb) + (fq ? poly(band(fq[0], fq[1]), ca, '#fff') : '');
         h += poly(arc(dot3(R[2], d) >= 0 ? Lh : -Lh, Math.PI, 2 * Math.PI), ca, 'none', false); break; }
-      case 'rectiligne': { const L = j.perp ? f.b : (j.ligne === 'plan' ? f.b : f.c), M = norm3(cross(d, L)); const V = [-1, 1].flatMap(s => [mul(L, s * 10 * k), add(mul(L, s * 10 * k), add(mul(d, 11 * k), mul(M, 6 * k))), add(mul(L, s * 10 * k), add(mul(d, 11 * k), mul(M, -6 * k)))]);
+      case 'rectiligne': { const L = j.perp ? f.b : (j.ligne === 'plan' ? f.b : f.c), M = norm3(cross(d, L)); const V = [-1, 1].flatMap(s => [add(obT, mul(L, s * 10 * k)), add(obT, add(mul(L, s * 10 * k), add(mul(d, 11 * k), mul(M, 6 * k)))), add(obT, add(mul(L, s * 10 * k), add(mul(d, 11 * k), mul(M, -6 * k))))]);
         h += plate(C, Z, L, M, 14 * k, ca) + solid(C, V, [[0, 1, 2], [3, 4, 5], [0, 1, 4, 3], [1, 2, 5, 4], [2, 0, 3, 5]], cb); break; }
-      case 'ponctuelle': h += plate(C, Z, f.b, f.c, 13 * k, ca) + ball(C, mul(d, 6 * k), 6 * k, cb); break;
+      case 'ponctuelle': h += plate(C, Z, f.b, f.c, 13 * k, ca) + ball(C, add(obT, mul(d, 6 * k)), 6 * k, cb); break;
     }
     const lo = j.lo || [9, -9];
     if (E.names) h += `<text x="${fmtn(C[0] + (lo[0] + 6) * k)}" y="${fmtn(C[1] + (lo[1] - 6) * k)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="#5d6470" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(j.nom)}</text>`;
-    g += h;
+    L3.push({ dep, h });
   });
+  (bars3 || []).forEach(B => { // barres découpées en petits morceaux : chacun a sa profondeur
+    const W = B.p3.map(q => [toS(dot3(R[0], q), dot3(R[1], q), v), dot3(R[2], q)]), c = col(B.s), hi = sel && sel.k === 'b' && sel.i === B.i;
+    for (let m = 0; m < W.length - 1; m++) { const [P, zP] = W[m], [Q, zQ] = W[m + 1], nP = Math.max(1, Math.ceil(Math.hypot(Q[0] - P[0], Q[1] - P[1]) / 12));
+      for (let r = 0; r < nP; r++) { const t0 = r / nP, t1 = (r + 1) / nP, A = [P[0] + (Q[0] - P[0]) * t0, P[1] + (Q[1] - P[1]) * t0], Bq = [P[0] + (Q[0] - P[0]) * t1, P[1] + (Q[1] - P[1]) * t1], xy = `x1="${fmtn(A[0])}" y1="${fmtn(A[1])}" x2="${fmtn(Bq[0])}" y2="${fmtn(Bq[1])}"`;
+        L3.push({ dep: zP + (zQ - zP) * (t0 + t1) / 2, seg: B.i + ':' + m + ':' + B.p3.length + ':' + fmtn(P[0]), r, A, B: Bq, c, hi }); } } });
+  // entre deux liaisons (dans l'ordre de profondeur), les morceaux voisins d'un même segment forment un seul trait : pas de bouts ronds superposés (aspect pointillé)
+  let bucket = []; const flush = () => { const G = {}; bucket.forEach(o => (G[o.seg] = G[o.seg] || []).push(o)); Object.values(G).forEach(arr => { arr.sort((a, b) => a.r - b.r); let run = null;
+      const out = () => { if (!run) return; const xy = `x1="${fmtn(run.A[0])}" y1="${fmtn(run.A[1])}" x2="${fmtn(run.B[0])}" y2="${fmtn(run.B[1])}"`; g += (run.hi ? `<line ${xy} stroke="#E5007D" stroke-opacity=".28" stroke-width="11" stroke-linecap="round"/>` : '') + `<line ${xy} stroke="${run.c}" stroke-width="${SW}" stroke-linecap="round"/>`; };
+      arr.forEach(o => { if (run && o.r === run.r1 + 1) { run.B = o.B; run.r1 = o.r; } else { out(); run = { ...o, r1: o.r }; } }); out(); }); bucket = []; };
+  L3.sort((a, b) => a.dep - b.dep).forEach(o => { if (o.seg) bucket.push(o); else { flush(); g += o.h; } });
+  flush();
   return g;
 }
 function viewTriad(v, R) {
@@ -1255,10 +1315,10 @@ function viewTriad(v, R) {
   return g + '</g>';
 }
 function viewSVG(v, opt = {}) {
-  const { T, jmap, pr, R } = viewScene(v), under = viewTransSVG(v, pr), S0 = S;
-  let sel = null; if (!opt.noSel && E.sel) { if (E.sel.k === 'j' && jmap[E.sel.i] != null) sel = { k: 'j', i: jmap[E.sel.i] }; else if (E.sel.k === 'b') sel = E.sel; }
+  const { T, jmap, pr, R, bars3 } = viewScene(v), under = viewTransSVG(v, pr), S0 = S;
+  let sel = null; if (!opt.noSel && E.sel) { if (E.sel.k === 'j' && jmap[E.sel.i] != null) sel = { k: 'j', i: jmap[E.sel.i] }; }
   S = T; let g;
-  const over = () => { S = S0; const out = joints3D(v, R, opt.noSel ? null : E.sel); S = T; return out; };
+  const over = () => { S = S0; const out = joints3D(v, R, opt.noSel ? null : E.sel, bars3); S = T; return out; };
   try { g = renderScene(v, { grid: false, names: E.names, sel, triad: false, cotes: false, hideC: S0.showC === false, under: () => under, over }); } finally { S = S0; }
   return g + viewTriad(v, R) + (opt.noLabel ? '' : `<text x="${v.W - 14}" y="${v.H - 60}" text-anchor="end" font-family="Poppins, sans-serif" font-size="13" font-weight="600" fill="#2C7FBF">${VIEW_NOM[E.view]}</text>`);
 }
@@ -1293,7 +1353,7 @@ function draw() {
 }
 function allPts() {
   const P = [];
-  S.barres.forEach(b => b.pts.forEach(p => P.push(p))); S.liaisons.forEach(j => { if (j.t === 'roue') { const G = roueGeom(j); if (G) { const e = Math.max(1.1 * G.R, ...solLR(j, G)); P.push([G.O0[0] - e, G.O0[1] - e], [G.O0[0] + e, G.O0[1] + e]); } } else if (j.t === 'came') { const G = camGeom(j); if (G) { const R = G.R0 + (+j.h || 0) + G.rg; P.push([G.O0[0] - R, G.O0[1] - R], [G.O0[0] + R, G.O0[1] + R]); } } else if (isTrans(j)) { const G = transGeom(j); if (G) { P.push([G.Oa[0] - G.ra, G.Oa[1] - G.ra], [G.Oa[0] + G.ra, G.Oa[1] + G.ra], [G.Ob[0] - G.rb, G.Ob[1] - G.rb], [G.Ob[0] + G.rb, G.Ob[1] + G.rb]); } } else P.push([j.x, j.y]); }); S.batis.forEach(b => P.push([b.x, b.y]));
+  S.barres.forEach(b => b.pts.forEach(p => P.push(p))); S.liaisons.forEach(j => { if (j.t === 'roue') { const G = roueGeom(j); if (G) { const e = Math.max(1.1 * G.R, ...solLR(j, G)); P.push([G.O0[0] - e, G.O0[1] - e], [G.O0[0] + e, G.O0[1] + e]); } } else if (j.t === 'came') { const G = camGeom(j); if (G) { const R = G.R0 + (+j.h || 0) * (j.loi === 'exc' ? 2 : 1) + G.rg; P.push([G.O0[0] - R, G.O0[1] - R], [G.O0[0] + R, G.O0[1] + R]); } } else if (isTrans(j)) { const G = transGeom(j); if (G) { P.push([G.Oa[0] - G.ra, G.Oa[1] - G.ra], [G.Oa[0] + G.ra, G.Oa[1] + G.ra], [G.Ob[0] - G.rb, G.Ob[1] - G.rb], [G.Ob[0] + G.rb, G.Ob[1] + G.rb]); } } else P.push([j.x, j.y]); }); S.batis.forEach(b => P.push([b.x, b.y]));
   S.solides.forEach(s => { if (s.rep && s.rep.on) P.push([s.rep.x, s.rep.y]); });
   (S.cotes || []).forEach(c => c.pts.forEach(p => P.push(p)));
   (S.marks || []).forEach(m => P.push([m.x, m.y]));
@@ -1415,7 +1475,7 @@ function rotHandles(v) { // poignées de rotation de l'élément sélectionné (
   const sl = E.sel; if (!sl) return [];
   const ss = symScale(v), H = [], mk = (k, x, y, a, r) => { const [cx, cy] = toS(x, y, v); H.push({ k, cx, cy, a, hx: cx + r * Math.cos(a * D2R), hy: cy - r * Math.sin(a * D2R) }); };
   if (sl.k === 'j' && S.liaisons[sl.i] && S.liaisons[sl.i].t === 'roue') { const j = S.liaisons[sl.i], G = roueGeom(j); if (G) { const tr = Math.atan2(-G.n0[0], G.n0[1]) / D2R, [gl, gr] = solLR(j, G); mk('rs', G.O0[0], G.O0[1], Math.atan2(-G.n0[1], -G.n0[0]) / D2R, G.R * v.k + 22 * ss); mk('rr', G.O0[0], G.O0[1], tr + 45, G.R * v.k); mk('gr', G.I0[0], G.I0[1], tr, gr * v.k); mk('gl', G.I0[0], G.I0[1], tr + 180, gl * v.k); } return H; }
-  if (sl.k === 'j') { const j = S.liaisons[sl.i]; if (!j || isTrans(j)) return H; mk('ang', j.x, j.y, +j.ang || 0, 34 * ss); if (hasEa(j)) mk('ea', j.x, j.y, (+j.ang || 0) + EA_A[j.t] + eaOf(j), 26 * ss); if (false) mk('aa', j.x, j.y, (+j.ang || 0) + aaOf(j), 26 * ss); }
+  if (sl.k === 'j') { const j = S.liaisons[sl.i]; if (!j || isTrans(j)) return H; if (j.t === 'rotule' || j.t === 'doigt') mk('op', j.x, j.y, (+j.ang || 0) + 90, 30 * ss); /* ouverture de la calotte */ else mk('ang', j.x, j.y, +j.ang || 0, 34 * ss); if (hasEa(j)) mk('ea', j.x, j.y, (+j.ang || 0) + EA_A[j.t] + eaOf(j), 26 * ss); if (false) mk('aa', j.x, j.y, (+j.ang || 0) + aaOf(j), 26 * ss); }
   else if (sl.k === 't') { const b = S.batis[sl.i]; if (b) mk('ang', b.x, b.y, +b.ang || 0, 26 * ss); }
   else if (sl.k === 'r') { const r = (S.solides[sl.i] || {}).rep; if (r && r.on) { mk('ang', r.x, r.y, +r.ang || 0, (+r.lx || 42) + 22); mk('lx', r.x, r.y, +r.ang || 0, +r.lx || 42); mk('ly', r.x, r.y, (+r.ang || 0) + 90, +r.ly || 42); } }
   return H;
@@ -1680,7 +1740,7 @@ cv.addEventListener('pointermove', e => {
     if (r.w === 'lx' || r.w === 'ly') { const b = ((+it.ang || 0) + (r.w === 'ly' ? 90 : 0)) * D2R; it[r.w] = Math.max(10, Math.round((px - cx) * Math.cos(b) - (py - cy) * Math.sin(b))); draw(); return; }
     if (r.w === 'aa') { it.aa = (((a - (+it.ang || 0)) % 360) + 360) % 360; }
     else if (r.w === 'ea') { a -= (+it.ang || 0) + EA_A[it.t]; if (it.t === 'encastrement') { while (a > 180) a -= 360; while (a <= -180) a += 360; } else a = ((a % 360) + 360) % 360; it.ea = a; }
-    else { while (a > 180) a -= 360; while (a <= -180) a += 360; it.ang = a; }
+    else { if (r.w === 'op') a -= 90; while (a > 180) a -= 360; while (a <= -180) a += 360; it.ang = a; }
     draw(); return;
   }
   if (drag.lab) { // nom déplacé à la souris
@@ -1871,16 +1931,17 @@ function renderProps() {
       <span class="l">Point du suiveur (mm)</span><span class="xy"><input class="in" data-p="fpx" value="${fmt(j.fp[0], 2)}" aria-label="x"><input class="in" data-p="fpy" value="${fmt(j.fp[1], 2)}" aria-label="y"></span>
       <span class="l">Rayon de base R<sub>0</sub></span><span>${G ? fmt(G.R0, 2) + ' mm' : '—'} <span class="sub">(distance du suiveur au centre${j.sv === 'galet' ? ' − rayon du galet' : ''})</span></span>
       <label for="p-loi">Loi de levée</label><select class="in" id="p-loi" data-p="loi">${Object.entries(CAM_LOIS).map(([k, l]) => `<option value="${k}" ${k === j.loi ? 'selected' : ''}>${l}</option>`).join('')}</select>
-      <label for="p-h">Levée h (mm)</label><input class="in" id="p-h" data-p="h" value="${fmt(j.h, 2)}">
+      ${j.loi === 'exc' ? `<label for="p-h">Excentricité e (mm)</label><input class="in" id="p-h" data-p="h" value="${fmt(j.h, 2)}">
+      <span class="l">Disque</span><span>rayon ${G ? fmt(G.R0 + (+j.h || 0), 2) + ' mm' : '—'} <span class="sub">(R<sub>0</sub> + e), course 2e = ${fmt(2 * (+j.h || 0), 2)} mm</span></span>` : `<label for="p-h">Levée h (mm)</label><input class="in" id="p-h" data-p="h" value="${fmt(j.h, 2)}">
       <label for="p-b1">Montée (°)</label><input class="in" id="p-b1" data-p="b1" value="${fmt(j.b1, 1)}">
       <label for="p-b2">Arrêt haut (°)</label><input class="in" id="p-b2" data-p="b2" value="${fmt(j.b2, 1)}">
       <label for="p-b3">Descente (°)</label><input class="in" id="p-b3" data-p="b3" value="${fmt(j.b3, 1)}">
-      <span class="l">Arrêt bas</span><span>${fmt(b4, 1)}°${b4 < 0 ? ' <span class="note ko">total &gt; 360°</span>' : ''}</span>
+      <span class="l">Arrêt bas</span><span>${fmt(b4, 1)}°${b4 < 0 ? ' <span class="note ko">total &gt; 360°</span>' : ''}</span>`}
     </div>
     <div class="sub" style="margin:6px 0 4px">Loi de levée s(θ) sur un tour de came :</div>${camLawSVG(j)}
     <div><div class="sub" style="margin:6px 0 4px">Contact modélisé par une liaison cylindre-plan au point I, de normale n (vers le centre). Torseur {V<sub>${j.b}/${j.a}</sub>} en I :</div>${torsHTML(j, sel.i)}</div>
-    <p class="sub">Profil polaire ρ = R<sub>0</sub> + s(θ) : la came tourne dans le sens trigonométrique, et la position dessinée est au milieu de l'arrêt bas. Avec un suiveur à pointe aligné sur le centre, la levée suit exactement la loi. Avec un suiveur plat ou à galet, la simulation calcule le mouvement réel du suiveur.</p>
-    ${j.a === j.b ? '<p class="note ko">La came et le suiveur doivent être deux solides différents.</p>' : ''}${!G ? '<p class="note ko">Choisissez le pivot (axe z) de la came.</p>' : ''}${b4 < 0 ? '<p class="note ko">Montée + arrêt haut + descente doivent faire au plus 360°.</p>' : ''}`;
+    ${j.loi === 'exc' ? `<p class="sub">Excentrique : disque de rayon R<sub>0</sub> + e dont le centre est à e du pivot, du côté opposé au suiveur (position dessinée = levée nulle). Avec un poussoir plat perpendiculaire, la levée vaut exactement e(1 − cos θ).</p>` : ''}<p class="sub" ${j.loi === 'exc' ? 'hidden' : ''}>Profil polaire ρ = R<sub>0</sub> + s(θ) : la came tourne dans le sens trigonométrique, et la position dessinée est au milieu de l'arrêt bas. Avec un suiveur à pointe aligné sur le centre, la levée suit exactement la loi. Avec un suiveur plat ou à galet, la simulation calcule le mouvement réel du suiveur.</p>
+    ${j.a === j.b ? '<p class="note ko">La came et le suiveur doivent être deux solides différents.</p>' : ''}${!G ? '<p class="note ko">Choisissez le pivot (axe z) de la came.</p>' : ''}${b4 < 0 && j.loi !== 'exc' ? '<p class="note ko">Montée + arrêt haut + descente doivent faire au plus 360°.</p>' : ''}`;
       return;
     }
     if (isTrans(j)) {
@@ -1917,6 +1978,7 @@ function renderProps() {
       ${planAx ? `<span class="l">${esc(T.dir)}</span><span class="seg" role="radiogroup" data-seg="perp"><button type="button" role="radio" data-v="0" aria-checked="${!j.perp}">dans le plan</button><button type="button" role="radio" data-v="1" aria-checked="${j.perp}">selon z</button></span>` : ''}
       <label for="p-ang">${!planAx ? esc(T.dir) + ' (°)' : j.perp ? (j.t === 'rectiligne' ? 'Ligne de contact (°)' : 'Orientation du symbole (°)') : 'Angle avec x (°)'}</label><input class="in" id="p-ang" data-p="ang" value="${fmt(j.ang, 2)}">
       ${j.t === 'rectiligne' && !j.perp ? `<span class="l">Ligne de contact</span><span class="seg" role="radiogroup" data-seg="ligne"><button type="button" role="radio" data-v="perp" aria-checked="${j.ligne !== 'plan'}">selon z</button><button type="button" role="radio" data-v="plan" aria-checked="${j.ligne === 'plan'}">dans le plan</button></span>` : ''}
+      ${j.t === 'annulaire' && !j.perp ? `<span class="l">Ouverture (3D)</span><span class="seg" role="radiogroup" data-seg="ou"><button type="button" role="radio" data-v="plan" aria-checked="${j.ou !== 'z'}">dans le plan</button><button type="button" role="radio" data-v="z" aria-checked="${j.ou === 'z'}">selon z</button></span>` : ''}
       ${(j.t === 'ponctuelle' || (j.t === 'rectiligne' && j.ligne !== 'plan')) && !j.perp ? `<label for="p-r">Rayon côté b (mm)</label><input class="in" id="p-r" data-p="r" value="${fmt(j.r || 0, 3)}" title="Rayon de courbure de la surface du solide b au contact (galet, came circulaire) ; 0 pour une pointe. Sert à la simulation.">` : ''}
       ${false ? `<label for="p-aa">Attache de la pièce a (°)</label><input class="in" id="p-aa" data-p="aa" value="${fmt(aaOf(j), 2)}">` : ''}
       ${hasEa(j) ? `<label for="p-ea">${j.t === 'appui' ? 'Attache de la pièce b (°)' : 'Angle de b par rapport à a (°)'}</label><input class="in" id="p-ea" data-p="ea" value="${fmt(eaOf(j), 2)}">` : ''}
@@ -2332,13 +2394,21 @@ function simDraw() {
     });
     return g;
   };
-  svg.innerHTML = renderScene(v, { grid: true, names: E.names, pose: P || undefined, over, hideL: S.sim.showL === false, hideA: S.sim.showA === false, hideM: S.sim.showP === false, hideC: S.sim.showC === false });
+  if (SIMV.v !== 'face') { // lecture dans une vue : dessus, gauche ou 3D
+    const sv0 = [E.view, E.vk, E.vpan]; E.view = SIMV.v; E.vk = SIMV.k; E.vpan = SIMV.pan; VIEWPOSE = P;
+    try { const vv = viewV(v.W, v.H), R = camR(), pj = q => toS(dot3(R[0], q), dot3(R[1], q), vv); let g = viewSVG(vv, { noSel: true });
+      if (P) S.points.forEach((p, i) => { const c = PTCOL[i % PTCOL.length];
+        if (S.sim.traj !== false) g += `<polyline points="${SIM.frames.map(F => pj([...WP(F[p.s] || [0, 0, 0], [p.x, p.y]), +p.z || 0])).map(q => fmtn(q[0]) + ',' + fmtn(q[1])).join(' ')}" fill="none" stroke="${c}" stroke-width="1.6" stroke-dasharray="5 3" opacity=".9"/>`;
+        if (S.sim.showP === false) return; const [x, y] = pj([...WP(P[p.s] || [0, 0, 0], [p.x, p.y]), +p.z || 0]);
+        g += `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="4.5" fill="${c}" stroke="#fff" stroke-width="1.5"/><text x="${fmtn(x + 7)}" y="${fmtn(y + 14)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(p.nom)}</text>`; });
+      svg.innerHTML = g; } finally { [E.view, E.vk, E.vpan] = sv0; VIEWPOSE = null; }
+  } else svg.innerHTML = renderScene(v, { grid: true, names: E.names, pose: P || undefined, over, hideL: S.sim.showL === false, hideA: S.sim.showA === false, hideM: S.sim.showP === false, hideC: S.sim.showC === false });
   const s = S.sim, mi = S.liaisons.findIndex(j => j.nom === s.motor);
   $('#sim-read').textContent = SIM.frames.length ? `${s.forRot ? 'θ' : 'λ'} ${s.motor} = ${fmt(SIM.qs[SIM.k], 1)} ${s.forRot ? '°' : 'mm'}  ·  position ${SIM.k + 1} / ${SIM.frames.length}` : '';
   const sl = $('#sim-k'); sl.max = Math.max(0, SIM.frames.length - 1); if (+sl.value !== SIM.k) sl.value = SIM.k;
   simChart();
 }
-const SV = { k: 3, cx: 0, cy: 0, W: 800, H: 500 };
+const SV = { k: 3, cx: 0, cy: 0, W: 800, H: 500 }, SIMV = { v: 'face', k: 1, pan: [0, 0] };
 function simFit() {
   const svg = $('#sim-cv'); SV.W = svg.clientWidth || SV.W; SV.H = svg.clientHeight || SV.H;
   const xs = [], ys = [];
@@ -2428,12 +2498,17 @@ $('#sim-pts').addEventListener('change', e => {
 });
 $('#sim-pts').addEventListener('click', e => { const d = e.target.closest('[data-pdel]'); if (!d) return; S.points.splice(+d.dataset.pdel, 1); save(); simPanel(); simDraw(); });
 const TIP_SIM = 'Lecture : ▶. Le curseur choisit la position. Glisser le fond : déplacer la vue ; molette : zoom.';
+const TIP_SIMV = 'Lecture : ▶. Vue 3D : glisser pour tourner, clic droit pour déplacer, molette pour zoomer. Vues de dessus et de gauche : glisser pour déplacer.';
+$('#sim-view').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; SIMV.v = b.dataset.v; SIMV.k = 1; SIMV.pan = [0, 0]; $$('#sim-view button').forEach(x => x.setAttribute('aria-checked', String(x === b))); $('#sim-tip').textContent = SIMV.v === 'face' ? TIP_SIM : TIP_SIMV; simDraw(); });
 (() => {
   const sv = $('#sim-cv'); let pan = null, ptDrag = null;
   const ept = e => { const r = sv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   const toWs = (px, py) => [SV.cx + (px - SV.W / 2) / SV.k, SV.cy - (py - SV.H / 2) / SV.k];
+  let vd = null; // vues de la simulation : glisser = rotation (3D) ou déplacement ; molette = zoom
+  sv.addEventListener('contextmenu', e => { if (SIMV.v !== 'face') e.preventDefault(); });
   sv.addEventListener('pointerdown', e => {
     const [px, py] = ept(e);
+    if (SIMV.v !== 'face') { if (SIM.addPt) toast('Les points se placent en vue de face.'); vd = { p: [px, py], yaw: E.yaw, pitch: E.pitch, pan: [...SIMV.pan], rot: SIMV.v === '3d' && e.button !== 2 }; sv.setPointerCapture(e.pointerId); return; }
     if (SIM.addPt && SIM.frames.length) {
       const P = SIM.frames[SIM.k]; let best = null, bd = 14;
       S.liaisons.forEach(j => { const w = WP(P[j.b], [j.x, j.y]), q = toS(...w, SV), d = Math.hypot(q[0] - px, q[1] - py); if (d < bd) { bd = d; best = { s: j.b, x: j.x, y: j.y }; } });
@@ -2454,10 +2529,11 @@ const TIP_SIM = 'Lecture : ▶. Le curseur choisit la position. Glisser le fond 
     pan = { p: [px, py], c: [SV.cx, SV.cy] }; sv.setPointerCapture(e.pointerId);
   });
   sv.addEventListener('pointermove', e => {
+    if (vd) { const [px, py] = ept(e), dx = px - vd.p[0], dy = py - vd.p[1]; if (vd.rot) { E.yaw = vd.yaw + dx * 0.5; E.pitch = Math.max(-89, Math.min(89, vd.pitch + dy * 0.5)); } else SIMV.pan = [vd.pan[0] + dx, vd.pan[1] + dy]; simDraw(); return; }
     if (ptDrag != null) { const [px, py] = ept(e), w = toWs(px, py), q = S.points[ptDrag], ps = SIM.frames[SIM.k][q.s] || [0, 0, 0], c = Math.cos(-ps[0]), sn = Math.sin(-ps[0]), dx = w[0] - ps[1], dy = w[1] - ps[2]; q.x = +(c * dx - sn * dy).toFixed(2); q.y = +(sn * dx + c * dy).toFixed(2); simDraw(); return; }
     if (!pan) return; const [px, py] = ept(e); SV.cx = pan.c[0] - (px - pan.p[0]) / SV.k; SV.cy = pan.c[1] + (py - pan.p[1]) / SV.k; simDraw(); });
-  sv.addEventListener('pointerup', () => { pan = null; if (ptDrag != null) { ptDrag = null; save(); simPanel(); simDraw(); } });
-  sv.addEventListener('wheel', e => { e.preventDefault(); const [px, py] = ept(e), [wx, wy] = toWs(px, py); SV.k = Math.max(0.2, Math.min(40, SV.k * Math.exp(-e.deltaY * 0.0015))); SV.cx = wx - (px - SV.W / 2) / SV.k; SV.cy = wy + (py - SV.H / 2) / SV.k; simDraw(); }, { passive: false });
+  sv.addEventListener('pointerup', () => { pan = null; vd = null; if (ptDrag != null) { ptDrag = null; save(); simPanel(); simDraw(); } });
+  sv.addEventListener('wheel', e => { e.preventDefault(); if (SIMV.v !== 'face') { SIMV.k = Math.max(0.2, Math.min(20, SIMV.k * Math.exp(-e.deltaY * 0.0015))); simDraw(); return; } const [px, py] = ept(e), [wx, wy] = toWs(px, py); SV.k = Math.max(0.2, Math.min(40, SV.k * Math.exp(-e.deltaY * 0.0015))); SV.cx = wx - (px - SV.W / 2) / SV.k; SV.cy = wy + (py - SV.H / 2) / SV.k; simDraw(); }, { passive: false });
 })();
 
 /* ================= exemples ================= */
@@ -2491,11 +2567,12 @@ const EXAMPLES = [
     liaisons: [Lj('O', 'pivot', 0, 1, 0, 0, { perp: true }), Lj('C', 'pivot', 0, 2, 80, -10, { perp: true }), Lj('G', 'pivglis', 2, 3, 55, 15, { ang: 135 }), Lj('D', 'pivot', 3, 1, 30, 40, { perp: true })],
     barres: [Bb(1, 0, 0, 30, 40, -60, 40, -70, 70), Bb(2, 80, -10, 55, 15), Bb(3, 55, 15, 30, 40), Bb(0, 0, 0, 0, -14), Bb(0, 80, -10, 80, -22)],
     batis: [{ x: 0, y: -14, ang: 0 }, { x: 80, y: -22, ang: 0 }], points: [{ nom: 'E', s: 1, x: -70, y: 70 }], sim: { motor: 'G', min: -12, max: 25, forRot: false }, act: 1 } },
-  { nom: 'Came excentrique et poussoir plat', d: 'Came (pivot), poussoir (glissière), contact cylindre-plan : h = 1 en spatial, 0 en plan. Animation : levée du poussoir.', tag: 'plan', s: {
+  { nom: 'Came excentrique et poussoir plat', d: 'Liaison Came, loi « aucune » : disque de rayon 25 mm décalé de e = 8 mm, poussoir plat en glissière. Levée e(1 − cos θ) ; h = 1 en spatial, 0 en plan.', tag: 'plan', s: {
     titre: 'Came excentrique (e = 8 mm) et poussoir plat', solides: sol('Came', 'Poussoir'),
-    liaisons: [Lj('O', 'pivot', 0, 1, 0, 0, { perp: true }), Lj('I', 'rectiligne', 2, 1, 8, 25, { ang: 270, r: 25 }), Lj('G', 'glissiere', 0, 2, 8, 60, { ang: 90 })],
-    barres: [...circ(1, 8, 0, 25, 36), Bb(1, 0, 0, 8, 0), Bb(2, -18, 25, 34, 25), Bb(2, 8, 25, 8, 85), Bb(0, 0, 0, 0, -32), Bb(0, 8, 60, 32, 60)],
-    batis: [{ x: 0, y: -32, ang: 0 }, { x: 32, y: 60, ang: 90 }], points: [{ nom: 'T', s: 2, x: 8, y: 85 }], sim: { motor: 'O' }, act: 1 } },
+    liaisons: [Lj('O', 'pivot', 0, 1, 0, 0, { perp: true }), Lj('G', 'glissiere', 0, 2, 0, 60, { ang: 90 }),
+      Lj('I', 'came', 1, 2, 0, 17, { pa: 'O', fp: [0, 17], sv: 'plat', rg: 8, loi: 'exc', h: 8, b1: 120, b2: 60, b3: 120 })],
+    barres: [Bb(1, 0, 0, 0, -8), Bb(2, 0, 17, 0, 85), Bb(0, 0, 0, -45, 0, -45, -45), Bb(0, 0, 60, 28, 60)],
+    batis: [{ x: -45, y: -45, ang: 0 }, { x: 28, y: 60, ang: 90 }], points: [{ nom: 'T', s: 2, x: 0, y: 85 }], sim: { motor: 'O', max: 360 }, act: 1 } },
   { nom: 'Vis-écrou (vérin électrique)', d: 'Vis en pivot, écrou guidé en glissière, liaison hélicoïdale : m = 1, h = 4 en spatial.', tag: 'spatial', s: {
     titre: 'Transformation de mouvement par vis-écrou', solides: sol('Vis', 'Écrou'),
     liaisons: [Lj('A', 'pivot', 0, 1, 0, 0), Lj('H', 'helico', 2, 1, 70, 0, { pas: 4 }), Lj('G', 'glissiere', 2, 0, 70, 30)],

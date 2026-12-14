@@ -7,6 +7,7 @@
 **Licence** : non précisée.
 
 ## Liens directs
+- **Utiliser en ligne (GitHub Pages)** : https://fbenardeau.github.io/Logiciels-de-travail/Logiciels_CPGE/SlciLab/SlciLab.html
 - Version en ligne (claude.ai) : https://claude.ai/artifact/4JGboT6zFxG2ywoD7E7ra9
 - Fichier HTML sur GitHub (bouton « Download raw file » pour le télécharger) : https://github.com/fbenardeau/Logiciels-de-travail/blob/main/Logiciels_CPGE/SlciLab/SlciLab.html
 
