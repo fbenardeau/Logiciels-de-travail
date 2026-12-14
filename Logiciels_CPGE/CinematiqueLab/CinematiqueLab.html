@@ -1193,8 +1193,8 @@ function viewScene(v) { // copie du schéma projetée dans le plan de la vue : b
       if (n === 2) { if (e0 && (e0.shaft || !(e1 && e1.shaft))) P3.splice(1, 0, ...route(0, 1)); else if (e1) P3.splice(1, 0, ...route(1, 0).reverse()); }
       else { if (e1) { const r = route(n - 1, n - 2).reverse(); P3.splice(n - 1, 0, ...r); } if (e0) P3.splice(1, 0, ...route(0, 1)); } }
     const P3p = VIEWPOSE ? P3.map(q => [...WP(VIEWPOSE[b.s] || [0, 0, 0], [q[0], q[1]]), q[2]]) : P3;
-    return { ...JSON.parse(JSON.stringify(b)), pts: P3p.map(q => pr(q)), p3: P3p }; });
-  const bars3 = T.barres.map((b, i) => ({ s: b.s, p3: b.p3, i: b._i })).filter((b, i) => !T.barres[i].cons); T.barres = T.barres.filter(b => b.cons);
+    return { ...JSON.parse(JSON.stringify(b)), pts: P3p.map(q => pr(q)), p3: P3p, m0: [...b.pts[0], bz(b, 0)], m1: [...b.pts[b.pts.length - 1], bz(b, b.pts.length - 1)] }; });
+  const bars3 = T.barres.map((b, i) => ({ s: b.s, p3: b.p3, i: b._i, m0: b.m0, m1: b.m1 })).filter((b, i) => !T.barres[i].cons); T.barres = T.barres.filter(b => b.cons);
   T.batis = []; // bâti dessiné en perspective dans le repère x, y, z (joints3D)
   T.marks = (S.marks || []).map(m => { const q = VIEWPOSE ? WP(VIEWPOSE[m.s] || [0, 0, 0], [m.x, m.y]) : [m.x, m.y], P = pr([q[0], q[1], +m.z || 0]); return { ...m, x: P[0], y: P[1] }; });
   T.cotes = []; T.points = []; T.solides = S.solides.map(so => ({ nom: so.nom, c: so.c }));
@@ -1351,7 +1351,7 @@ function viewPick(px, py, v) { // élément le plus proche à l'écran dans une 
   const R = camR(), sp = p => toS(dot3(R[0], p), dot3(R[1], p), v); let best = null, bd = 9;
   const tryP = (p, ref) => { const [x, y] = sp(p), d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = { p, ref }; } };
   if (E.view === '3d') { // en 3D : on saisit un tronçon de barre, qui se déplace parallèlement à lui-même (ailleurs : rotation)
-    let bl = 7; viewScene(v).bars3.forEach(o => { const n = o.p3.length; for (let k = 0; k < n - 1; k++) { const A = sp(o.p3[k]), B = sp(o.p3[k + 1]), dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy; if (L2 < 4) continue; const t = Math.max(0, Math.min(1, ((px - A[0]) * dx + (py - A[1]) * dy) / L2)), d = Math.hypot(px - A[0] - t * dx, py - A[1] - t * dy); if (d < bl) { bl = d; best = { leg: { i: o.i, P: o.p3[k].slice(), Q: o.p3[k + 1].slice(), end: k === 0 || k + 1 === n - 1 }, ref: { k: 'b', i: o.i }, p: o.p3[k].slice() }; } } });
+    let bl = 7; viewScene(v).bars3.forEach(o => { const n = o.p3.length; for (let k = 0; k < n - 1; k++) { const A = sp(o.p3[k]), B = sp(o.p3[k + 1]), dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy; if (L2 < 4) continue; const t = Math.max(0, Math.min(1, ((px - A[0]) * dx + (py - A[1]) * dy) / L2)), d = Math.hypot(px - A[0] - t * dx, py - A[1] - t * dy); if (d < bl) { bl = d; best = { leg: { i: o.i, k, p3: o.p3.map(q => q.slice()), m0: o.m0, m1: o.m1 }, ref: { k: 'b', i: o.i }, p: o.p3[k].slice() }; } } });
     return best; } // en 3D : seules les cassures se déplacent (ailleurs : rotation)
   S.liaisons.forEach((j, i) => { if (!isTrans(j)) tryP([j.x, j.y, +j.z || 0], { k: 'j', i }); });
   S.batis.forEach((t, i) => tryP([t.x, t.y, +t.z || 0], { k: 't', i }));
@@ -1867,12 +1867,21 @@ function viewMove(e) {
   if (vdrag.rot) { E.yaw = vdrag.yaw + dx * 0.5; E.pitch = Math.max(-89, Math.min(89, vdrag.pitch + dy * 0.5)); draw(); return; }
   if (vdrag.pan) { E.vpan = [vdrag.pan0[0] + dx, vdrag.pan0[1] + dy]; draw(); return; }
   if (!vdrag.moved && Math.hypot(dx, dy) < 3) return;
-  if (vdrag.leg) { // tronçon : ses deux bouts deviennent des cassures (si besoin) et glissent ensemble, perpendiculairement au tronçon
-    const L = vdrag.leg; if (!vdrag.moved) { E.vfreeze = true; viewV(1, 1); hist.push(vdrag.start); vdrag.moved = true; L.ia = barVertex(L.i, L.P); L.ib = barVertex(L.i, L.Q); L.ia = barVertex(L.i, L.P); const b = S.barres[L.i]; L.o = [[...b.pts[L.ia], bz(b, L.ia)], [...b.pts[L.ib], bz(b, L.ib)]]; }
-    const R = camR(), a = dx / vdrag.k, b2 = -dy / vdrag.k, u = norm3(L.Q.map((c, m) => c - L.P[m])) || [1, 0, 0], st = e.shiftKey ? 0.1 : 0.5;
-    let D = [0, 1, 2].map(c => a * R[0][c] + b2 * R[1][c]); D = add(D, mul(u, -dotv(D, u))); D = D.map(c => Math.round(c / st) * st);
+  if (vdrag.leg) { // tronçon : il glisse le long de la direction d'un tronçon voisin (il reste parallèle à lui-même, les voisins gardent leur direction)
+    const L = vdrag.leg, n = L.p3.length, R = camR(), dirOf = m => (m < 0 || m >= n - 1) ? null : norm3(L.p3[m + 1].map((c, q) => c - L.p3[m][q]));
+    if (!vdrag.moved) { E.vfreeze = true; viewV(1, 1); hist.push(vdrag.start); vdrag.moved = true; // le tracé affiché de ce morceau de barre devient celui du modèle (cassures)
+      const b = S.barres[L.i], same = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 1e-3; barVertex(L.i, L.m0); barVertex(L.i, L.m1);
+      let i0 = b.pts.findIndex((q, m) => same([...q, bz(b, m)], L.m0)), i1 = b.pts.findIndex((q, m) => same([...q, bz(b, m)], L.m1)), P = L.p3;
+      if (i0 > i1) { [i0, i1] = [i1, i0]; P = P.slice().reverse(); L.k = n - 2 - L.k; L.p3 = P; }
+      const mid = P.filter(p => !same(p, L.m0) && !same(p, L.m1)); if (!b.zs && mid.some(p => Math.abs(p[2]) > 1e-9)) b.zs = b.pts.map(() => 0);
+      b.pts.splice(i0 + 1, i1 - i0 - 1, ...mid.map(p => [p[0], p[1]])); if (b.zs) b.zs.splice(i0 + 1, i1 - i0 - 1, ...mid.map(p => p[2]));
+      L.ia = b.pts.findIndex((q, m) => m > i0 - 1 && same([...q, bz(b, m)], L.p3[L.k])); L.ib = b.pts.findIndex((q, m) => m > L.ia && same([...q, bz(b, m)], L.p3[L.k + 1])); L.o = [L.p3[L.k].slice(), L.p3[L.k + 1].slice()];
+      const u = dirOf(L.k); L.dirs = [dirOf(L.k - 1), dirOf(L.k + 1)].filter(w => w && Math.abs(dotv(w, u)) < 0.99); if (!L.dirs.length) L.dirs = [norm3(cross(u, Math.abs(u[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]))]; }
+    if (L.ia < 0 || L.ib < 0) return;
+    let best = null; L.dirs.forEach(w => { const sx = dot3(R[0], w) * vdrag.k, sy = -dot3(R[1], w) * vdrag.k, s2 = sx * sx + sy * sy; if (s2 < 1e-6) return; const t = (dx * sx + dy * sy) / s2, sc = Math.abs(dx * sx + dy * sy) / Math.sqrt(s2); if (!best || sc > best.sc) best = { w, t, sc }; });
+    if (!best) return; const st = e.shiftKey ? 0.1 : 0.5, t = Math.round(best.t / st) * st, D = mul(best.w, t);
     [L.ia, L.ib].forEach((vi, m) => viewSet({ k: 'b', i: L.i, v: vi }, add(L.o[m], D))); draw();
-    $('#cv-coord').textContent = `déplacement ${fmt(Math.hypot(...D), 1)} mm`; return; }
+    $('#cv-coord').textContent = `déplacement ${fmt(t, 1)} mm selon ${vecName ? vecName(best.w) : ''}`; return; }
   if (!vdrag.moved) { E.vfreeze = true; viewV(1, 1); hist.push(vdrag.start); vdrag.moved = true; if (vdrag.ins) { const b = S.barres[vdrag.ins.i], k = vdrag.ins.v; if (!b.zs && vdrag.p[2]) b.zs = b.pts.map(() => 0); zSplice(b, k, 0, vdrag.p[2]); b.pts.splice(k, 0, [vdrag.p[0], vdrag.p[1]]); if (!b.zs || !b.zs.some(q => q)) delete b.zs; } } // coude automatique : il devient une cassure
   const R = camR(), a = dx / vdrag.k, b = -dy / vdrag.k, st = e.shiftKey ? 0.1 : 0.5;
   const np = [0, 1, 2].map(c => Math.round((vdrag.p[c] + a * R[0][c] + b * R[1][c]) / st) * st);
