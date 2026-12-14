@@ -10,3 +10,9 @@ Logiciels pédagogiques de sciences de l'ingénieur pour les CPGE (lycée Henri 
 | [RdmLab](RdmLab/) | v1.1 | Résistance des matériaux sur poutres droites : efforts, contraintes, flèche, calcul littéral. | [Utiliser en ligne](https://fbenardeau.github.io/Logiciels-de-travail/Logiciels_CPGE/RdmLab/RdmLab.html) · [claude.ai](https://claude.ai/artifact/AMuMMwFXfcthZ6PSePUjHc) · [Fichier HTML](RdmLab/RdmLab.html) |
 | [ChaineLab](ChaineLab/) | v1.3 | Fiches interactives sur la chaîne d'information et d'énergie, avec simulateurs. | [Utiliser en ligne](https://fbenardeau.github.io/Logiciels-de-travail/Logiciels_CPGE/ChaineLab/ChaineLab.html) · [claude.ai](https://claude.ai/artifact/5DJySeDV1xgi2Vva13BU1w) · [Fichier HTML](ChaineLab/ChaineLab.html) |
 | [CinematiqueLab](CinematiqueLab/) | v1.0 | Schémas cinématiques : mobilité, hyperstatisme, simulation du mouvement. | [Utiliser en ligne](https://fbenardeau.github.io/Logiciels-de-travail/Logiciels_CPGE/CinematiqueLab/CinematiqueLab.html) · [claude.ai](https://claude.ai/artifact/6BTpNC28e4CyVpqHr9zU3z) · [Fichier HTML](CinematiqueLab/CinematiqueLab.html) |
+
+## Licence
+
+Les six logiciels de ce dossier sont des logiciels libres, distribués sous licence **GNU GPL v3 ou ultérieure** (GPL-3.0-or-later) : vous pouvez les utiliser, les copier, les modifier et les redistribuer, à condition de garder la même licence et de citer l'auteur. Ils sont fournis sans aucune garantie. Texte complet : [LICENSE](LICENSE) (ou https://www.gnu.org/licenses/gpl-3.0.html).
+
+Copyright (C) 2026 Florian Benardeau. PivotLab reprend pyVot de Cédrick Faury (GPL v2 ou ultérieure). Les bibliothèques intégrées (jsPDF, licence MIT) gardent leur propre licence.

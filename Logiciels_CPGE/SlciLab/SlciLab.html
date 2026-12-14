@@ -1,4 +1,12 @@
 <!DOCTYPE html>
+<!--
+  SlciLab — Copyright (C) 2026 Florian Benardeau (Sciences de l'ingénieur, lycée Henri Loritz, Nancy), réalisé avec l'aide de Claude (IA).
+  Ce programme est un logiciel libre : vous pouvez le redistribuer et/ou le modifier selon les termes de la
+  Licence publique générale GNU (GNU GPL) publiée par la Free Software Foundation, version 3 de la licence
+  ou (à votre choix) toute version ultérieure. Il est distribué dans l'espoir qu'il sera utile, mais SANS
+  AUCUNE GARANTIE. Texte de la licence : https://www.gnu.org/licenses/gpl-3.0.html
+  SPDX-License-Identifier: GPL-3.0-or-later
+-->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -741,7 +749,7 @@ button.pin { display: none; }
   <main id="main"></main>
   <footer class="band" hidden aria-hidden="true">
     <img class="logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCIgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0Ij48ZGVmcz48bGluZWFyR3JhZGllbnQgaWQ9InNsZyIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzNiOGZkMCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzFmNmFhOCIvPjwvbGluZWFyR3JhZGllbnQ+PC9kZWZzPjxyZWN0IHg9IjEiIHk9IjEiIHdpZHRoPSI2MiIgaGVpZ2h0PSI2MiIgcng9IjEzIiBmaWxsPSJ1cmwoI3NsZykiLz48ZyBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS1vcGFjaXR5PSIwLjE4IiBzdHJva2Utd2lkdGg9IjAuOCI+PGxpbmUgeDE9IjIxIiB5MT0iMTAiIHgyPSIyMSIgeTI9IjQ5Ii8+PGxpbmUgeDE9IjMzIiB5MT0iMTAiIHgyPSIzMyIgeTI9IjQ5Ii8+PGxpbmUgeDE9IjQ1IiB5MT0iMTAiIHgyPSI0NSIgeTI9IjQ5Ii8+PGxpbmUgeDE9IjkiIHkxPSIyMiIgeDI9IjU4IiB5Mj0iMjIiLz48bGluZSB4MT0iOSIgeTE9IjM2IiB4Mj0iNTgiIHkyPSIzNiIvPjwvZz48cGF0aCBkPSJNOSA5IFY0OSBINTgiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2ZmZmZmZiIgc3Ryb2tlLW9wYWNpdHk9IjAuNzUiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PGxpbmUgeDE9IjkiIHkxPSIyMy4xNyIgeDI9IjU4IiB5Mj0iMjMuMTciIHN0cm9rZT0iI0ZCRTkwRiIgc3Ryb2tlLXdpZHRoPSIxLjYiIHN0cm9rZS1kYXNoYXJyYXk9IjMgMi41Ii8+PHBhdGggZD0iTTkuMDAsNDguMDAgTDkuNTMsNDcuNTcgTDEwLjA3LDQ2LjM3IEwxMC42MCw0NC41MCBMMTEuMTMsNDIuMTAgTDExLjY3LDM5LjMwIEwxMi4yMCwzNi4yMyBMMTIuNzMsMzMuMDQgTDEzLjI3LDI5LjgzIEwxMy44MCwyNi43MiBMMTQuMzMsMjMuODAgTDE0Ljg3LDIxLjE1IEwxNS40MCwxOC44NCBMMTUuOTMsMTYuOTEgTDE2LjQ3LDE1LjM4IEwxNy4wMCwxNC4yNyBMMTcuNTMsMTMuNTcgTDE4LjA3LDEzLjI2IEwxOC42MCwxMy4zMiBMMTkuMTMsMTMuNzEgTDE5LjY3LDE0LjM3IEwyMC4yMCwxNS4yNyBMMjAuNzMsMTYuMzQgTDIxLjI3LDE3LjU0IEwyMS44MCwxOC44MSBMMjIuMzMsMjAuMDkgTDIyLjg3LDIxLjM2IEwyMy40MCwyMi41NSBMMjMuOTMsMjMuNjUgTDI0LjQ3LDI0LjYyIEwyNS4wMCwyNS40NCBMMjUuNTMsMjYuMTEgTDI2LjA3LDI2LjYxIEwyNi42MCwyNi45NCBMMjcuMTMsMjcuMTEgTDI3LjY3LDI3LjE0IEwyOC4yMCwyNy4wMiBMMjguNzMsMjYuNzkgTDI5LjI3LDI2LjQ2IEwyOS44MCwyNi4wNSBMMzAuMzMsMjUuNTggTDMwLjg3LDI1LjA4IEwzMS40MCwyNC41NyBMMzEuOTMsMjQuMDYgTDMyLjQ3LDIzLjU3IEwzMy4wMCwyMy4xMiBMMzMuNTMsMjIuNzEgTDM0LjA3LDIyLjM2IEwzNC42MCwyMi4wOCBMMzUuMTMsMjEuODYgTDM1LjY3LDIxLjcwIEwzNi4yMCwyMS42MSBMMzYuNzMsMjEuNTggTDM3LjI3LDIxLjYxIEwzNy44MCwyMS42OSBMMzguMzMsMjEuODEgTDM4Ljg3LDIxLjk3IEwzOS40MCwyMi4xNSBMMzkuOTMsMjIuMzQgTDQwLjQ3LDIyLjU1IEw0MS4wMCwyMi43NSBMNDEuNTMsMjIuOTUgTDQyLjA3LDIzLjE0IEw0Mi42MCwyMy4zMSBMNDMuMTMsMjMuNDUgTDQzLjY3LDIzLjU4IEw0NC4yMCwyMy42NyBMNDQuNzMsMjMuNzQgTDQ1LjI3LDIzLjc5IEw0NS44MCwyMy44MSBMNDYuMzMsMjMuODAgTDQ2Ljg3LDIzLjc4IEw0Ny40MCwyMy43MyBMNDcuOTMsMjMuNjggTDQ4LjQ3LDIzLjYxIEw0OS4wMCwyMy41MyBMNDkuNTMsMjMuNDUgTDUwLjA3LDIzLjM3IEw1MC42MCwyMy4yOSBMNTEuMTMsMjMuMjEgTDUxLjY3LDIzLjE0IEw1Mi4yMCwyMy4wOCBMNTIuNzMsMjMuMDMgTDUzLjI3LDIyLjk4IEw1My44MCwyMi45NSBMNTQuMzMsMjIuOTMgTDU0Ljg3LDIyLjkyIEw1NS40MCwyMi45MiBMNTUuOTMsMjIuOTMgTDU2LjQ3LDIyLjk0IEw1Ny4wMCwyMi45NiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjZmZmZmZmIiBzdHJva2Utd2lkdGg9IjMuNiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIi8+PGNpcmNsZSBjeD0iMTguMjQiIGN5PSIxMy4yNCIgcj0iMy4yIiBmaWxsPSIjRTg1NDFBIiBzdHJva2U9IiNmZmZmZmYiIHN0cm9rZS13aWR0aD0iMS4yIi8+PHJlY3QgeD0iNi4wMCIgeT0iNTUiIHdpZHRoPSI4LjY3IiBoZWlnaHQ9IjMiIGZpbGw9IiMyQzdGQkYiLz48cmVjdCB4PSIxNC42NyIgeT0iNTUiIHdpZHRoPSI4LjY3IiBoZWlnaHQ9IjMiIGZpbGw9IiNFODU0MUEiLz48cmVjdCB4PSIyMy4zNCIgeT0iNTUiIHdpZHRoPSI4LjY3IiBoZWlnaHQ9IjMiIGZpbGw9IiNFNTAwN0QiLz48cmVjdCB4PSIzMi4wMSIgeT0iNTUiIHdpZHRoPSI4LjY3IiBoZWlnaHQ9IjMiIGZpbGw9IiM3M0M4MzIiLz48cmVjdCB4PSI0MC42OCIgeT0iNTUiIHdpZHRoPSI4LjY3IiBoZWlnaHQ9IjMiIGZpbGw9IiNGQkU5MEYiLz48cmVjdCB4PSI0OS4zNSIgeT0iNTUiIHdpZHRoPSI4LjY3IiBoZWlnaHQ9IjMiIGZpbGw9IiMyQkFBRTIiLz48L3N2Zz4=" width="32" height="32" alt="" aria-hidden="true">
-    <p>SlciLab, réalisé grâce à Claude (IA) par Florian Benardeau · Sciences de l'ingénieur · lycée Loritz · Nancy · 2026</p>
+    <p>SlciLab, réalisé grâce à Claude (IA) par Florian Benardeau · Sciences de l'ingénieur · lycée Loritz · Nancy · 2026 · Licence GNU GPL v3</p>
   </footer>
 </div>
 <script>
@@ -3359,7 +3367,7 @@ const Kit = (function () {
             h('ul', { class: 'gr-help', html: '<li><b>Figer</b> : garde les axes quand on change un réglage.</li><li><b>Asymptotes</b> : sur chaque diagramme de Bode, affiche les asymptotes en gain et en phase. Le 0 dB est centré verticalement.</li><li><b>Exporter</b> : TikZ / pgfplots, texte (Bode en trois colonnes ω, phase, gain) ou image PNG.</li><li><b>Curseurs</b> : cliquez sur le minimum ou le maximum affiché sous un curseur pour changer ses bornes (enregistrées dans le fichier). Pour <i>m</i>, cliquez sur 0,69 ou 1 pour vous y placer exactement.</li>' }),
             h('p', { class: 'only-touch', html: 'Faites glisser un doigt horizontalement sur un graphe pour lire les valeurs. Pincez à deux doigts pour zoomer et déplacer la vue, touchez deux fois pour revenir à la vue initiale. Le bouton <b>Épingler</b> garde le graphe en haut de l\'écran pendant que vous réglez les curseurs.' }),
             h('p', { html: 'Tous les résultats se mettent à jour pendant que vous déplacez les curseurs.' }))),
-        h('p', { class: 'credit', html: 'Le logiciel <b>SlciLab</b> a été réalisé grâce à Claude (IA) par Florian Benardeau (Sciences de l\'ingénieur, lycée Loritz, Nancy, 2026).' })));
+        h('p', { class: 'credit', html: 'Le logiciel <b>SlciLab</b> a été réalisé grâce à Claude (IA) par Florian Benardeau (Sciences de l\'ingénieur, lycée Loritz, Nancy, 2026). Logiciel libre sous licence GNU GPL v3.' })));
     return { refresh() {} };
   }
 

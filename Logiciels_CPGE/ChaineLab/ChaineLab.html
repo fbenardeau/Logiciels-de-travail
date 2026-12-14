@@ -1,4 +1,12 @@
 <!DOCTYPE html>
+<!--
+  ChaineLab — Copyright (C) 2026 Florian Benardeau (Sciences de l'ingénieur, lycée Henri Loritz, Nancy), réalisé avec l'aide de Claude (IA).
+  Ce programme est un logiciel libre : vous pouvez le redistribuer et/ou le modifier selon les termes de la
+  Licence publique générale GNU (GNU GPL) publiée par la Free Software Foundation, version 3 de la licence
+  ou (à votre choix) toute version ultérieure. Il est distribué dans l'espoir qu'il sera utile, mais SANS
+  AUCUNE GARANTIE. Texte de la licence : https://www.gnu.org/licenses/gpl-3.0.html
+  SPDX-License-Identifier: GPL-3.0-or-later
+-->
 <html lang="fr">
 <head>
 <meta charset="utf-8">
@@ -1953,7 +1961,7 @@ function renderAccueil(m) {
       <div><h3>Comment l'utiliser</h3><ul><li>Choisir une fonction ci-dessus ou dans le bandeau supérieur.</li><li>Dans chaque onglet : liste des fiches à gauche, fiche détaillée à droite (▶ = simulateur).</li><li>Les photos en tête de fiche s'agrandissent d'un clic.</li><li>Les pastilles en bas de fiche mènent aux composants associés.</li></ul></div>
       <div><h3>Contenu d'une fiche</h3><p>Photo, principe, modèle électrique, relations utiles, simulateur, exemples, à retenir, associations type et liens. Les simulateurs utilisent des modèles simplifiés : ils montrent des tendances (voir l'onglet <b>À propos</b>).</p></div>
     </div>
-    <p class="credit">Le logiciel ChaineLab a été réalisé grâce à Claude (IA) par Florian Benardeau (Sciences de l'ingénieur, lycée Loritz, Nancy, 2026).<span class="credit-sub">Chaîne d'information et chaîne d'énergie · CPGE PT* Henri Loritz, Nancy · Charte graphique commune à PivotLab, SlciLab et StatiqueLab</span></p></div>`);
+    <p class="credit">Le logiciel ChaineLab a été réalisé grâce à Claude (IA) par Florian Benardeau (Sciences de l'ingénieur, lycée Loritz, Nancy, 2026). Logiciel libre sous licence GNU GPL v3.<span class="credit-sub">Chaîne d'information et chaîne d'énergie · CPGE PT* Henri Loritz, Nancy · Charte graphique commune à PivotLab, SlciLab et StatiqueLab</span></p></div>`);
   m.appendChild(el);
   $$('button.ccard', el).forEach(b => b.onclick = () => { const k = b.dataset.tab; location.hash = LAST[k] ? k + '-' + LAST[k] : k; });
 }

@@ -4,7 +4,7 @@
 
 **Auteur** : Florian Benardeau (Sciences de l'ingénieur, lycée Henri Loritz, Nancy), réalisé avec l'aide de Claude (IA), 2026.
 **Origine** : inspiré de RDM6/RDM7 (Yves Debard) pour le périmètre poutres.
-**Licence** : non précisée.
+**Licence** : logiciel libre sous licence GNU GPL v3 ou ultérieure (GPL-3.0-or-later), texte complet dans [LICENSE](../LICENSE).
 
 ## Liens directs
 - **Utiliser en ligne (GitHub Pages)** : https://fbenardeau.github.io/Logiciels-de-travail/Logiciels_CPGE/RdmLab/RdmLab.html
