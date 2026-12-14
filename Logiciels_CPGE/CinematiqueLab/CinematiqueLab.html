@@ -1768,7 +1768,10 @@ cv.addEventListener('pointermove', e => {
     if (r.w === 'lx' || r.w === 'ly') { const b = ((+it.ang || 0) + (r.w === 'ly' ? 90 : 0)) * D2R; it[r.w] = Math.max(10, Math.round((px - cx) * Math.cos(b) - (py - cy) * Math.sin(b))); draw(); return; }
     if (r.w === 'aa') { it.aa = (((a - (+it.ang || 0)) % 360) + 360) % 360; }
     else if (r.w === 'ea') { a -= (+it.ang || 0) + EA_A[it.t]; if (it.t === 'encastrement') { while (a > 180) a -= 360; while (a <= -180) a += 360; } else a = ((a % 360) + 360) % 360; it.ea = a; }
-    else { if (r.w === 'op') a -= 90; while (a > 180) a -= 360; while (a <= -180) a += 360; it.ang = a; }
+    else { if (r.w === 'op') a -= 90; if (sl.k === 'r' && !e.shiftKey) { // repère : aimanté aux directions de la grille (0, 90, 180, 270°) et aux barres de son solide
+        const a0 = Math.atan2(-(py - cy), px - cx) / D2R, dirs = [0, 90, 180, 270]; S.barres.forEach(b => { if (b.s !== sl.i || b.cons) return; for (let k = 0; k < b.pts.length - 1; k++) { const t = Math.atan2(b.pts[k + 1][1] - b.pts[k][1], b.pts[k + 1][0] - b.pts[k][0]) / D2R; [0, 90, 180, 270].forEach(q => dirs.push(+(t + q).toFixed(3))); } });
+        let bd = 8; dirs.forEach(t => { const d = Math.abs(((a0 - t) % 360 + 540) % 360 - 180); if (d < bd) { bd = d; a = t; } }); }
+      while (a > 180) a -= 360; while (a <= -180) a += 360; it.ang = +(+a).toFixed(3); }
     draw(); return;
   }
   if (drag.lab) { // nom déplacé à la souris
