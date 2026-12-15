@@ -375,6 +375,8 @@ table.lt th, table.lt td { text-align: left !important; vertical-align: middle; 
 table.lt thead th { white-space: nowrap; }
 .sol .rbtn { order: -1; } /* boutons repères à gauche (demande utilisateur) */
 .tbtn[data-lock] { outline: 2px solid #E8541A; outline-offset: 1px; }
+.figs { display: flex; flex-wrap: wrap; gap: 8px; }
+.figs svg { background: #fff; border: 1px solid #e3e8ef; border-radius: 8px; }
 </style>
 </head>
 <body>
@@ -536,6 +538,7 @@ table.lt thead th { white-space: nowrap; }
       <div class="anal">
         <div class="col">
           <div class="card"><div class="card-top"><h2>Graphe des liaisons</h2><div class="btns"><button type="button" class="btn ghost sq" id="g-auto" title="Remettre les solides en cercle (les solides se déplacent à la souris)">Disposition auto</button><button type="button" class="btn ghost sq" id="g-png" title="Exporter le graphe en image PNG">PNG</button><button type="button" class="btn ghost sq" id="g-tikz" title="Exporter le graphe en code TikZ (LaTeX)">TikZ</button></div></div><div class="graph" id="graph"></div></div>
+          <div class="card"><div class="card-top"><h2>Figures de changement de base</h2><div class="btns"><button type="button" class="btn ghost sq" id="fig-png" title="Exporter les figures en image PNG">PNG</button><button type="button" class="btn ghost sq" id="fig-tikz" title="Exporter les figures en code TikZ (LaTeX)">TikZ</button></div></div><div class="card-b" id="an-fig"></div></div>
           <div class="card"><div class="card-top"><h2>Liaisons du mécanisme</h2></div><div class="card-b"><div class="scroll"><table class="t lt" id="an-lt"></table></div></div></div>
         </div>
         <div class="col">
@@ -2288,6 +2291,7 @@ function axLabel(j) {
 let lastR = null;
 function renderAnalyse() {
   const r = lastR = analyse(S), M = E.mode === 'plan' ? r.p : r.s;
+  renderFigs();
   $$('#an-mode button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === E.mode)));
   $('#an-kpi').innerHTML = [
     ['N', r.N, 'solides (bâti compris)'], ['L', r.L, 'liaisons'], ['γ', r.gamma, 'cycles indépendants'],
@@ -2358,6 +2362,53 @@ $('#an-sugg').addEventListener('click', e => {
   const [i, t, l] = b.dataset.sg.split('|'); snap(); S.liaisons[+i].t = t; if (l) S.liaisons[+i].ligne = l; update(); toast('Liaison ' + S.liaisons[+i].nom + ' remplacée.');
 });
 $('#an-mode').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; E.mode = b.dataset.v; renderAnalyse(); });
+/* figures de changement de base : une par angle coté entre deux solides, du solide le plus proche du bâti vers le plus éloigné */
+function figPairs() {
+  const N = S.solides.length, dist = new Array(N).fill(Infinity); dist[0] = 0; const q = [0];
+  while (q.length) { const i = q.shift(); S.liaisons.forEach(j => { for (const [u, v] of [[j.a, j.b], [j.b, j.a]]) if (u === i && v < N && dist[v] === Infinity) { dist[v] = dist[i] + 1; q.push(v); } }); }
+  const out = [], seen = new Map();
+  (S.cotes || []).forEach(c => {
+    if (c.t !== 'A') return;
+    let s1 = c.s[1], s2 = c.s[2], sg = coteVal(c) < 0 ? -1 : 1;
+    if (s1 === s2) { if (c.s[0] === s1) return; s1 = c.s[0]; }
+    if (s1 == null || s2 == null || s1 === s2 || !S.solides[s1] || !S.solides[s2]) return;
+    let i = s1, j = s2; if (dist[j] < dist[i] || (dist[j] === dist[i] && j < i)) { i = s2; j = s1; sg = -sg; }
+    const k = i + '-' + j; if (seen.has(k)) { const f = seen.get(k); if (!f.noms.includes(c.nom)) f.noms.push(c.nom); return; }
+    const f = { i, j, sg, noms: [c.nom], d: Math.min(dist[i], dist[j]) }; seen.set(k, f); out.push(f);
+  });
+  return out.sort((a, b) => a.d - b.d || a.i - b.i || a.j - b.j);
+}
+const FIG_A = 30; // angle dessiné (petit et positif, convention des figures de calcul)
+function figSVG(f, ox = 0, oy = 0, W = 250, H = 215) {
+  const ci = S.solides[f.i].c, cj = S.solides[f.j].c, O = [ox + 100, oy + 160], L = 112, a = f.sg * FIG_A * D2R, nm = f.noms.join(' = ');
+  const P = (ang, r) => [O[0] + r * Math.cos(ang), O[1] - r * Math.sin(ang)];
+  const sub = (n, i) => `${n}<tspan font-size="10" dy="3">${i}</tspan>`;
+  const ar = (ang, col, lab, i) => { const [x, y] = P(ang, L), hx = Math.cos(ang), hy = -Math.sin(ang), [lx, ly] = P(ang, L + 13);
+    return `<line x1="${fmtn(O[0])}" y1="${fmtn(O[1])}" x2="${fmtn(x)}" y2="${fmtn(y)}" stroke="${col}" stroke-width="2"/><path d="M${fmtn(x + hx * 2)} ${fmtn(y + hy * 2)} L${fmtn(x - hx * 9 - hy * 4)} ${fmtn(y - hy * 9 + hx * 4)} L${fmtn(x - hx * 9 + hy * 4)} ${fmtn(y - hy * 9 - hx * 4)}Z" fill="${col}"/><text x="${fmtn(lx)}" y="${fmtn(ly + 4)}" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="14" font-style="italic" font-weight="600" fill="${col}">${sub(lab, i)}</text>`; };
+  const arc = (a0, r) => { const [x0, y0] = P(a0, r), [x1, y1] = P(a0 + a, r), sw = a > 0 ? 0 : 1, e = a0 + a, tx = -Math.sin(e) * Math.sign(a), ty = -Math.cos(e) * Math.sign(a), [mx, my] = P(a0 + a / 2, r + 12);
+    return `<path d="M${fmtn(x0)} ${fmtn(y0)} A${r} ${r} 0 0 ${sw} ${fmtn(x1)} ${fmtn(y1)}" fill="none" stroke="#4a5361" stroke-width="1.3"/><path d="M${fmtn(x1 + tx * 1)} ${fmtn(y1 + ty * 1)} L${fmtn(x1 - tx * 8 - ty * 3.5)} ${fmtn(y1 - ty * 8 + tx * 3.5)} L${fmtn(x1 - tx * 8 + ty * 3.5)} ${fmtn(y1 - ty * 8 - tx * 3.5)}Z" fill="#4a5361"/><text x="${fmtn(mx)}" y="${fmtn(my + 4)}" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="14" font-style="italic" font-weight="600" fill="#231F20">${esc(nm)}</text>`; };
+  return `<g>${ar(0, ci, 'x', f.i)}${ar(Math.PI / 2, ci, 'y', f.i)}${ar(a, cj, 'x', f.j)}${ar(a + Math.PI / 2, cj, 'y', f.j)}${arc(0, 78)}${arc(Math.PI / 2, 78)}
+    <circle cx="${fmtn(O[0])}" cy="${fmtn(O[1])}" r="6" fill="#fff" stroke="#231F20" stroke-width="1.6"/><circle cx="${fmtn(O[0])}" cy="${fmtn(O[1])}" r="1.8" fill="#231F20"/>
+    <text x="${fmtn(O[0] - 10)}" y="${fmtn(O[1] + 22)}" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="13" font-style="italic" font-weight="600" fill="#231F20">${sub('z', f.i)} = ${sub('z', f.j)}</text>
+    <text x="${fmtn(ox + W / 2)}" y="${fmtn(oy + 16)}" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" fill="#231F20">R${f.i} → R${f.j}</text></g>`;
+}
+function figAllSVG(pairs) { const W = 250, H = 215, n = pairs.length; return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W * n} ${H}" width="${W * n}" height="${H}">${pairs.map((f, k) => figSVG(f, k * W, 0, W, H)).join('')}</svg>`; }
+function renderFigs() {
+  const el = $('#an-fig'); if (!el) return; const pairs = figPairs();
+  el.innerHTML = pairs.length ? `<div class="figs">${pairs.map(f => `<svg viewBox="0 0 250 215" width="250" height="215" role="img" aria-label="Changement de base de R${f.i} vers R${f.j}">${figSVG(f)}</svg>`).join('')}</div><p class="sub">Une figure par angle coté entre deux solides (outil Cote : angle), du solide le plus proche du bâti vers le plus éloigné ; rotation autour de z, angle dessiné petit et positif dans son sens.</p>`
+    : '<p class="sub">Aucun angle entre deux solides : placez une cote d\'angle (outil Cote : angle) dont les côtés sont pris sur deux solides différents (axes des repères R<sub>i</sub>, barres).</p>';
+}
+$('#fig-png').addEventListener('click', async () => { const p = figPairs(); if (!p.length) { toast('Aucune figure à exporter.'); return; }
+  try { const buf = await svgToPng(figAllSVG(p).replace('<svg ', '<svg style="background:#fff" '), 2); saveFile('figures-' + slug(S.titre) + '.png', buf, 'Export PNG indisponible ici.', 'Figures exportées'); } catch (e) { toast("L'image n'a pas pu être créée."); } });
+$('#fig-tikz').addEventListener('click', () => { const p = figPairs(); if (!p.length) { toast('Aucune figure à exporter.'); return; }
+  let t = '% Figures de changement de base — CinematiqueLab\n% \\usepackage{tikz}\n';
+  p.forEach(f => { const a = f.sg * FIG_A, nm = f.noms.map(texEsc).join(' = '), ci = S.solides[f.i].c.replace('#', '').toUpperCase(), cj = S.solides[f.j].c.replace('#', '').toUpperCase();
+    t += `\\begin{tikzpicture}[>=latex, line width=0.8pt]\n  \\definecolor{ci}{HTML}{${ci}}\\definecolor{cj}{HTML}{${cj}}\n`;
+    t += `  \\draw[->,ci] (0,0) -- (0:2.6) node[right] {$\\vec{x}_{${f.i}}$};\n  \\draw[->,ci] (0,0) -- (90:2.6) node[above] {$\\vec{y}_{${f.i}}$};\n`;
+    t += `  \\draw[->,cj] (0,0) -- (${a}:2.6) node[${f.sg > 0 ? 'above right' : 'below right'}] {$\\vec{x}_{${f.j}}$};\n  \\draw[->,cj] (0,0) -- (${90 + a}:2.6) node[${f.sg > 0 ? 'above left' : 'above right'}] {$\\vec{y}_{${f.j}}$};\n`;
+    t += `  \\draw[->,thin] (0:1.7) arc (0:${a}:1.7) node[midway,${f.sg > 0 ? 'right' : 'right'}] {${nm}};\n  \\draw[->,thin] (90:1.7) arc (90:${90 + a}:1.7) node[midway,above] {${nm}};\n`;
+    t += `  \\draw (0,0) circle (0.12); \\fill (0,0) circle (0.04);\n  \\node[below left] at (0,0) {$\\vec{z}_{${f.i}} = \\vec{z}_{${f.j}}$};\n\\end{tikzpicture}\n\\qquad\n`; });
+  saveFile('figures-' + slug(S.titre) + '.tex', t, 'Le code TikZ a été copié dans le presse-papiers.', 'Code TikZ exporté'); });
 function renderGraphIfVisible() { if (!$('#sec-analyse').hidden) renderAnalyse(); }
 function renderStatus(r) {
   r = r || analyse(S);
