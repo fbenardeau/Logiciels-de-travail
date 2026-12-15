@@ -1420,6 +1420,10 @@ function solidAt(p) { // solide qui porte un point : barre d'un solide mobile, s
   for (const b of S.barres) { if (b.s && !b.cons && b.pts.some(q => near(p, q))) return b.s; }
   for (const b of S.barres) { if (!b.s || b.cons) continue; for (let k = 0; k < b.pts.length - 1; k++) { const A = b.pts[k], B = b.pts[k + 1], dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy || 1, t = ((p[0] - A[0]) * dx + (p[1] - A[1]) * dy) / L2; if (t >= 0 && t <= 1 && Math.hypot(p[0] - A[0] - t * dx, p[1] - A[1] - t * dy) < 1e-6) return b.s; } }
   const j = S.liaisons.find(q => !isTrans(q) && near(p, [q.x, q.y])); if (j) return j.b;
+  const tol = 6 / (V.k || 3); // point pris sur un axe x ou y d'un repère de solide : ce solide
+  for (let i = 1; i < S.solides.length; i++) { const r = S.solides[i].rep; if (!r || !r.on) continue;
+    for (const [aa, L] of [[+r.ang || 0, +r.lx || 42], [(+r.ang || 0) + 90, +r.ly || 42]]) { const ux = Math.cos(aa * D2R), uy = Math.sin(aa * D2R), t = (p[0] - r.x) * ux + (p[1] - r.y) * uy;
+      if (t >= -tol && t <= L + 22 && Math.abs(-(p[0] - r.x) * uy + (p[1] - r.y) * ux) < tol) return i; } }
   return 0;
 }
 function coteVal(c, P) {
@@ -2461,17 +2465,23 @@ function simCompute() {
   const r0 = lmSolve(S, X0, mi, 0);
   if (r0.err > 1e-4) { SIM.msg = 'Le schéma dessiné ne vérifie pas toutes les liaisons dans le plan (pièces mal assemblées) : vérifiez la position des liaisons et des barres.'; return; }
   // continuation à partir de la position dessinée (q = 0), vers le haut puis vers le bas
+  // continuation par petits pas (1° ou 0,5 mm) avec prédiction linéaire : évite que le calcul saute sur l'autre configuration du mécanisme
+  const HMAX = s.forRot ? 1 : 0.5, HMIN = HMAX / 64;
   const march = (qList, idx) => {
-    let X = r0.X, qPrev = 0;
+    let X = r0.X, qa = 0, Vr = null;
     for (let t = 0; t < qList.length; t++) {
-      const q = qList[t]; let ok = false, Xs = X;
-      for (const sub of [1, 2, 4, 8, 16]) {
-        let Xt = X, good = true;
-        for (let k = 1; k <= sub; k++) { const r = lmSolve(S, Xt, mi, qPrev + (q - qPrev) * k / sub); if (r.err > 1e-5) { good = false; break; } Xt = r.X; }
-        if (good) { ok = true; Xs = Xt; break; }
+      const q = qList[t];
+      while (Math.abs(q - qa) > 1e-12) {
+        let h = Math.sign(q - qa) * Math.min(HMAX, Math.abs(q - qa)), done = false;
+        while (!done) {
+          const Xp = Vr ? X.map((x, i) => x + Vr[i] * h) : X, r = lmSolve(S, Xp, mi, qa + h);
+          const dev = Vr ? Math.max(...r.X.map((x, i) => Math.abs(x - Xp[i]) / (i % 3 ? 0.5 : 0.02))) : 0; // écart à la prédiction (0,02 rad ; 0,5 mm)
+          if (r.err <= 1e-5 && (dev <= 1 || Math.abs(h) <= HMIN)) { Vr = r.X.map((x, i) => (x - X[i]) / h); X = r.X; qa = Math.abs(q - (qa + h)) < 1e-9 ? q : qa + h; done = true; }
+          else if (Math.abs(h) <= HMIN) return { stop: q };
+          else h /= 2;
+        }
       }
-      if (!ok) return { stop: q };
-      X = Xs; qPrev = q; out[idx[t]] = residual(S, X, -1, 0).P;
+      out[idx[t]] = residual(S, X, -1, 0).P;
     }
     return null;
   };
