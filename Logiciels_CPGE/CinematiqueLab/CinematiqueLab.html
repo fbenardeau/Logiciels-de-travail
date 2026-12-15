@@ -1036,18 +1036,22 @@ function autoNum(i) {
   const P = []; S.liaisons.forEach(j => P.push([j.x, j.y])); S.barres.forEach(b => b.pts.forEach(q => P.push(q)));
   const G = P.length ? [P.reduce((a, q) => a + q[0], 0) / P.length, P.reduce((a, q) => a + q[1], 0) / P.length] : [0, 0];
   if ((T[0] - G[0]) * n[0] + (T[1] - G[1]) * n[1] < 0) n = [-n[0], -n[1]];
-  const d = 55 / (V.k || 3), a = Math.atan2(n[1], n[0]) + 0.45, r = (x) => Math.round(x * 2) / 2;
+  if (Math.abs(n[0]) < 0.6) { const sx = (T[0] - G[0]) >= 0 ? 1 : -1, sy = n[1] >= 0 ? 1 : -1; n = [sx * 0.72, sy * 0.7]; } // trait oblique (vers 45°)
+  const d = 50 / (V.k || 3), a = Math.atan2(n[1], n[0]), r = (x) => Math.round(x * 2) / 2;
   return { x: r(T[0] + d * Math.cos(a)), y: r(T[1] + d * Math.sin(a)), tx: r(T[0]), ty: r(T[1]) };
 }
 function ensureNums() { S.solides.forEach((so, i) => { if (!so.num) { const n = autoNum(i); if (n) so.num = n; } else delete so.num.hide; }); }
 function numPts(i, P) { const n = S.solides[i].num, f = q => P ? WP(P[i] || [0, 0, 0], q) : q; return [f([n.x, n.y]), f([n.tx, n.ty])]; }
+function numGeo(A, T) { // trait brisé : palier horizontal au numéro, puis oblique jusqu'à la pointe
+  const sg = T[0] >= A[0] ? 1 : -1, S2 = [A[0] + sg * 14, A[1]], dx = T[0] - S2[0], dy = T[1] - S2[1], L = Math.hypot(dx, dy) || 1;
+  return { sg, S: S2, ux: dx / L, uy: dy / L, L: [A[0] - sg * 4, A[1]] };
+}
 function annSVG(v, P, o) {
   let g = '';
   if (S.showN) S.solides.forEach((so, i) => {
     if (!so.num || so.num.hide) return;
-    const [A, T] = numPts(i, P).map(q => toS(...q, v)), dx = T[0] - A[0], dy = T[1] - A[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, sl = o.sel && o.sel.k === 'n' && o.sel.i === i, c = sl ? '#E5007D' : '#231F20';
-    const lx = A[0] - ux * 9, ly = A[1] - uy * 9 + 5;
-    g += `<g class="num"><line x1="${fmtn(A[0])}" y1="${fmtn(A[1])}" x2="${fmtn(T[0] - ux * 6)}" y2="${fmtn(T[1] - uy * 6)}" stroke="${c}" stroke-width="1.4"/><path d="M${fmtn(T[0])} ${fmtn(T[1])}L${fmtn(T[0] - ux * 11 - uy * 4)} ${fmtn(T[1] - uy * 11 + ux * 4)}L${fmtn(T[0] - ux * 11 + uy * 4)} ${fmtn(T[1] - uy * 11 - ux * 4)}Z" fill="${c}"/><text x="${fmtn(lx)}" y="${fmtn(ly)}" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="15" font-weight="600" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${i}</text>`
+    const [A, T] = numPts(i, P).map(q => toS(...q, v)), sl = o.sel && o.sel.k === 'n' && o.sel.i === i, c = col(i), K = numGeo(A, T);
+    g += `<g class="num"><polyline points="${fmtn(A[0])},${fmtn(A[1])} ${fmtn(K.S[0])},${fmtn(K.S[1])} ${fmtn(T[0] - K.ux * 6)},${fmtn(T[1] - K.uy * 6)}" fill="none" stroke="${c}" stroke-width="1.4" stroke-linejoin="round"/><path d="M${fmtn(T[0])} ${fmtn(T[1])}L${fmtn(T[0] - K.ux * 11 - K.uy * 4)} ${fmtn(T[1] - K.uy * 11 + K.ux * 4)}L${fmtn(T[0] - K.ux * 11 + K.uy * 4)} ${fmtn(T[1] - K.uy * 11 - K.ux * 4)}Z" fill="${c}"/><text x="${fmtn(K.L[0])}" y="${fmtn(K.L[1] + 5)}" text-anchor="${K.sg > 0 ? 'end' : 'start'}" font-family="IBM Plex Sans, sans-serif" font-size="15" font-weight="600" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${i}</text>`
       + (sl && o.edit ? `<circle cx="${fmtn(A[0])}" cy="${fmtn(A[1])}" r="5" fill="#fff" stroke="#E5007D" stroke-width="1.6"/><circle cx="${fmtn(T[0])}" cy="${fmtn(T[1])}" r="5" fill="#fff" stroke="#E5007D" stroke-width="1.6"/>` : '') + '</g>';
   });
   (S.textes || []).forEach((t, i) => {
@@ -1059,11 +1063,10 @@ function annSVG(v, P, o) {
 }
 function annHit(px, py) {
   for (let i = (S.textes || []).length - 1; i >= 0; i--) { const t = S.textes[i], [x, y] = toS(t.x, t.y), fs = t.fs || 14, lines = String(t.txt).split('\n'), w = Math.max(1, ...lines.map(l => l.length)) * fs * 0.58 + 6; if (px >= x - 4 && px <= x + w && py >= y - fs && py <= y + lines.length * fs * 1.25) return { k: 'x', i }; }
-  if (S.showN) for (let i = S.solides.length - 1; i >= 0; i--) { const n = S.solides[i].num; if (!n || n.hide) continue; const [A, T] = numPts(i).map(q => toS(...q));
+  if (S.showN) for (let i = S.solides.length - 1; i >= 0; i--) { const n = S.solides[i].num; if (!n || n.hide) continue; const [A, T] = numPts(i).map(q => toS(...q)), K = numGeo(A, T);
     if (Math.hypot(T[0] - px, T[1] - py) < 7) return { k: 'n', i, v: 1 };
-    const dx = T[0] - A[0], dy = T[1] - A[1], L = Math.hypot(dx, dy) || 1, lx = A[0] - dx / L * 9, ly = A[1] - dy / L * 9;
-    if (Math.hypot(A[0] - px, A[1] - py) < 8 || Math.hypot(lx - px, ly - py) < 10) return { k: 'n', i, v: 0 };
-    const t = ((px - A[0]) * dx + (py - A[1]) * dy) / (L * L); if (t > 0 && t < 1 && Math.abs(-(px - A[0]) * dy + (py - A[1]) * dx) / L < 4) return { k: 'n', i, v: 0 }; }
+    if (Math.hypot(A[0] - px, A[1] - py) < 8 || (Math.abs(py - A[1]) < 10 && (K.sg > 0 ? px <= A[0] + 2 && px >= A[0] - 16 : px >= A[0] - 2 && px <= A[0] + 16))) return { k: 'n', i, v: 0 };
+    for (const [P1, P2] of [[A, K.S], [K.S, T]]) { const dx = P2[0] - P1[0], dy = P2[1] - P1[1], L = Math.hypot(dx, dy) || 1, t = ((px - P1[0]) * dx + (py - P1[1]) * dy) / (L * L); if (t > 0 && t < 1 && Math.abs(-(px - P1[0]) * dy + (py - P1[1]) * dx) / L < 4) return { k: 'n', i, v: 0 }; } }
   return null;
 }
 function renderScene(v, o) {
