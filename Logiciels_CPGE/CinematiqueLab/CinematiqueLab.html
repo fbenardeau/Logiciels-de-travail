@@ -377,6 +377,7 @@ table.lt thead th { white-space: nowrap; }
 .tbtn[data-lock] { outline: 2px solid #E8541A; outline-offset: 1px; }
 .figs { display: flex; flex-wrap: wrap; gap: 8px; }
 .figs svg { background: #fff; border: 1px solid #e3e8ef; border-radius: 8px; }
+.cv-bar .chk { font-size: 12.5px; gap: 4px; }
 </style>
 </head>
 <body>
@@ -434,7 +435,7 @@ table.lt thead th { white-space: nowrap; }
             <li>Outil <b>Barre</b> : glissez d'un point à un autre pour dessiner la géométrie du solide actif. Les extrémités s'accrochent à la grille et aux liaisons.</li>
             <li>Choisissez une liaison dans la palette puis cliquez à l'endroit voulu. Réglez ensuite dans le panneau de droite les deux solides, l'orientation de l'axe (dans le plan avec un angle, ou vers l'observateur) et, si besoin, le pas.</li>
             <li>Outil <b>Bâti</b> : ajoute le symbole hachuré du bâti. Les liaisons et le bâti peuvent aussi être <b>glissés-déposés</b> depuis la palette.</li>
-            <li><b>Barres cassées</b> : avec l'outil Barre, cliquez point par point (double-clic ou Entrée pour finir) ; la barre forme un seul bloc. Double-clic sur une barre existante : ajoute une cassure. Double-clic sur une liaison : elle passe de « dans le plan » à « selon z » (et inversement). Glisser dans le vide (clic gauche) : zone de sélection multiple (liaisons, barres, bâtis, points) ; glisser un élément sélectionné déplace tout le groupe, Suppr ou la Gomme l'efface (Échap pour annuler). Clic droit glissé : déplacer la vue. Une barre peut partir ou arriver n'importe où sur une barre existante : un sommet y est ajouté. Une extrémité accrochée à une liaison, un bâti ou une autre barre suit quand on déplace ce point.</li>
+            <li><b>Barres cassées</b> : avec l'outil Barre, cliquez point par point (double-clic ou Entrée pour finir) ; la barre forme un seul bloc. Double-clic sur une barre existante : ajoute une cassure. Double-clic sur une liaison : elle passe de « dans le plan » à « selon z » (et inversement). Glisser dans le vide (clic gauche) : zone de sélection multiple (liaisons, barres, bâtis, points) ; glisser un élément sélectionné déplace tout le groupe, Suppr ou la Gomme l'efface (Échap pour annuler). Clic droit glissé : déplacer la vue. Une barre peut partir ou arriver n'importe où sur une barre existante : un sommet y est ajouté. Outil Texte : texte libre. Case « Numéros » : numéros des pièces avec flèches (glissez le numéro ou la pointe). Une extrémité accrochée à une liaison, un bâti ou une autre barre suit quand on déplace ce point.</li>
             <li><b>Cotes</b> : longueurs (a, b, L…) et angles (α, β…) entre points du schéma, avec ou sans valeur.</li>
             <li><b>Points</b> : outil Point pour poser des points nommés liés à une pièce ; les points et les noms (liaisons comprises) se déplacent à la souris.</li>
             <li><b>Rotation</b> : l'élément sélectionné (liaison, bâti, repère) porte une poignée bleue à faire tourner (pas de 5°, Maj : 1°) ; l'encastrement a une poignée orange pour l'angle entre ses pièces.</li>
@@ -506,7 +507,8 @@ table.lt thead th { white-space: nowrap; }
           <button type="button" class="btn ghost" id="cv-undo" title="Annuler (Ctrl+Z)">Annuler</button>
           <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="cv-grid" checked> Grille</label>
           <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="cv-names" checked> Noms</label>
-          <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="cv-cons" checked> Construction</label>
+          <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px" title="Traits de construction"><input type="checkbox" id="cv-cons" checked> Constr.</label>
+          <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px" title="Numéros des pièces avec flèches"><input type="checkbox" id="cv-nums"> Numéros</label>
           <button type="button" class="btn ghost" id="cv-png" title="Exporter le schéma en image PNG">PNG</button>
           <button type="button" class="btn ghost" id="cv-tikz" title="Exporter le schéma en code TikZ (LaTeX)">TikZ</button>
         </div>
@@ -896,6 +898,7 @@ function normalize(st) {
   const s = Object.assign(blank(), st || {});
   s.solides = (s.solides && s.solides.length ? s.solides : blank().solides).map((x, i) => {
     const o = { nom: String(x.nom ?? (i ? 'Solide ' + i : 'Bâti')), c: x.c || (i ? PALETTE[(i - 1) % PALETTE.length] : '#231F20') };
+    if (x.num && typeof x.num === 'object') o.num = { x: +x.num.x || 0, y: +x.num.y || 0, tx: +x.num.tx || 0, ty: +x.num.ty || 0, ...(x.num.hide ? { hide: true } : {}) };
     if (x.rep && typeof x.rep === 'object') o.rep = { on: x.rep.on !== false, x: +x.rep.x || 0, y: +x.rep.y || 0, ang: +x.rep.ang || 0, o: String(x.rep.o || ''), lx: +x.rep.lx || 42, ly: +x.rep.ly || 42 };
     return o;
   });
@@ -909,10 +912,12 @@ function normalize(st) {
   s.gpos = {}; if (st && st.gpos && typeof st.gpos === 'object') Object.keys(st.gpos).forEach(k => { const v = st.gpos[k]; if (Array.isArray(v) && +k < s.solides.length) s.gpos[k] = [Math.min(0.97, Math.max(0.03, +v[0] || 0.5)), Math.min(0.97, Math.max(0.03, +v[1] || 0.5))]; });
   s.marks = (s.marks || []).map((m, i) => ({ nom: String(m.nom || 'P' + (i + 1)), x: +m.x || 0, y: +m.y || 0, s: Math.min(Math.max(0, +m.s || 0), s.solides.length - 1), ...(Array.isArray(m.lo) ? { lo: [+m.lo[0] || 0, +m.lo[1] || 0] } : {}) }));
   s.cotes = (s.cotes || []).filter(c => Array.isArray(c.pts) && c.pts.length === (c.t === 'A' ? 3 : 2)).map(c => ({ t: c.t === 'A' ? 'A' : 'L', pts: c.pts.map(p => [+p[0] || 0, +p[1] || 0]), s: c.pts.map((p, k) => Math.min(Math.max(0, +(c.s || [])[k] || 0), s.solides.length - 1)), nom: String(c.nom || (c.t === 'A' ? 'α' : 'a')), val: !!c.val, off: +c.off || (c.t === 'A' ? 30 : 18) }));
+  s.textes = (s.textes || []).map(t => ({ txt: String(t.txt ?? ''), x: +t.x || 0, y: +t.y || 0, fs: Math.min(60, Math.max(8, +t.fs || 14)) }));
+  s.showN = !!(st && st.showN);
   s.act = Math.min(Math.max(0, +s.act || 0), s.solides.length - 1);
   return s;
 }
-function load(st) { S = normalize(st); hist = []; E.vfix = null; E.msel = null; E.sel = null; E.poly = null; const c = document.getElementById('cv-cons'); if (c) c.checked = S.showC !== false; fit(); update(); }
+function load(st) { S = normalize(st); hist = []; E.vfix = null; E.msel = null; E.sel = null; E.poly = null; const c = document.getElementById('cv-cons'); if (c) c.checked = S.showC !== false; const cn = document.getElementById('cv-nums'); if (cn) cn.checked = !!S.showN; fit(); update(); }
 
 /* ================= symboles (cours : liaisons normalisées, schémas plans) ================= */
 // coordonnées locales en px écran : u = axe ou normale (vers la droite), y écran vers le bas
@@ -1021,6 +1026,46 @@ function repArrows(v, si, P, o = {}) { // repère (O, x_i, y_i, z_i) d'un solide
   return `<g>${sel}${arr(ux, uy, 'x', +s.rep.lx || 42)}${arr(vx, vy, 'y', +s.rep.ly || 42)}<circle cx="${fmtn(ox)}" cy="${fmtn(oy)}" r="4.2" fill="#fff" stroke="${c}" stroke-width="1.4"/><circle cx="${fmtn(ox)}" cy="${fmtn(oy)}" r="1.3" fill="${c}"/>`
     + `<text x="${fmtn(ox - 13)}" y="${fmtn(oy + 15)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-style="italic" font-weight="600" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">z<tspan font-size="9" dy="3">${si}</tspan></text></g>`;
 }
+/* numéros de pièces fléchés (solides[i].num : x, y = départ du trait, tx, ty = pointe sur la pièce) et textes libres (S.textes) */
+function autoNum(i) {
+  let best = null, bl = -1; S.barres.forEach(b => { if (b.s !== i || b.cons) return; for (let k = 0; k < b.pts.length - 1; k++) { const A = b.pts[k], B = b.pts[k + 1], L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L > bl) { bl = L; best = [A, B]; } } });
+  let T, n;
+  if (best) { const [A, B] = best, L = bl || 1; T = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]; n = [-(B[1] - A[1]) / L, (B[0] - A[0]) / L]; }
+  else if (!i && S.batis.length) { T = [S.batis[0].x, S.batis[0].y - 2]; n = [0, -1]; }
+  else { const j = S.liaisons.find(q => !isTrans(q) && (q.a === i || q.b === i)); if (!j) return null; T = [j.x, j.y]; n = [0.7, 0.7]; }
+  const P = []; S.liaisons.forEach(j => P.push([j.x, j.y])); S.barres.forEach(b => b.pts.forEach(q => P.push(q)));
+  const G = P.length ? [P.reduce((a, q) => a + q[0], 0) / P.length, P.reduce((a, q) => a + q[1], 0) / P.length] : [0, 0];
+  if ((T[0] - G[0]) * n[0] + (T[1] - G[1]) * n[1] < 0) n = [-n[0], -n[1]];
+  const d = 55 / (V.k || 3), a = Math.atan2(n[1], n[0]) + 0.45, r = (x) => Math.round(x * 2) / 2;
+  return { x: r(T[0] + d * Math.cos(a)), y: r(T[1] + d * Math.sin(a)), tx: r(T[0]), ty: r(T[1]) };
+}
+function ensureNums() { S.solides.forEach((so, i) => { if (!so.num) { const n = autoNum(i); if (n) so.num = n; } else delete so.num.hide; }); }
+function numPts(i, P) { const n = S.solides[i].num, f = q => P ? WP(P[i] || [0, 0, 0], q) : q; return [f([n.x, n.y]), f([n.tx, n.ty])]; }
+function annSVG(v, P, o) {
+  let g = '';
+  if (S.showN) S.solides.forEach((so, i) => {
+    if (!so.num || so.num.hide) return;
+    const [A, T] = numPts(i, P).map(q => toS(...q, v)), dx = T[0] - A[0], dy = T[1] - A[1], L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L, sl = o.sel && o.sel.k === 'n' && o.sel.i === i, c = sl ? '#E5007D' : '#231F20';
+    const lx = A[0] - ux * 9, ly = A[1] - uy * 9 + 5;
+    g += `<g class="num"><line x1="${fmtn(A[0])}" y1="${fmtn(A[1])}" x2="${fmtn(T[0] - ux * 6)}" y2="${fmtn(T[1] - uy * 6)}" stroke="${c}" stroke-width="1.4"/><path d="M${fmtn(T[0])} ${fmtn(T[1])}L${fmtn(T[0] - ux * 11 - uy * 4)} ${fmtn(T[1] - uy * 11 + ux * 4)}L${fmtn(T[0] - ux * 11 + uy * 4)} ${fmtn(T[1] - uy * 11 - ux * 4)}Z" fill="${c}"/><text x="${fmtn(lx)}" y="${fmtn(ly)}" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="15" font-weight="600" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${i}</text>`
+      + (sl && o.edit ? `<circle cx="${fmtn(A[0])}" cy="${fmtn(A[1])}" r="5" fill="#fff" stroke="#E5007D" stroke-width="1.6"/><circle cx="${fmtn(T[0])}" cy="${fmtn(T[1])}" r="5" fill="#fff" stroke="#E5007D" stroke-width="1.6"/>` : '') + '</g>';
+  });
+  (S.textes || []).forEach((t, i) => {
+    const [x, y] = toS(t.x, t.y, v), sl = o.sel && o.sel.k === 'x' && o.sel.i === i, lines = String(t.txt).split('\n'), fs = t.fs || 14;
+    if (sl && o.edit) { const w = Math.max(...lines.map(l => l.length)) * fs * 0.58 + 8; g += `<rect x="${fmtn(x - 4)}" y="${fmtn(y - fs)}" width="${fmtn(w)}" height="${fmtn(lines.length * fs * 1.25 + 6)}" fill="#E5007D" fill-opacity=".1" stroke="#E5007D" stroke-dasharray="3 2" rx="3"/>`; }
+    g += `<text x="${fmtn(x)}" y="${fmtn(y)}" font-family="IBM Plex Sans, sans-serif" font-size="${fs}" fill="#231F20">${lines.map((l, k) => `<tspan x="${fmtn(x)}" dy="${k ? fmtn(fs * 1.25) : 0}">${esc(l) || ' '}</tspan>`).join('')}</text>`;
+  });
+  return g;
+}
+function annHit(px, py) {
+  for (let i = (S.textes || []).length - 1; i >= 0; i--) { const t = S.textes[i], [x, y] = toS(t.x, t.y), fs = t.fs || 14, lines = String(t.txt).split('\n'), w = Math.max(1, ...lines.map(l => l.length)) * fs * 0.58 + 6; if (px >= x - 4 && px <= x + w && py >= y - fs && py <= y + lines.length * fs * 1.25) return { k: 'x', i }; }
+  if (S.showN) for (let i = S.solides.length - 1; i >= 0; i--) { const n = S.solides[i].num; if (!n || n.hide) continue; const [A, T] = numPts(i).map(q => toS(...q));
+    if (Math.hypot(T[0] - px, T[1] - py) < 7) return { k: 'n', i, v: 1 };
+    const dx = T[0] - A[0], dy = T[1] - A[1], L = Math.hypot(dx, dy) || 1, lx = A[0] - dx / L * 9, ly = A[1] - dy / L * 9;
+    if (Math.hypot(A[0] - px, A[1] - py) < 8 || Math.hypot(lx - px, ly - py) < 10) return { k: 'n', i, v: 0 };
+    const t = ((px - A[0]) * dx + (py - A[1]) * dy) / (L * L); if (t > 0 && t < 1 && Math.abs(-(px - A[0]) * dy + (py - A[1]) * dx) / L < 4) return { k: 'n', i, v: 0 }; }
+  return null;
+}
 function renderScene(v, o) {
   let g = '';
   if (o.grid) {
@@ -1120,6 +1165,7 @@ function renderScene(v, o) {
   });
   S.solides.forEach((s, i) => { g += repArrows(v, i, PZ, { sel: o.sel && o.sel.k === 'r' && o.sel.i === i }); });
   if (o.cotes !== false) (S.cotes || []).forEach((c, i) => { if ((c.t === 'L' && o.hideL) || (c.t === 'A' && o.hideA)) return; const sl = o.sel && o.sel.k === 'c' && o.sel.i === i; g += coteSVG(c, v, PZ, sl); if (sl && o.edit) c.pts.forEach(q => { const [x, y] = toS(...q, v); g += `<rect x="${fmtn(x - 4)}" y="${fmtn(y - 4)}" width="8" height="8" fill="#fff" stroke="#E5007D" stroke-width="1.6"/>`; }); });
+  if (o.ann !== false) g += annSVG(v, PZ, o);
   if (!o.hideM) (S.marks || []).forEach((m, i) => { const [x, y] = toS(...(PZ ? WP(PZ[m.s] || [0, 0, 0], [m.x, m.y]) : [m.x, m.y]), v), lo = m.lo || [8, -8], c = col(m.s), sl = o.sel && o.sel.k === 'm' && o.sel.i === i;
     g += (sl ? `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="9" fill="#E5007D" fill-opacity=".16"/>` : '') + crossPt(x, y, c) + `<text x="${fmtn(x + lo[0] * ss)}" y="${fmtn(y + lo[1] * ss)}" font-family="IBM Plex Sans, sans-serif" font-size="13" font-weight="600" font-style="italic" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(m.nom)}</text>`; });
   if (false && o.edit) (S.points || []).forEach((q, i) => { const [x, y] = toS(q.x, q.y, v), c = PTCOL[i % PTCOL.length], sl = o.sel && o.sel.k === 'p' && o.sel.i === i; g += `${sl ? `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="10" fill="#E5007D" fill-opacity=".16"/>` : ''}<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="4.5" fill="${c}" stroke="#fff" stroke-width="1.5"/><text x="${fmtn(x + 7)}" y="${fmtn(y + 14)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(q.nom)}</text>`; });
@@ -1338,7 +1384,7 @@ function viewSVG(v, opt = {}) {
   let sel = null; if (!opt.noSel && E.sel) { if (E.sel.k === 'j' && jmap[E.sel.i] != null) sel = { k: 'j', i: jmap[E.sel.i] }; }
   S = T; let g;
   const over = () => { S = S0; const out = joints3D(v, R, opt.noSel ? null : E.sel, bars3); S = T; return out; };
-  try { g = renderScene(v, { grid: false, names: E.names, sel, triad: false, cotes: false, hideC: S0.showC === false, under: () => under, over }); } finally { S = S0; }
+  try { g = renderScene(v, { grid: false, names: E.names, sel, triad: false, cotes: false, ann: false, hideC: S0.showC === false, under: () => under, over }); } finally { S = S0; }
   return g + viewTriad(v, R) + (opt.noLabel ? '' : `<text x="${v.W - 14}" y="${v.H - 60}" text-anchor="end" font-family="Poppins, sans-serif" font-size="13" font-weight="600" fill="#2C7FBF">${VIEW_NOM[E.view]}</text>`);
 }
 function cass3() { // cassures des barres (sommets intérieurs libres) : déplaçables en 3D
@@ -1507,6 +1553,7 @@ const TOOLS = [
   ['bati', 'Bâti', '<path d="M3 12h18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6 12l-3 5M11 12l-3 5M16 12l-3 5M21 12l-3 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>', 'Cliquez (ou glissez le bouton sur le dessin) pour poser un symbole de bâti.'],
   ['coteL', 'Cote : longueur', '<path d="M4 7v6M20 7v6M4 10h16" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M4 10l4-2.5v5zM20 10l-4-2.5v5z" fill="currentColor"/><text x="12" y="21" font-size="8" text-anchor="middle" fill="currentColor" font-style="italic">a</text>', 'Cliquez sur deux points (liaisons, sommets de barres…) pour coter une longueur. Le nom (a, b, L…) se règle ensuite.'],
   ['coteA', 'Cote : angle', '<path d="M4 20h16M4 20 17 7" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M13 20a9 9 0 0 0-2.6-6.4" stroke="currentColor" stroke-width="1.6" fill="none"/><text x="17" y="16" font-size="8" fill="currentColor" font-style="italic">α</text>', 'Cliquez le sommet de l\'angle, puis un point de chaque côté.'],
+  ['texte', 'Texte', '<text x="12" y="18.5" text-anchor="middle" font-size="17" font-weight="700" fill="currentColor" font-family="serif">T</text>', 'Cliquez pour écrire un texte libre, puis tapez-le dans le panneau Sélection (Entrée : nouvelle ligne). Glissez-le avec l\'outil Sélection.'],
   ['point', 'Point', '<path d="M5.5 10.5l7 7M5.5 17.5l7-7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"/><text x="13" y="11" font-size="10" font-style="italic" font-weight="700" fill="currentColor" font-family="sans-serif">A</text>', 'Cliquez pour poser un point nommé (accroché à la pièce sous le clic). Ensuite, outil Sélection : glissez le point ou son nom.'],
   ['gomme', 'Gomme', '<path d="M4 16l8-9 8 7-6 6H8z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 11l7 6" stroke="currentColor" stroke-width="2"/>', 'Cliquez sur un élément pour l\'effacer.']
 ];
@@ -1656,6 +1703,7 @@ function hit(px, py) {
   if (best) return best;
   (S.marks || []).forEach((m, i) => { const [x, y] = toS(m.x, m.y); const d = Math.hypot(x - px, y - py); if (d < 8 && d < bd) { bd = d; best = { k: 'm', i }; } });
   if (best) return best;
+  { const ah = annHit(px, py); if (ah) return ah; }
   const inLab = (x, y, lo, txt, fs) => { const lx = x + lo[0] * ss, ly = y + lo[1] * ss; return px >= lx - 3 && px <= lx + txt.length * fs * 0.62 + 3 && py >= ly - fs && py <= ly + 4; };
   for (let i = S.liaisons.length - 1; i >= 0; i--) { const j = S.liaisons[i], [x, y] = toS(...dispPt(j)); if (E.names && inLab(x, y, j.lo || [9, -9], j.nom, 12)) return { k: 'lab', of: 'j', i }; }
   for (let i = (S.marks || []).length - 1; i >= 0; i--) { const m = S.marks[i], [x, y] = toS(m.x, m.y); if (inLab(x, y, m.lo || [8, -8], m.nom, 13)) return { k: 'lab', of: 'm', i }; }
@@ -1695,7 +1743,7 @@ function attachedAt(p, skip) {
   (S.marks || []).forEach((m, i) => { if (near(p, [m.x, m.y]) && !(skip && skip.k === 'm' && skip.i === i)) out.push({ k: 'm', i }); });
   return out;
 }
-function getP(r) { return r.k === 'j' ? [S.liaisons[r.i].x, S.liaisons[r.i].y] : r.k === 't' ? [S.batis[r.i].x, S.batis[r.i].y] : r.k === 'r' ? [S.solides[r.i].rep.x, S.solides[r.i].rep.y] : r.k === 'c' ? S.cotes[r.i].pts[r.v] : r.k === 'p' ? [S.points[r.i].x, S.points[r.i].y] : r.k === 'm' ? [S.marks[r.i].x, S.marks[r.i].y] : S.barres[r.i].pts[r.v]; }
+function getP(r) { return r.k === 'j' ? [S.liaisons[r.i].x, S.liaisons[r.i].y] : r.k === 't' ? [S.batis[r.i].x, S.batis[r.i].y] : r.k === 'r' ? [S.solides[r.i].rep.x, S.solides[r.i].rep.y] : r.k === 'c' ? S.cotes[r.i].pts[r.v] : r.k === 'p' ? [S.points[r.i].x, S.points[r.i].y] : r.k === 'm' ? [S.marks[r.i].x, S.marks[r.i].y] : r.k === 'x' ? [S.textes[r.i].x, S.textes[r.i].y] : r.k === 'n' ? (r.v ? [S.solides[r.i].num.tx, S.solides[r.i].num.ty] : [S.solides[r.i].num.x, S.solides[r.i].num.y]) : S.barres[r.i].pts[r.v]; }
 function setP(r, p) {
   if (r.k === 'j') Object.assign(S.liaisons[r.i], { x: p[0], y: p[1] });
   else if (r.k === 't') Object.assign(S.batis[r.i], { x: p[0], y: p[1] });
@@ -1703,6 +1751,8 @@ function setP(r, p) {
   else if (r.k === 'c') S.cotes[r.i].pts[r.v] = [p[0], p[1]];
   else if (r.k === 'p') Object.assign(S.points[r.i], { x: p[0], y: p[1] });
   else if (r.k === 'm') Object.assign(S.marks[r.i], { x: p[0], y: p[1] });
+  else if (r.k === 'x') Object.assign(S.textes[r.i], { x: p[0], y: p[1] });
+  else if (r.k === 'n') Object.assign(S.solides[r.i].num, r.v ? { tx: p[0], ty: p[1] } : { x: p[0], y: p[1] });
   else S.barres[r.i].pts[r.v] = [p[0], p[1]];
 }
 let drag = null;
@@ -1733,7 +1783,7 @@ cv.addEventListener('pointerdown', e => {
     if (E.msel && E.msel.length) { // sélection multiple : un clic sur un de ses éléments la déplace en bloc, ailleurs il l'annule
       const inSel = E.msel.some(r => { const [x, y] = toS(...getP(r)); return Math.hypot(x - px, y - py) < 12; }) || (h && (h.k === 'b' || h.k === 'j' || h.k === 't' || h.k === 'm') && E.msel.some(r => r.k === h.k && r.i === h.i));
       if (inSel) { const keys = new Set(), group = []; const add = r => { const k = JSON.stringify([r.k, r.i, r.v]); if (!keys.has(k)) { keys.add(k); group.push(r); } };
-        E.msel.forEach(r => { add(r); if (r.k !== 'm') attachedAt(getP(r), r).forEach(add); });
+        E.msel.forEach(r => { add(r); if (r.k !== 'm' && r.k !== 'x') attachedAt(getP(r), r).forEach(add); });
         drag = { item: { k: 'multi' }, group, orig: group.map(r => getP(r).slice()), p0: [px, py], w0: toW(px, py), start: JSON.stringify(S), moved: false }; return; }
       E.msel = null; }
     if (!h) { E.sel = null; drag = { box: true, p0: [px, py], p1: [px, py] }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} update({ quiet: true, props: true }); } // clic gauche glissé dans le vide : zone de sélection multiple (clic droit : déplacer la vue)
@@ -1747,7 +1797,7 @@ cv.addEventListener('pointerdown', e => {
         const b = S.barres[h.i]; drag.group = [];
         b.pts.forEach((q, v) => { drag.group.push({ k: 'b', i: h.i, v }); attachedAt(q, { k: 'b', i: h.i }).forEach(r => drag.group.push(r)); });
       } else { // un point (liaison, bâti, sommet, repère) : ce qui est accroché à ce point suit
-        const p0 = getP(h); drag.group = [h, ...(h.k === 'r' || h.k === 'c' || h.k === 'p' || h.k === 'm' ? [] : attachedAt(p0, h))];
+        const p0 = getP(h); drag.group = [h, ...(h.k === 'r' || h.k === 'c' || h.k === 'p' || h.k === 'm' || h.k === 'x' || h.k === 'n' ? [] : attachedAt(p0, h))];
         if (h.k === 'c') E.sel = { k: 'c', i: h.i };
       }
       drag.orig = drag.group.map(r => getP(r).slice());
@@ -1788,6 +1838,9 @@ cv.addEventListener('pointerdown', e => {
     const n3 = nextLetter(); S.liaisons.push({ t: 'pivot', a: it, b: s2, x: p[0], y: p[1], perp: true, ang: 0, pas: 5, sens: 'd', ligne: 'perp', r: 0, nom: n3 });
     E.vr = null; E.sel = { k: 'j', i: S.liaisons.length - 2 }; backSel(); update({ props: true });
     toast('Vérin créé : pivots ' + n1 + ' et ' + n3 + ', pivot glissant ' + n2 + ' (pilote de la simulation).');
+  } else if (E.tool === 'texte') {
+    const p = snapPt(px, py, null); snap(); S.textes.push({ txt: 'Texte', x: p[0], y: p[1], fs: 14 }); E.sel = { k: 'x', i: S.textes.length - 1 }; backSel(); update({ props: true });
+    setTimeout(() => { const t = document.getElementById('p-tt'); if (t) { t.focus(); t.select(); } }, 30);
   } else if (E.tool === 'point') {
     const p = snapPt(px, py, null), used = new Set([...S.liaisons.map(j => j.nom), ...S.marks.map(m => m.nom)]);
     const nom = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'].find(c => !used.has(c)) || (() => { let i = 1; while (used.has('P' + i)) i++; return 'P' + i; })();
@@ -1876,7 +1929,7 @@ cv.addEventListener('pointermove', e => {
     const h = drag.item;
     if (h.k === 'j' && isTrans(S.liaisons[h.i])) return; // une transmission suit ses pivots
     let d;
-    if ((h.k === 'b' && h.v == null) || h.k === 'multi') { // translation de la barre entière (ou de la sélection multiple), au pas de la grille
+    if ((h.k === 'b' && h.v == null) || h.k === 'multi' || h.k === 'x' || (h.k === 'n' && !h.v)) { // translation de la barre entière (ou de la sélection multiple), au pas de la grille
       const st = E.grid ? Math.max(1, gridStep() / 2) : 0.1, [wx2, wy2] = toW(px, py);
       d = [Math.round((wx2 - drag.w0[0]) / st) * st, Math.round((wy2 - drag.w0[1]) / st) * st];
     } else {
@@ -1891,7 +1944,7 @@ function endDrag(e) {
   if (!drag) return;
   if (drag.box) { const [a, b] = [drag.p0, drag.p1], x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]), inB = p => { const [x, y] = toS(...p); return x >= x0 && x <= x1 && y >= y0 && y <= y1; }, out = [];
     if (x1 - x0 > 3 || y1 - y0 > 3) { S.liaisons.forEach((j, i) => { if (!isTrans(j) && inB([j.x, j.y])) out.push({ k: 'j', i }); }); S.batis.forEach((t, i) => { if (inB([t.x, t.y])) out.push({ k: 't', i }); });
-      (S.marks || []).forEach((m, i) => { if (inB([m.x, m.y])) out.push({ k: 'm', i }); }); S.barres.forEach((b, i) => { if (b.cons && S.showC === false) return; b.pts.forEach((q, v) => { if (inB(q)) out.push({ k: 'b', i, v }); }); }); }
+      (S.marks || []).forEach((m, i) => { if (inB([m.x, m.y])) out.push({ k: 'm', i }); }); (S.textes || []).forEach((t, i) => { if (inB([t.x, t.y])) out.push({ k: 'x', i }); }); S.barres.forEach((b, i) => { if (b.cons && S.showC === false) return; b.pts.forEach((q, v) => { if (inB(q)) out.push({ k: 'b', i, v }); }); }); }
     drag = null; E.msel = out.length ? out : null; if (out.length) { E.sel = null; renderProps(); toast('Sélection : glissez un élément sélectionné pour tout déplacer ; Échap ou clic ailleurs pour annuler.'); } draw(); return; }
   if (drag.poly) { const dr = drag.dragged; drag = null; if (dr) { E.poly.pts.push(E.poly.pts[E.poly.pts.length - 1].slice()); finishPoly(); } else { E.poly.pts.push(E.poly.pts[0].slice()); E.poly.pts.splice(1, 1); } return; }
   if (drag.item && drag.moved && drag.item.k === 'c') { const c = S.cotes[drag.item.i]; c.s[drag.item.v] = solidAt(c.pts[drag.item.v]); }
@@ -1923,13 +1976,13 @@ function nextLetter() { const u = new Set([...S.liaisons.map(j => j.nom), ...S.m
 function nextName() { let i = 1; const s = new Set(S.liaisons.map(j => j.nom)); while (s.has('L' + i)) i++; return 'L' + i; }
 function removeMsel() { // supprime la sélection multiple : liaisons, bâtis, points, et barres dont tous les sommets sont pris (sinon leurs cassures prises)
   const L = E.msel || []; if (!L.length) return false;
-  const del = { j: new Set(), t: new Set(), m: new Set(), b: new Set() }, bv = {};
+  const del = { j: new Set(), t: new Set(), m: new Set(), b: new Set(), x: new Set() }, bv = {};
   L.forEach(r => { if (r.k === 'b') (bv[r.i] = bv[r.i] || new Set()).add(r.v); else if (del[r.k]) del[r.k].add(r.i); });
   Object.keys(bv).forEach(i => { const b = S.barres[+i]; if (!b) return; const sv = bv[i];
     if (b.pts.every((_, v) => sv.has(v))) del.b.add(+i);
     else [...sv].filter(v => v > 0 && v < b.pts.length - 1).sort((x, y) => y - x).forEach(v => { if (b.pts.length > 2) { b.pts.splice(v, 1); zSplice(b, v, 1); } }); });
   const cut = (arr, set) => [...set].sort((x, y) => y - x).forEach(i => arr.splice(i, 1));
-  cut(S.liaisons, del.j); cut(S.batis, del.t); cut(S.marks, del.m); cut(S.barres, del.b);
+  cut(S.liaisons, del.j); cut(S.batis, del.t); cut(S.marks, del.m); cut(S.barres, del.b); cut(S.textes, del.x);
   E.msel = null; E.sel = null; return true;
 }
 function removeItem(h) {
@@ -1940,6 +1993,8 @@ function removeItem(h) {
   else if (h.k === 'c') S.cotes.splice(h.i, 1);
   else if (h.k === 'p') S.points.splice(h.i, 1);
   else if (h.k === 'm') S.marks.splice(h.i, 1);
+  else if (h.k === 'x') S.textes.splice(h.i, 1);
+  else if (h.k === 'n') { if (S.solides[h.i].num) S.solides[h.i].num.hide = true; }
   else if (h.k === 'lab') { const it = h.of === 'j' ? S.liaisons[h.i] : S.marks[h.i]; delete it.lo; }
   E.sel = null;
 }
@@ -1994,6 +2049,9 @@ $('#cv-undo').addEventListener('click', undo);
 $('#cv-grid').addEventListener('change', e => { E.grid = e.target.checked; draw(); });
 $('#cv-cons').addEventListener('change', e => { S.showC = e.target.checked; if (!S.showC && E.sel && E.sel.k === 'b' && (S.barres[E.sel.i] || {}).cons) { E.sel = null; renderProps(); } save(); draw(); });
 $('#cv-names').addEventListener('change', e => { E.names = e.target.checked; draw(); });
+$('#cv-nums').addEventListener('change', e => { snap(); S.showN = e.target.checked; if (S.showN) ensureNums(); else if (E.sel && E.sel.k === 'n') { E.sel = null; renderProps(); } save(); draw(); if (!$('#sec-simu').hidden) simDraw(); });
+$('#props-b').addEventListener('click', e => { const b = e.target.closest('[data-numauto]'); if (!b) return; const i = +b.dataset.numauto, n = autoNum(i); if (n) { snap(); S.solides[i].num = n; update({ props: true }); } });
+$('#props-b').addEventListener('input', e => { if (e.target.id === 'p-tt' && E.sel && E.sel.k === 'x' && S.textes[E.sel.i]) { S.textes[E.sel.i].txt = e.target.value; draw(); } });
 
 /* ================= panneaux ================= */
 function renderSolids() {
@@ -2156,6 +2214,19 @@ function renderProps() {
       <label for="p-mx">x (mm)</label><input class="in" id="p-mx" data-p="x" value="${fmt(q.x, 2)}">
       <label for="p-my">y (mm)</label><input class="in" id="p-my" data-p="y" value="${fmt(q.y, 2)}">
     </div><p class="sub">Glissez le point pour le déplacer, ou son nom pour le placer à côté. Le point suit son solide en simulation et sert d'accroche aux cotes.</p>`;
+  } else if (sel.k === 'x') {
+    const q = S.textes[sel.i]; if (!q) return;
+    h.textContent = 'Texte';
+    b.innerHTML = `<div class="prop">
+      <label for="p-tt">Texte</label><textarea class="in" id="p-tt" data-p="txt" rows="3" style="resize:vertical;font-family:inherit">${esc(q.txt)}</textarea>
+      <label for="p-tf">Taille (px)</label><input class="in" id="p-tf" data-p="fs" value="${fmt(q.fs, 0)}">
+    </div><p class="sub">Glissez le texte pour le déplacer ; Suppr ou la Gomme l'efface.</p>`;
+  } else if (sel.k === 'n') {
+    const so = S.solides[sel.i]; if (!so || !so.num) return;
+    h.textContent = 'Numéro de la pièce ' + sel.i;
+    b.innerHTML = `<div class="prop"><span class="l">Pièce</span><span>${sel.i} · ${esc(so.nom)}</span>
+      <span class="l"></span><span><button type="button" class="btn ghost sq" data-numauto="${sel.i}">Replacer automatiquement</button></span></div>
+      <p class="sub">Glissez le numéro (ou le trait) pour le déplacer, et la pointe de la flèche pour la poser sur la pièce. La Gomme masque ce numéro ; la case « Numéros » les affiche ou les masque tous.</p>`;
   } else if (sel.k === 'p') {
     const q = S.points[sel.i]; if (!q) return;
     h.textContent = 'Point tracé ' + q.nom;
@@ -2197,7 +2268,7 @@ function torsHTML(j, i) {
   const cell = s => `<span class="${s === '0' ? 'z' : 'u'}">${subH(s)}</span>`;
   return `<span class="tors"><span class="br"></span><span class="g">${[0, 1, 2].map(r => cell(comp[r]) + cell(comp[r + 3])).join('')}</span><span class="br r"></span><span class="pt">${esc(j.nom)}</span></span>`;
 }
-function curItem() { const s = E.sel; if (!s) return null; if (s.k === 'p') return S.points[s.i]; if (s.k === 'm') return S.marks[s.i]; return s.k === 'j' ? S.liaisons[s.i] : s.k === 'b' ? S.barres[s.i] : s.k === 'r' ? S.solides[s.i] : s.k === 'c' ? S.cotes[s.i] : S.batis[s.i]; }
+function curItem() { const s = E.sel; if (!s) return null; if (s.k === 'x') return S.textes[s.i]; if (s.k === 'n') return S.solides[s.i]; if (s.k === 'p') return S.points[s.i]; if (s.k === 'm') return S.marks[s.i]; return s.k === 'j' ? S.liaisons[s.i] : s.k === 'b' ? S.barres[s.i] : s.k === 'r' ? S.solides[s.i] : s.k === 'c' ? S.cotes[s.i] : S.batis[s.i]; }
 $('#props-b').addEventListener('change', e => {
   const t = e.target, p = t.dataset.p, it = curItem(); if (!it) return;
   if (t.dataset.v != null && +t.dataset.c === 2) { snap(); const k = +t.dataset.v; it.zs = it.zs || it.pts.map(() => 0); it.zs[k] = parseNum(t.value) || 0; update({ props: true }); return; }
@@ -2210,6 +2281,7 @@ $('#props-b').addEventListener('change', e => {
     else if (p === 'rj') { const j = S.liaisons.find(q => q.nom === t.value); if (j) { R.x = j.x; R.y = j.y; if (!R.o) R.o = j.nom; } }
     update({ props: true }); return;
   }
+  if (E.sel.k === 'x') { if (p === 'txt') it.txt = t.value; else if (p === 'fs') it.fs = Math.min(60, Math.max(8, parseNum(t.value) || 14)); update({ props: true }); return; }
   if (E.sel.k === 'c') { if (p === 'cn') it.nom = t.value.trim() || it.nom; else if (p === 'cv') it.val = t.checked; else if (/^cs\d$/.test(p)) it.s[+p[2]] = +t.value; else if (p === 'co') it.off = parseNum(t.value); update({ props: true }); return; }
   if (p === 'z' && (E.sel.k === 'j' || E.sel.k === 't')) { const z = parseNum(t.value) || 0; if (E.sel.k === 'j') attachedAt([it.x, it.y], { k: 'j', i: E.sel.i }).forEach(r => { if (r.k === 'b') { const b = S.barres[r.i]; b.zs = b.zs || b.pts.map(() => 0); b.zs[r.v] = z; } else if (r.k === 't') S.batis[r.i].z = z; }); if (z) it.z = z; else delete it.z; update({ props: true }); return; }
   if (p === 'nom') it.nom = t.value.trim() || it.nom;
@@ -3051,7 +3123,7 @@ setupAppIcon();
 refTable();
 let start = null;
 try { const j = JSON.parse(localStorage.getItem('cinematiquelab') || 'null'); if (j && Array.isArray(j.liaisons)) start = j; } catch (e) {}
-S = normalize(start || JSON.parse(JSON.stringify(EXAMPLES[0].s))); $("#cv-cons").checked = S.showC !== false;
+S = normalize(start || JSON.parse(JSON.stringify(EXAMPLES[0].s))); $("#cv-cons").checked = S.showC !== false; $("#cv-nums").checked = !!S.showN;
 update();
 window.__CL = { viewScene, E, toS, V, SIM, simCompute, simOutputs, jointCoord, analyse, get S() { return S; }, load, EXAMPLES, hm, exportSVG, svgToTikz };
 
