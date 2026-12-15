@@ -559,11 +559,13 @@ table.lt thead th { white-space: nowrap; }
           <button type="button" class="btn ghost" id="sim-fit" title="Cadrer tout le mouvement">Ajuster</button>
           <button type="button" class="btn ghost" id="sim-video" title="Enregistrer l'animation de la simulation en vidéo (un aller du mouvement, vue affichée)">Vidéo</button>
           <span class="seg" id="sim-view" role="radiogroup" aria-label="Vue" style="background:#fff"><button type="button" role="radio" data-v="face" aria-checked="true">Face</button><button type="button" role="radio" data-v="dessus" aria-checked="false">Dessus</button><button type="button" role="radio" data-v="gauche" aria-checked="false">Gauche</button><button type="button" role="radio" data-v="3d" aria-checked="false">3D</button></span>
-          <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="sim-traj" checked> Trajectoires</label>
+          <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px" title="Trajectoires des points tracés"><input type="checkbox" id="sim-traj" checked> Traj.</label>
           <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="sim-showL" checked> Longueurs</label>
           <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="sim-showA" checked> Angles</label>
           <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="sim-showP" checked> Points</label>
-          <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px"><input type="checkbox" id="sim-showC" checked> Construction</label>
+          <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px" title="Traits de construction"><input type="checkbox" id="sim-showC" checked> Constr.</label>
+          <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px" title="Numéros des pièces (si affichés dans Schéma)"><input type="checkbox" id="sim-showN" checked> Numéros</label>
+          <label class="chk" style="background:rgba(255,255,255,.9);padding:0 6px;border-radius:4px" title="Repères des solides"><input type="checkbox" id="sim-showR" checked> Repères</label>
         </div>
         <svg class="cv" id="sim-cv" xmlns="http://www.w3.org/2000/svg"></svg>
         <div class="cv-tip" id="sim-tip">Lecture : ▶. Le curseur choisit la position. Glisser un solide : le mécanisme suit à la main. Glisser le fond : déplacer la vue ; molette : zoom.</div>
@@ -1048,7 +1050,7 @@ function numGeo(A, T) { // trait brisé : palier horizontal au numéro, puis obl
 }
 function annSVG(v, P, o) {
   let g = '';
-  if (S.showN) S.solides.forEach((so, i) => {
+  if (S.showN && !o.hideN) S.solides.forEach((so, i) => {
     if (!so.num || so.num.hide) return;
     const [A, T] = numPts(i, P).map(q => toS(...q, v)), sl = o.sel && o.sel.k === 'n' && o.sel.i === i, c = col(i), K = numGeo(A, T);
     g += `<g class="num"><polyline points="${fmtn(A[0])},${fmtn(A[1])} ${fmtn(K.S[0])},${fmtn(K.S[1])} ${fmtn(T[0] - K.ux * 6)},${fmtn(T[1] - K.uy * 6)}" fill="none" stroke="${c}" stroke-width="1.4" stroke-linejoin="round"/><path d="M${fmtn(T[0])} ${fmtn(T[1])}L${fmtn(T[0] - K.ux * 11 - K.uy * 4)} ${fmtn(T[1] - K.uy * 11 + K.ux * 4)}L${fmtn(T[0] - K.ux * 11 + K.uy * 4)} ${fmtn(T[1] - K.uy * 11 - K.ux * 4)}Z" fill="${c}"/><text x="${fmtn(K.L[0])}" y="${fmtn(K.L[1] + 5)}" text-anchor="${K.sg > 0 ? 'end' : 'start'}" font-family="IBM Plex Sans, sans-serif" font-size="15" font-weight="600" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${i}</text>`
@@ -1166,7 +1168,7 @@ function renderScene(v, o) {
       g += `<circle cx="${fmtn(x)}" cy="${fmtn(y)}" r="${end ? 3.6 : 3}" fill="${end && !att ? '#fff' : col(b.s)}" stroke="${col(b.s)}" stroke-width="1.5"/>`;
     });
   });
-  S.solides.forEach((s, i) => { g += repArrows(v, i, PZ, { sel: o.sel && o.sel.k === 'r' && o.sel.i === i }); });
+  if (!o.hideR) S.solides.forEach((s, i) => { g += repArrows(v, i, PZ, { sel: o.sel && o.sel.k === 'r' && o.sel.i === i }); });
   if (o.cotes !== false) (S.cotes || []).forEach((c, i) => { if ((c.t === 'L' && o.hideL) || (c.t === 'A' && o.hideA)) return; const sl = o.sel && o.sel.k === 'c' && o.sel.i === i; g += coteSVG(c, v, PZ, sl); if (sl && o.edit) c.pts.forEach(q => { const [x, y] = toS(...q, v); g += `<rect x="${fmtn(x - 4)}" y="${fmtn(y - 4)}" width="8" height="8" fill="#fff" stroke="#E5007D" stroke-width="1.6"/>`; }); });
   if (o.ann !== false) g += annSVG(v, PZ, o);
   if (!o.hideM) (S.marks || []).forEach((m, i) => { const [x, y] = toS(...(PZ ? WP(PZ[m.s] || [0, 0, 0], [m.x, m.y]) : [m.x, m.y]), v), lo = m.lo || [8, -8], c = col(m.s), sl = o.sel && o.sel.k === 'm' && o.sel.i === i;
@@ -2679,7 +2681,7 @@ function simDraw() {
         if (S.sim.showP === false) return; const [x, y] = pj([...WP(P[p.s] || [0, 0, 0], [p.x, p.y]), +p.z || 0]);
         g += crossPt(x, y, c, 4.5) + `<text x="${fmtn(x + 7)}" y="${fmtn(y + 14)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(p.nom)}</text>`; });
       svg.innerHTML = g; } finally { [E.view, E.vk, E.vpan] = sv0; VIEWPOSE = null; }
-  } else svg.innerHTML = renderScene(v, { grid: true, names: E.names, pose: P || undefined, over, hideL: S.sim.showL === false, hideA: S.sim.showA === false, hideM: S.sim.showP === false, hideC: S.sim.showC === false });
+  } else svg.innerHTML = renderScene(v, { grid: true, names: E.names, pose: P || undefined, over, hideL: S.sim.showL === false, hideA: S.sim.showA === false, hideM: S.sim.showP === false, hideC: S.sim.showC === false, hideN: S.sim.showN === false, hideR: S.sim.showR === false });
   const s = S.sim, mi = S.liaisons.findIndex(j => j.nom === s.motor);
   $('#sim-read').textContent = SIM.frames.length ? `${s.forRot ? 'θ' : 'λ'} ${s.motor} = ${fmt(SIM.qs[SIM.k], 1)} ${s.forRot ? '°' : 'mm'}  ·  position ${SIM.k + 1} / ${SIM.frames.length}` : '';
   const sl = $('#sim-k'); sl.max = Math.max(0, SIM.frames.length - 1); if (+sl.value !== SIM.k) sl.value = SIM.k;
@@ -2733,7 +2735,7 @@ function simPanel() {
   $('#sim-motor').innerHTML = mot || '<option value="">aucune</option>';
   $('#sim-min').value = fmt(s.min, 2); $('#sim-max').value = fmt(s.max, 2); $('#sim-n').value = s.n;
   $$('.sim-u').forEach(x => x.textContent = s.forRot ? '°' : 'mm');
-  $('#sim-traj').checked = s.traj !== false; $('#sim-showL').checked = s.showL !== false; $('#sim-showA').checked = s.showA !== false; $('#sim-showP').checked = s.showP !== false; $('#sim-showC').checked = s.showC !== false;
+  $('#sim-traj').checked = s.traj !== false; $('#sim-showL').checked = s.showL !== false; $('#sim-showA').checked = s.showA !== false; $('#sim-showP').checked = s.showP !== false; $('#sim-showC').checked = s.showC !== false; $('#sim-showN').checked = s.showN !== false; $('#sim-showR').checked = s.showR !== false;
   $$('#sim-speed button').forEach(b => b.setAttribute('aria-checked', String(+b.dataset.v === s.speed)));
   $('#sim-pts').innerHTML = S.points.map((p, i) => `<div class="sol"><span class="num" style="color:${PTCOL[i % PTCOL.length]}">●</span><input class="in" value="${esc(p.nom)}" data-pn="${i}" autocomplete="off"><select class="in" data-ps="${i}" style="flex:0 1 auto;width:auto;min-height:26px;padding:1px 4px;font-size:12.5px">${solOpts(p.s)}</select><button type="button" class="x" data-pdel="${i}" title="Supprimer ce point">×</button></div>`).join('') || '<p class="sub">Aucun point tracé.</p>';
   $('#sim-addpt').setAttribute('aria-pressed', String(SIM.addPt));
@@ -2762,7 +2764,7 @@ $('#sim-motor').addEventListener('change', e => { S.sim.motor = e.target.value; 
 ['min', 'max', 'n'].forEach(k => $('#sim-' + k).addEventListener('change', e => { S.sim[k] = parseNum(e.target.value); save(); simRefresh(true); }));
 $('#sim-speed').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; S.sim.speed = +b.dataset.v; simPanel(); save(); });
 $('#sim-traj').addEventListener('change', e => { S.sim.traj = e.target.checked; save(); simDraw(); });
-[['L', 'showL'], ['A', 'showA'], ['P', 'showP'], ['C', 'showC']].forEach(([k, f]) => $('#sim-show' + k).addEventListener('change', e => { S.sim[f] = e.target.checked; save(); simDraw(); }));
+[['L', 'showL'], ['A', 'showA'], ['P', 'showP'], ['C', 'showC'], ['N', 'showN'], ['R', 'showR']].forEach(([k, f]) => $('#sim-show' + k).addEventListener('change', e => { S.sim[f] = e.target.checked; save(); simDraw(); }));
 $('#sim-out').addEventListener('change', e => { S.sim.out = e.target.value; save(); simChart(); });
 $('#sim-der').addEventListener('change', simChart);
 $('#sim-fit').addEventListener('click', () => { simFit(); simDraw(); });
@@ -3184,6 +3186,8 @@ $('#cv-png').addEventListener('click', async () => {
 });
 $('#cv-tikz').addEventListener('click', () => saveFile('cinematique-' + slug(S.titre) + '.tex', svgToTikz(exportSVG(), S.titre), 'Le code TikZ a été copié dans le presse-papiers.', 'Schéma exporté (TikZ)'));
 }
+{ const sb = document.querySelector('#sim-card .cv-bar'), sl = document.querySelector('#sim-card .sim-slider'); // le curseur se place sous la barre d'outils, même si elle passe sur deux lignes
+  if (sb && sl && window.ResizeObserver) new ResizeObserver(() => { sl.style.top = (sb.offsetTop + sb.offsetHeight + 4) + 'px'; }).observe(sb); }
 
 </script>
 </body>
