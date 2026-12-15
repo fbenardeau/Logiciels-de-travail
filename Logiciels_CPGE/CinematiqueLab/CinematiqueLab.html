@@ -1426,8 +1426,23 @@ function solidAt(p) { // solide qui porte un point : barre d'un solide mobile, s
       if (t >= -tol && t <= L + 22 && Math.abs(-(p[0] - r.x) * uy + (p[1] - r.y) * ux) < tol) return i; } }
   return 0;
 }
-function coteVal(c, P) {
+function coteDir(c, k) { // côté d'une cote d'angle pris sur une droite (axe de repère ou barre) d'un autre solide que le sommet : on suit la direction de cette droite
+  if (c.t !== 'A' || !k || c.s[k] === c.s[0]) return null;
+  const q = c.pts[k], o = c.pts[0], si = c.s[k], so = S.solides[si]; let u = null;
+  const onLine = (A, d, L0, L1) => { const t = (q[0] - A[0]) * d[0] + (q[1] - A[1]) * d[1]; return t >= L0 && t <= L1 && Math.abs(-(q[0] - A[0]) * d[1] + (q[1] - A[1]) * d[0]) < 0.6; };
+  if (so && so.rep && so.rep.on) { const r = so.rep; for (const [aa, L] of [[+r.ang || 0, +r.lx || 42], [(+r.ang || 0) + 90, +r.ly || 42]]) { const d = [Math.cos(aa * D2R), Math.sin(aa * D2R)]; if (onLine([r.x, r.y], d, -L - 22, L + 22)) { u = d; break; } } }
+  if (!u) for (const b of S.barres) { if (b.s !== si || b.cons) continue; for (let n = 0; n < b.pts.length - 1 && !u; n++) { const A = b.pts[n], B = b.pts[n + 1], L = Math.hypot(B[0] - A[0], B[1] - A[1]); if (L < 1e-9) continue; const d = [(B[0] - A[0]) / L, (B[1] - A[1]) / L]; if (onLine(A, d, -0.6, L + 0.6)) u = d; } if (u) break; }
+  if (!u) return null;
+  if (u[0] * (q[0] - o[0]) + u[1] * (q[1] - o[1]) < 0) u = [-u[0], -u[1]];
+  return { u, L: Math.max(8, Math.hypot(q[0] - o[0], q[1] - o[1])) };
+}
+function coteW(c, P) { // points de la cote dans la position P (un côté « droite » tourne avec son solide, depuis le sommet)
   const W = c.pts.map((q, k) => P ? WP(P[c.s[k]] || [0, 0, 0], q) : q);
+  if (c.t === 'A' && P) for (const k of [1, 2]) { const D = coteDir(c, k); if (!D) continue; const th = (P[c.s[k]] || [0])[0], ux = D.u[0] * Math.cos(th) - D.u[1] * Math.sin(th), uy = D.u[0] * Math.sin(th) + D.u[1] * Math.cos(th); W[k] = [W[0][0] + ux * D.L, W[0][1] + uy * D.L]; }
+  return W;
+}
+function coteVal(c, P) {
+  const W = coteW(c, P);
   if (c.t === 'L') return Math.hypot(W[1][0] - W[0][0], W[1][1] - W[0][1]);
   const raw = Q => { const a1 = Math.atan2(Q[1][1] - Q[0][1], Q[1][0] - Q[0][0]), a2 = Math.atan2(Q[2][1] - Q[0][1], Q[2][0] - Q[0][0]); let d = (a2 - a1) / D2R; while (d <= -180) d += 360; while (d > 180) d -= 360; return d; };
   const sg = P ? (raw(c.pts) < 0 ? -1 : 1) : 1, d = raw(W); if (!P) return d; // sens fixé par la position dessinée, valeur de 0 à 360°
@@ -1453,7 +1468,7 @@ function coteShown(c, P) { // valeur affichée ; en simulation, angle continu de
   return ys[k];
 }
 function coteSVG(c, v, P, sel) {
-  const W = c.pts.map((q, k) => toS(...(P ? WP(P[c.s[k]] || [0, 0, 0], q) : q), v)), col2 = sel ? '#E5007D' : '#4a5361';
+  const W = coteW(c, P).map(q => toS(...q, v)), col2 = sel ? '#E5007D' : '#4a5361';
   const txt = esc(c.nom) + (c.val ? ' = ' + fmt(coteShown(c, P), 1) + (c.t === 'L' ? ' mm' : '°') : '');
   const T = (x, y) => `<text x="${fmtn(x)}" y="${fmtn(y + 4)}" text-anchor="middle" font-family="IBM Plex Sans, sans-serif" font-size="13" font-style="italic" font-weight="600" fill="${col2}" paint-order="stroke" stroke="#fff" stroke-width="3.5">${txt}</text>`;
   const head = (x, y, ux, uy) => `<path d="M${fmtn(x)} ${fmtn(y)}l${fmtn(-ux * 8 - uy * 3)} ${fmtn(-uy * 8 + ux * 3)}l${fmtn(uy * 6)} ${fmtn(-ux * 6)}z" fill="${col2}"/>`;
@@ -1470,7 +1485,7 @@ function coteSVG(c, v, P, sel) {
   return `<g>${ref(A, a1)}${ref(B, a2)}<path d="M${fmtn(p1[0])} ${fmtn(p1[1])}A${r} ${r} 0 ${Math.abs(d) > Math.PI ? 1 : 0} ${d > 0 ? 1 : 0} ${fmtn(p2[0])} ${fmtn(p2[1])}" fill="none" stroke="${col2}" stroke-width="1.2"/>${Math.abs(d) > 0.05 ? head(p2[0], p2[1], tx, ty) : ''}${T(O[0] + (r + 14) * Math.cos(am), O[1] + (r + 14) * Math.sin(am))}</g>`;
 }
 function coteLabelPos(c, v, P) {
-  const W = c.pts.map((q, k) => toS(...(P ? WP(P[c.s[k]] || [0, 0, 0], q) : q), v));
+  const W = coteW(c, P).map(q => toS(...q, v));
   if (c.t === 'L') { const [A, B] = W, dx = B[0] - A[0], dy = B[1] - A[1], L = Math.hypot(dx, dy) || 1, o = +c.off || 18; return [(A[0] + B[0]) / 2 + dy / L * (o + 11 * Math.sign(o)), (A[1] + B[1]) / 2 - dx / L * (o + 11 * Math.sign(o))]; }
   const [O, A] = W, a1 = Math.atan2(A[1] - O[1], A[0] - O[0]), d = -coteVal(c, P) * D2R, r = +c.off || 30, am = a1 + d / 2;
   return [O[0] + (r + 14) * Math.cos(am), O[1] + (r + 14) * Math.sin(am)];
