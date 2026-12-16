@@ -1,5 +1,7 @@
 # BerceBBLab
 
+## NON FONCTIONNEL POUR LE MOMENT
+
 **Rôle** : acquisition des positions X et Y, des vitesses, courants et tensions des deux moteurs et des butées du berceau bébé (Moby-CREA instrumenté), avec trajectoire XY. Remplace l'appli LabVIEW « MobyCREA avec XY ».
 
 - **Version** : v1.0
