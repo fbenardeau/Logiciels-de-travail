@@ -91,3 +91,9 @@ Sur un PC Windows équipé de Python : double-clic sur **05-construire_exe.bat**
 - « Pilote NI-DAQmx injoignable » : réinstaller NI-DAQmx depuis ni.com.
 - « Le port 8765 est déjà utilisé » : le relais tourne déjà. La page s'ouvre quand même.
 - Pastille « Relais absent » en haut : le relais s'est arrêté (Quitter, ou page fermée). Relancer 02-Lancer_CapsuleuseLab.bat ou l'exe.
+
+## Licence
+
+CapsuleuseLab est un logiciel libre, distribué sous licence **GNU GPL v3** (ou toute version ultérieure). Vous pouvez l'utiliser, l'étudier, le modifier et le redistribuer, à condition de garder la même licence et de fournir le code source avec toute version modifiée. Il est fourni sans aucune garantie. Texte complet : fichier `LICENSE`.
+
+Copyright (C) 2026 Florian Benardeau (lycée Henri Loritz, Nancy).

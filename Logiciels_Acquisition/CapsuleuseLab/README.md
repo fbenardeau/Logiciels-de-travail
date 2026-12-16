@@ -4,7 +4,7 @@
 
 - **Version** : v1.1
 - **Auteur** : Florian Benardeau (Sciences de l'ingénieur, lycée Loritz, Nancy, 2026), réalisé avec Claude (IA)
-- **Licence** : non précisée
+- **Licence** : GNU GPL v3 (voir `LICENSE`)
 - **Système** : capsuleuse de bocaux
 - **Carte d'acquisition** : NI USB-6008 / 6009 (pilote NI-DAQmx)
 
