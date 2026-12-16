@@ -1,2 +1,1 @@
 pyserial>=3.4
-nidaqmx>=0.9

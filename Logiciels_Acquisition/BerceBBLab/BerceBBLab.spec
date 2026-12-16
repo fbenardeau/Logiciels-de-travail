@@ -1,15 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
-from PyInstaller.utils.hooks import collect_all
-from PyInstaller.utils.hooks import copy_metadata
-
 datas = [('BerceBBLab.html', '.')]
 binaries = []
 hiddenimports = ['serial', 'serial.tools.list_ports']
-datas += copy_metadata('nidaqmx', recursive=True)
-tmp_ret = collect_all('nidaqmx')
-datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
-tmp_ret = collect_all('nitypes')
-datas += tmp_ret[0]; binaries += tmp_ret[1]; hiddenimports += tmp_ret[2]
 
 
 a = Analysis(
