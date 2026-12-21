@@ -378,6 +378,9 @@ table.lt thead th { white-space: nowrap; }
 .figs { display: flex; flex-wrap: wrap; gap: 8px; }
 .figs svg { background: #fff; border: 1px solid #e3e8ef; border-radius: 8px; }
 .cv-bar .chk { font-size: 12.5px; gap: 4px; }
+.prop .xy3 { display: flex; gap: 4px; }
+.prop .xy3 input { width: 33%; min-width: 0; }
+[data-axq] button { padding: 2px 8px; }
 </style>
 </head>
 <body>
@@ -385,7 +388,7 @@ table.lt thead th { white-space: nowrap; }
   <header class="top">
     <div class="brand">
       <svg class="logo" width="26" height="26" viewBox="0 0 48 48" aria-hidden="true"><path d="M13 31L19 13" stroke="#fff" stroke-width="9" stroke-linecap="round"/><path d="M19 13L36 31" stroke="#fff" stroke-width="9" stroke-linecap="round"/><rect x="28" y="24" width="17" height="14" rx="2" fill="#fff" stroke="#fff" stroke-width="4"/><path d="M3 42H46" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M13 31V42" stroke="#fff" stroke-width="6"/><circle cx="13" cy="31" r="6" fill="#fff"/><circle cx="19" cy="13" r="6" fill="#fff"/><path d="M13 31V42" stroke="#231F20" stroke-width="3"/><path d="M3 42H46" stroke="#231F20" stroke-width="3.2" stroke-linecap="round"/><path d="M13 31L19 13" stroke="#E5007D" stroke-width="5" stroke-linecap="round"/><path d="M19 13L36 31" stroke="#73C832" stroke-width="5" stroke-linecap="round"/><rect x="28" y="24" width="17" height="14" rx="2" fill="#E8541A" stroke="#a83a10" stroke-width="1.4"/><circle cx="13" cy="31" r="4" fill="#fff" stroke="#2C7FBF" stroke-width="2.6"/><circle cx="19" cy="13" r="4" fill="#fff" stroke="#2C7FBF" stroke-width="2.6"/><circle cx="36" cy="31" r="4" fill="#fff" stroke="#2C7FBF" stroke-width="2.6"/></svg>
-      <span class="name">Cinematique<i>Lab</i></span><span class="tag" title="Version de l'application">v1.1</span>
+      <span class="name">Cinematique<i>Lab</i></span><span class="tag" title="Version de l'application">v1.2</span>
     </div>
     <nav id="nav" role="tablist" aria-label="Onglets">
       <button role="tab" data-tab="accueil" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg><span class="lbl">Accueil</span></button>
@@ -425,7 +428,7 @@ table.lt thead th { white-space: nowrap; }
             <li><b>Schéma</b> : on dessine le mécanisme dans le plan (x, y), l'axe z étant dirigé vers l'observateur. Chaque classe d'équivalence est un solide de couleur ; le bâti (solide 0) est noir et hachuré.</li>
             <li><b>Liaisons</b> : 11 liaisons normalisées, chacune dessinée en deux couleurs (une par solide), avec l'axe dans le plan ou perpendiculaire au plan (vers l'observateur).</li>
             <li><b>Graphe et analyse</b> : graphe des liaisons, nombre cyclomatique γ, équations de fermeture cinématique de chaque cycle, rang r, mobilité m et degré d'hyperstatisme h, en 3D et en modèle plan. Des remplacements de liaisons sont proposés pour rendre le mécanisme isostatique.</li>
-            <li><b>Simulation</b> : une liaison motrice (rotation ou translation) entraîne le mécanisme plan : animation, export vidéo, curseur de position, déplacement à la main en tirant un solide, trajectoires de points et courbes (loi entrée-sortie et sa dérivée, le rapport des vitesses).</li>
+            <li><b>Simulation</b> : une liaison motrice (rotation ou translation) entraîne le mécanisme (plan, ou spatial si les axes l'exigent) : animation, export vidéo, curseur de position, déplacement à la main en tirant un solide, trajectoires de points et courbes (loi entrée-sortie et sa dérivée, le rapport des vitesses).</li>
             <li><b>Fichiers</b> : enregistrement .cin, export SVG ou PNG du schéma, rapport HTML ; graphe des liaisons en PNG ou TikZ ; courbes en PNG, TikZ (pgfplots) ou TXT.</li>
           </ul>
         </div></div>
@@ -435,6 +438,8 @@ table.lt thead th { white-space: nowrap; }
             <li>Outil <b>Barre</b> : glissez d'un point à un autre pour dessiner la géométrie du solide actif. Les extrémités s'accrochent à la grille et aux liaisons.</li>
             <li>Choisissez une liaison dans la palette puis cliquez à l'endroit voulu. Réglez ensuite dans le panneau de droite les deux solides, l'orientation de l'axe (dans le plan avec un angle, ou vers l'observateur) et, si besoin, le pas.</li>
             <li>Outil <b>Bâti</b> : ajoute le symbole hachuré du bâti. Les liaisons et le bâti peuvent aussi être <b>glissés-déposés</b> depuis la palette.</li>
+            <li><b>Déplacer dans l'espace</b> : en vue Dessus ou Gauche, glissez une liaison, un sommet ou un bâti ; en vue 3D, glissez une liaison (elle se déplace dans le plan de travail x, y ou z ; ses barres restent parallèles à leur direction d'origine). Ce qui est accroché suit.</li>
+            <li><b>Déplacer une barre</b> (toutes les vues) : saisissez-la entre ses extrémités, elle glisse parallèlement à elle-même. Les liaisons restent en place et des coudes la gardent raccordée. Pour tout déplacer ensemble, utilisez la sélection multiple en vue de face.</li>
             <li><b>Barres cassées</b> : avec l'outil Barre, cliquez point par point (double-clic ou Entrée pour finir) ; la barre forme un seul bloc. Double-clic sur une barre existante : ajoute une cassure. Double-clic sur une liaison : elle passe de « dans le plan » à « selon z » (et inversement). Glisser dans le vide (clic gauche) : zone de sélection multiple (liaisons, barres, bâtis, points) ; glisser un élément sélectionné déplace tout le groupe, Suppr ou la Gomme l'efface (Échap pour annuler). Clic droit glissé : déplacer la vue. Une barre peut partir ou arriver n'importe où sur une barre existante : un sommet y est ajouté. Outil Texte : texte libre. Case « Numéros » : numéros des pièces avec flèches (glissez le numéro ou la pointe). Une extrémité accrochée à une liaison, un bâti ou une autre barre suit quand on déplace ce point.</li>
             <li><b>Cotes</b> : longueurs (a, b, L…) et angles (α, β…) entre points du schéma, avec ou sans valeur.</li>
             <li><b>Points</b> : outil Point pour poser des points nommés liés à une pièce ; les points et les noms (liaisons comprises) se déplacent à la souris.</li>
@@ -494,6 +499,13 @@ table.lt thead th { white-space: nowrap; }
         <div class="box">
           <h2 class="box-h">Liaisons</h2>
           <div class="tgrid" id="tools-lia"></div>
+        </div>
+        <div class="box" id="wp-box" hidden>
+          <h2 class="box-h">Plan de travail</h2>
+          <span class="seg" id="wp-seg" role="radiogroup" aria-label="Plan de travail" style="background:#fff"><button type="button" role="radio" data-n="z" aria-checked="true" title="Plan xy, z constant">xy</button><button type="button" role="radio" data-n="y" aria-checked="false" title="Plan xz, y constant">xz</button><button type="button" role="radio" data-n="x" aria-checked="false" title="Plan yz, x constant">yz</button></span>
+          <div class="prop" style="margin-top:8px"><label for="wp-o"><span id="wp-name">z =</span> (mm)</label><input class="in" id="wp-o" value="0"></div>
+          <label class="chk" style="margin-top:6px"><input type="checkbox" id="wp-ortho" checked> Angles droits (barres)</label>
+          <p class="sub" style="margin-top:6px">Outil Barre, Bâti ou Liaison : cliquez dans la vue pour poser sur ce plan, ou sur un point existant.</p>
         </div>
         <div class="box">
           <h2 class="box-h">Transmissions</h2>
@@ -575,6 +587,7 @@ table.lt thead th { white-space: nowrap; }
         <div class="box">
           <h2 class="box-h">Moteur</h2>
           <div class="prop">
+            <label for="sim-mode">Calcul</label><select class="in" id="sim-mode"><option value="auto">Automatique</option><option value="plan">Plan (x, y)</option><option value="espace">Espace (3D)</option></select><span class="sub" id="sim-mode-note" style="grid-column:1/-1"></span>
             <label for="sim-motor">Liaison motrice</label><select class="in" id="sim-motor"></select>
             <span class="l">Plage (<span class="sim-u">°</span>)</span><span class="xy"><input class="in" id="sim-min" aria-label="Minimum"><input class="in" id="sim-max" aria-label="Maximum"></span>
             <label for="sim-n">Positions</label><input class="in" id="sim-n" inputmode="numeric">
@@ -587,7 +600,7 @@ table.lt thead th { white-space: nowrap; }
           <div class="sols" id="sim-pts"></div>
           <p class="sub">Un point suit le solide choisi ; sa trajectoire est tracée par rapport au bâti.</p>
         </div>
-        <details class="box"><summary class="box-h" style="cursor:pointer">Liaisons dans le plan</summary><table class="t"><tbody id="sim-kinds"></tbody></table><p class="sub">La simulation est plane : seules les mobilités dans le plan (x, y) sont animées.</p></details>
+        <details class="box"><summary class="box-h" style="cursor:pointer">Liaisons et mobilités</summary><table class="t"><tbody id="sim-kinds"></tbody></table><p class="sub">En mode Plan, seules les mobilités dans le plan (x, y) sont animées ; en mode Espace, chaque solide a 6 degrés de liberté (axes réels des liaisons, vues Dessus, Gauche et 3D). Le mode Automatique passe en Espace dès qu'une liaison a un axe oblique ou une rotation d'axe dans le plan.</p></details>
       </div>
       <div class="card sim-curve"><div class="card-top"><h2>Courbe</h2><div class="btns"><select class="in" id="sim-out" aria-label="Grandeur tracée"></select><label class="chk"><input type="checkbox" id="sim-der"> Dérivée par rapport à l'entrée</label><button type="button" class="btn ghost sq" id="c-png" title="Exporter la courbe en image PNG">PNG</button><button type="button" class="btn ghost sq" id="c-tikz" title="Exporter la courbe en code TikZ / pgfplots (LaTeX)">TikZ</button><button type="button" class="btn ghost sq" id="c-txt" title="Exporter les valeurs en texte (colonnes séparées par des tabulations)">TXT</button></div></div><div class="chart" id="sim-chart"></div></div>
     </section>
@@ -603,6 +616,7 @@ table.lt thead th { white-space: nowrap; }
   <footer class="status"><span id="st-s"></span><span id="st-l"></span><span id="st-h"></span><span class="m" id="st-m"></span></footer>
 </div>
 <script>
+
 {
 const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)];
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -658,10 +672,15 @@ const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 function frame(j) { // d = axe/normale ; b, c complètent la base
+  if (Array.isArray(j.u) && j.u.length === 3) { // axe oblique libre (étape 3D) : b = z ∧ d dans le plan, c = d ∧ b (retrouve la base plane pour un axe du plan)
+    const l = Math.hypot(j.u[0], j.u[1], j.u[2]) || 1, d = [j.u[0] / l, j.u[1] / l, j.u[2] / l], ref = Math.abs(d[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0], b0 = cross(ref, d), lb = Math.hypot(b0[0], b0[1], b0[2]) || 1, b = [b0[0] / lb, b0[1] / lb, b0[2] / lb];
+    return { d, b, c: cross(d, b) };
+  }
   const r = (+j.ang || 0) * D2R, ca = Math.cos(r), sa = Math.sin(r);
   if (j.perp) return { d: [0, 0, 1], b: [ca, sa, 0], c: [-sa, ca, 0] };
   return { d: [ca, sa, 0], b: [-sa, ca, 0], c: [0, 0, 1] };
 }
+function axOn(j, q) { const d = frame(j).d, w = q.split(',').map(Number), n = Math.hypot(...w); return w.every((c, i) => Math.abs(c / n - d[i]) < 1e-4); }
 function axName(u, f) {
   const t = 1e-9;
   if (Math.abs(Math.abs(u[0]) - 1) < t) return u[0] > 0 ? 'x' : '-x';
@@ -891,7 +910,7 @@ function blank() {
   return { titre: '', solides: [{ nom: 'Bâti', c: '#231F20' }, { nom: 'Solide 1', c: PALETTE[0] }], liaisons: [], barres: [], batis: [], points: [], cotes: [], sim: {}, act: 1 };
 }
 let S = blank();
-const E = { tool: 'sel', lt: 'pivot', sel: null, grid: true, names: true, mode: '3d', poly: null, view: 'face', yaw: -30, pitch: 25, vk: 1, vpan: [0, 0] };
+const E = { wp: { n: 'z', o: 0, ortho: true }, tool: 'sel', lt: 'pivot', sel: null, grid: true, names: true, mode: '3d', poly: null, view: 'face', yaw: -30, pitch: 25, vk: 1, vpan: [0, 0] };
 const V = { k: 3, cx: 0, cy: 0, W: 800, H: 600 };
 let hist = [];
 function snap() { hist.push(JSON.stringify(S)); if (hist.length > 80) hist.shift(); }
@@ -904,7 +923,7 @@ function normalize(st) {
     if (x.rep && typeof x.rep === 'object') o.rep = { on: x.rep.on !== false, x: +x.rep.x || 0, y: +x.rep.y || 0, ang: +x.rep.ang || 0, o: String(x.rep.o || ''), lx: +x.rep.lx || 0, ly: +x.rep.ly || 0, ...(x.rep.u ? { u: 1 } : {}) };
     return o;
   });
-  s.liaisons = (s.liaisons || []).map((j, i) => ({ t: TYPES[j.t] ? j.t : 'pivot', a: +j.a || 0, b: +j.b || 0, x: +j.x || 0, y: +j.y || 0, perp: !!j.perp, ang: +j.ang || 0, pas: j.pas == null ? 5 : +j.pas, sens: j.sens === 'g' ? 'g' : 'd', ligne: j.ligne === 'plan' ? 'plan' : 'perp', r: +j.r || 0, nom: String(j.nom || 'L' + (i + 1)), ...(Array.isArray(j.lo) ? { lo: [+j.lo[0] || 0, +j.lo[1] || 0] } : {}), ...(j.ea != null ? { ea: +j.ea || 0 } : {}), ...(j.aa != null ? { aa: +j.aa || 0 } : {}), ...(j.vr ? { vr: true } : {}), ...(j.ou === 'z' ? { ou: 'z' } : {}), ...(+j.z ? { z: +j.z } : {}), ...(TYPES[j.t] && TYPES[j.t].trans ? { pa: String(j.pa || ''), pb: String(j.pb || ''), ra: +j.ra || 0, rb: +j.rb || 0, int: !!j.int } : {}), ...(j.t === 'roue' ? { fp: Array.isArray(j.fp) ? [+j.fp[0] || 0, +j.fp[1] || 0] : [0, 0], lin: !!j.lin, ...(j.lg ? { lg: +j.lg } : {}), ...(j.lgl != null ? { lgl: +j.lgl } : {}), ...(j.lgr != null ? { lgr: +j.lgr } : {}) } : {}), ...(j.t === 'came' ? { fp: Array.isArray(j.fp) ? [+j.fp[0] || 0, +j.fp[1] || 0] : [0, 0], sv: ['plat', 'galet', 'pointe'].includes(j.sv) ? j.sv : 'plat', rg: j.rg == null ? 8 : +j.rg, loi: CAM_LOIS[j.loi] ? j.loi : 'harm', h: j.h == null ? 10 : +j.h, b1: j.b1 == null ? 120 : +j.b1, b2: j.b2 == null ? 60 : +j.b2, b3: j.b3 == null ? 120 : +j.b3 } : {}) }));
+  s.liaisons = (s.liaisons || []).map((j, i) => ({ t: TYPES[j.t] ? j.t : 'pivot', a: +j.a || 0, b: +j.b || 0, x: +j.x || 0, y: +j.y || 0, perp: !!j.perp, ang: +j.ang || 0, pas: j.pas == null ? 5 : +j.pas, sens: j.sens === 'g' ? 'g' : 'd', ligne: j.ligne === 'plan' ? 'plan' : 'perp', r: +j.r || 0, nom: String(j.nom || 'L' + (i + 1)), ...(Array.isArray(j.lo) ? { lo: [+j.lo[0] || 0, +j.lo[1] || 0] } : {}), ...(j.ea != null ? { ea: +j.ea || 0 } : {}), ...(j.aa != null ? { aa: +j.aa || 0 } : {}), ...(j.vr ? { vr: true } : {}), ...(j.ou === 'z' ? { ou: 'z' } : {}), ...(+j.z ? { z: +j.z } : {}), ...(Array.isArray(j.u) && j.u.length === 3 && j.u.every(c => isFinite(+c)) && Math.hypot(+j.u[0], +j.u[1], +j.u[2]) > 1e-9 ? { u: j.u.map(c => +c) } : {}), ...(TYPES[j.t] && TYPES[j.t].trans ? { pa: String(j.pa || ''), pb: String(j.pb || ''), ra: +j.ra || 0, rb: +j.rb || 0, int: !!j.int } : {}), ...(j.t === 'roue' ? { fp: Array.isArray(j.fp) ? [+j.fp[0] || 0, +j.fp[1] || 0] : [0, 0], lin: !!j.lin, ...(j.lg ? { lg: +j.lg } : {}), ...(j.lgl != null ? { lgl: +j.lgl } : {}), ...(j.lgr != null ? { lgr: +j.lgr } : {}) } : {}), ...(j.t === 'came' ? { fp: Array.isArray(j.fp) ? [+j.fp[0] || 0, +j.fp[1] || 0] : [0, 0], sv: ['plat', 'galet', 'pointe'].includes(j.sv) ? j.sv : 'plat', rg: j.rg == null ? 8 : +j.rg, loi: CAM_LOIS[j.loi] ? j.loi : 'harm', h: j.h == null ? 10 : +j.h, b1: j.b1 == null ? 120 : +j.b1, b2: j.b2 == null ? 60 : +j.b2, b3: j.b3 == null ? 120 : +j.b3 } : {}) }));
   s.points = (s.points || []).map((p, i) => ({ nom: String(p.nom || 'P' + (i + 1)), s: Math.min(Math.max(0, +p.s || 0), s.solides.length - 1), x: +p.x || 0, y: +p.y || 0 }));
   s.sim = (s.sim && typeof s.sim === 'object') ? s.sim : {};
   // barres : lignes brisées d'un seul bloc ; ancien format (x1, y1, x2, y2) converti
@@ -919,7 +938,7 @@ function normalize(st) {
   s.act = Math.min(Math.max(0, +s.act || 0), s.solides.length - 1);
   return s;
 }
-function load(st) { S = normalize(st); hist = []; E.vfix = null; E.msel = null; E.sel = null; E.poly = null; const c = document.getElementById('cv-cons'); if (c) c.checked = S.showC !== false; const cn = document.getElementById('cv-nums'); if (cn) cn.checked = !!S.showN; fit(); repMigrate(); update(); }
+function load(st) { S = normalize(st); S.barres.forEach(b => { if (!b.cons && b.pts.length > 2) tidyBar(b); }); hist = []; E.vfix = null; E.msel = null; E.sel = null; E.poly = null; const c = document.getElementById('cv-cons'); if (c) c.checked = S.showC !== false; const cn = document.getElementById('cv-nums'); if (cn) cn.checked = !!S.showN; fit(); repMigrate(); update(); }
 
 /* ================= symboles (cours : liaisons normalisées, schémas plans) ================= */
 // coordonnées locales en px écran : u = axe ou normale (vers la droite), y écran vers le bas
@@ -1010,10 +1029,11 @@ const toS = (x, y, v = V) => [v.W / 2 + (x - v.cx) * v.k, v.H / 2 - (y - v.cy) *
 const toW = (px, py) => [V.cx + (px - V.W / 2) / V.k, V.cy - (py - V.H / 2) / V.k];
 const col = i => (S.solides[i] || {}).c || '#999';
 const symScale = v => Math.max(1, Math.min(2.2, v.k * 0.35));
-function gridStep() { const st = [1, 2, 5, 10, 20, 50, 100]; return st.find(s => s * V.k >= 14) || 100; }
-const near = (a, b) => Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6;
+function gridStep(k = V.k) { const st = [1, 2, 5, 10, 20, 50, 100]; return st.find(s => s * k >= 14) || 100; }
+const near = (a, b) => Math.abs(a[0] - b[0]) < 1e-6 && Math.abs(a[1] - b[1]) < 1e-6 && (a[2] == null || b[2] == null || Math.abs(a[2] - b[2]) < 1e-6); // z facultatif : un point 2D (vue de face) est confondu avec tous les points de mêmes x, y ; un point 3D ne l'est qu'avec ceux de même z
+const P3j = j => [j.x, j.y, +j.z || 0], P3b = (b, k) => [b.pts[k][0], b.pts[k][1], bz(b, k)];
 function isAttached(p, bi) { // extrémité de barre accrochée à une liaison, un bâti ou une autre barre
-  return S.liaisons.some(j => near(p, [j.x, j.y])) || S.batis.some(t => near(p, [t.x, t.y])) || S.barres.some((b, k) => k !== bi && b.pts.some(q => near(p, q)));
+  return S.liaisons.some(j => near(p, P3j(j))) || S.batis.some(t => near(p, P3j(t))) || S.barres.some((b, k) => k !== bi && b.pts.some((q, n) => near(p, P3b(b, n))));
 }
 function RL(r, w) { const L = +(w === 'y' ? r.ly : r.lx) || 0; if (!L) return 14; return r.u ? L : L / (V.k || 3); } // longueur d'un axe de repère, en mm (proportionnelle au dessin)
 function repMigrate() { S.solides.forEach(so => { const r = so.rep; if (r && !r.u) { r.lx = +RL(r, 'x').toFixed(1); r.ly = +RL(r, 'y').toFixed(1); r.u = 1; } }); }
@@ -1076,7 +1096,7 @@ function annHit(px, py) {
 function renderScene(v, o) {
   let g = '';
   if (o.grid) {
-    const st = gridStep(), [x0, y1] = [v.cx - v.W / 2 / v.k, v.cy + v.H / 2 / v.k], [x1, y0] = [v.cx + v.W / 2 / v.k, v.cy - v.H / 2 / v.k];
+    const st = gridStep(v.k), [x0, y1] = [v.cx - v.W / 2 / v.k, v.cy + v.H / 2 / v.k], [x1, y0] = [v.cx + v.W / 2 / v.k, v.cy - v.H / 2 / v.k];
     let lines = '';
     for (let x = Math.ceil(x0 / st) * st; x <= x1; x += st) { const [px] = toS(x, 0, v); lines += `<line x1="${fmtn(px)}" y1="0" x2="${fmtn(px)}" y2="${v.H}" stroke="${Math.abs(x % (st * 5)) < 1e-9 ? '#dde4ee' : '#eef2f7'}"/>`; }
     for (let y = Math.ceil(y0 / st) * st; y <= y1; y += st) { const [, py] = toS(0, y, v); lines += `<line x1="0" y1="${fmtn(py)}" x2="${v.W}" y2="${fmtn(py)}" stroke="${Math.abs(y % (st * 5)) < 1e-9 ? '#dde4ee' : '#eef2f7'}"/>`; }
@@ -1144,20 +1164,23 @@ function renderScene(v, o) {
     if (o.names) h += `<text x="${fmtn(px + lo[0] * ss)}" y="${fmtn(py + lo[1] * ss)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="#5d6470" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(j.nom)}</text>`;
     g += h;
   });
+  const vrFace = (j, x, y, a, sl) => {
+    if (vrGeo(j)) return ''; const L = 17 * ss, r = 8.5 * ss, e = 3.5 * ss, p = Math.max(-L + e / 2, Math.min(L - e / 2, sl)), R = (x0, y0, w, h, c, f) => `<rect x="${fmtn(x0)}" y="${fmtn(y0)}" width="${fmtn(w)}" height="${fmtn(h)}" fill="${f}" stroke="${c}" stroke-width="${SW}" stroke-linejoin="round"/>`;
+    return `<g transform="translate(${fmtn(x)} ${fmtn(y)}) rotate(${fmtn(-a / D2R)})">` + R(-L, -r, 2 * L, 2 * r, col(j.a), '#fff') + `<line x1="${fmtn(-L)}" y1="0" x2="${fmtn(L)}" y2="0" stroke="#231F20" stroke-width="1" stroke-dasharray="4 3"/>` + vrRod(j).map(sg => `<line x1="${fmtn(p)}" y1="0" x2="${fmtn(sl + sg * 23 * ss)}" y2="0" stroke="${col(j.b)}" stroke-width="${SW}"/>`).join('') + R(p - e / 2, -0.85 * r, e, 1.7 * r, col(j.b), '#fff') + '</g>'; };
   S.liaisons.forEach((j, i) => {
     if (isTrans(j)) return;
     const lo = j.lo || [9, -9], lab = (x, y) => o.names ? `<text x="${fmtn(x + lo[0] * ss)}" y="${fmtn(y + lo[1] * ss)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="#5d6470" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(j.nom)}</text>` : '';
     if (PZ) {
       const pa = PZ[j.a] || [0, 0, 0], pb = PZ[j.b] || [0, 0, 0], [ax, ay] = toS(...WP(pa, [j.x, j.y]), v), [bx, by] = toS(...WP(pb, [j.x, j.y]), v);
       const k = planarKind(j).k;
-      if (j.vr) { g += lab(bx, by); return; }
+      if (j.vr) { const an = (+j.ang || 0) * D2R + pa[0]; g += vrFace(j, ax, ay, an, (bx - ax) * Math.cos(an) - (by - ay) * Math.sin(an)) + lab(ax, ay); return; }
       if (k === 'slide' || k === 'fix') g += symbol(j, col(j.a), col(j.b), { x: fmtn(ax), y: fmtn(ay), s: fmtn(ss), rot: pa[0] / D2R }) + lab(ax, ay); // la tige glisse sur son propre axe : symbole complet lié à a
       else g += symbol(j, col(j.a), 'none', { x: fmtn(ax), y: fmtn(ay), s: fmtn(ss), rot: pa[0] / D2R }) + symbol(j, 'none', col(j.b), { x: fmtn(bx), y: fmtn(by), s: fmtn(ss), rot: pb[0] / D2R }) + lab(bx, by);
       return;
     }
     const [px, py] = toS(j.x, j.y, v);
     if (o.sel && o.sel.k === 'j' && o.sel.i === i) g += `<circle cx="${fmtn(px)}" cy="${fmtn(py)}" r="${fmtn(22 * ss)}" fill="#E5007D" fill-opacity=".14" stroke="#E5007D" stroke-dasharray="3 3"/>`;
-    g += (j.vr ? `<circle cx="${fmtn(px)}" cy="${fmtn(py)}" r="2.2" fill="${col(j.b)}"/>` : symbol(j, col(j.a), col(j.b), { x: fmtn(px), y: fmtn(py), s: fmtn(ss) })) + lab(px, py);
+    g += (j.vr ? vrFace(j, px, py, (+j.ang || 0) * D2R, 0) : symbol(j, col(j.a), col(j.b), { x: fmtn(px), y: fmtn(py), s: fmtn(ss) })) + lab(px, py);
   });
   // extrémités et cassures des barres (édition seulement)
   if (o.edit) S.barres.forEach((b, i) => {
@@ -1200,23 +1223,28 @@ function camR() {
 const dot3 = (r, p) => r[0] * p[0] + r[1] * p[1] + r[2] * p[2];
 function pts3() { // tous les points 3D du schéma (cadrage des vues)
   const P = [];
+  if (PTS_EXTRA) P.push(...PTS_EXTRA);
   S.barres.forEach(b => b.pts.forEach((q, k) => P.push([q[0], q[1], bz(b, k)])));
   S.liaisons.forEach(j => { if (!isTrans(j)) P.push([j.x, j.y, +j.z || 0]); });
   S.batis.forEach(t => P.push([t.x, t.y, +t.z || 0]));
   S.liaisons.forEach(j => { const g = j.t === 'roue' ? roueGeom(j) : j.t === 'came' ? camGeom(j) : isTrans(j) ? transGeom(j) : null; if (!g) return; const z = +(g.A || {}).z || 0;
     if (j.t === 'came') { const r = g.R0 + (+j.h || 0); P.push([g.O0[0] - r, g.O0[1] - r, z], [g.O0[0] + r, g.O0[1] + r, z]); }
     else if (j.t === 'roue') P.push([g.O0[0] - g.R, g.O0[1] - g.R, z], [g.O0[0] + g.R, g.O0[1] + g.R, z]);
-    else { const za = +g.A.z || 0, zb = +g.B.z || 0; P.push([g.Oa[0] - g.ra, g.Oa[1] - g.ra, za], [g.Oa[0] + g.ra, g.Oa[1] + g.ra, za], [g.Ob[0] - g.rb, g.Ob[1] - g.rb, zb], [g.Ob[0] + g.rb, g.Ob[1] + g.rb, zb]); } });
+    else { const za = +j.z || +g.A.z || 0, zb = +j.z || +g.B.z || 0; P.push([g.Oa[0] - g.ra, g.Oa[1] - g.ra, za], [g.Oa[0] + g.ra, g.Oa[1] + g.ra, za], [g.Ob[0] - g.rb, g.Ob[1] - g.rb, zb], [g.Ob[0] + g.rb, g.Ob[1] + g.rb, zb]); } });
   return P;
 }
 function viewV(W, H) { // cadrage : centre 3D projeté, échelle d'après la taille 3D (constante pendant la rotation)
-  const P = pts3(), R = camR(); if (!P.length) return { k: 3, cx: 0, cy: 0, W, H };
-  const lo = [0, 1, 2].map(c => Math.min(...P.map(p => p[c]))), hi = [0, 1, 2].map(c => Math.max(...P.map(p => p[c]))), C = E.vfix ? E.vfix.C : lo.map((v, c) => (v + hi[c]) / 2);
-  const rad = E.vfix ? E.vfix.rad : Math.max(20, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2); if (E.vfreeze) E.vfix = { C, rad }, E.vfreeze = false; /* cadrage figé pendant un glisser */ const k = Math.min(W, H) / (2.3 * rad) * (E.vk || 1);
+  const P = pts3(), R = camR();   const lo = P.length ? [0, 1, 2].map(c => Math.min(...P.map(p => p[c]))) : [0, 0, 0], hi = P.length ? [0, 1, 2].map(c => Math.max(...P.map(p => p[c]))) : [0, 0, 0], C = E.vfix ? E.vfix.C : lo.map((v, c) => (v + hi[c]) / 2);
+  const rad = E.vfix ? E.vfix.rad : !P.length ? 70 : Math.max(E.vmin || 20, Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) / 2); if (E.vfreeze) E.vfix = { C, rad }, E.vfreeze = false; /* cadrage figé pendant un glisser */ const k = Math.min(W, H) / (2.3 * rad) * (E.vk || 1);
   return { k, cx: dot3(R[0], C) - (E.vpan ? E.vpan[0] : 0) / k, cy: dot3(R[1], C) + (E.vpan ? E.vpan[1] : 0) / k, W, H };
 }
+const isSp = ps => !!(ps && ps.M);
+const W3 = (ps, p) => isSp(ps) ? add(mvec(ps.M, p), ps.t) : [...WP(ps, [p[0], p[1]]), p[2] || 0];
+const R3 = (ps, u) => isSp(ps) ? mvec(ps.M, u) : [...RP(ps, [u[0], u[1]]), u[2] || 0];
+function mvec(M, v) { return [M[0][0] * v[0] + M[0][1] * v[1] + M[0][2] * v[2], M[1][0] * v[0] + M[1][1] * v[1] + M[1][2] * v[2], M[2][0] * v[0] + M[2][1] * v[1] + M[2][2] * v[2]]; }
+let PTS_EXTRA = null; // points balayés par la simulation (cadrage des vues)
 let VIEWPOSE = null; // positions de la simulation [θ, tx, ty] par solide, appliquées au dessin des vues
-const vposeJ = j => { if (!VIEWPOSE) return j; const ps = VIEWPOSE[j.a] || [0, 0, 0], q = WP(ps, [j.x, j.y]); return { ...j, x: q[0], y: q[1], ang: (+j.ang || 0) + ps[0] / D2R }; };
+const vposeJ = j => { if (!VIEWPOSE) return j; const ps = VIEWPOSE[j.a] || [0, 0, 0]; if (isSp(ps)) { const q3 = W3(ps, [j.x, j.y, +j.z || 0]); return { ...j, x: q3[0], y: q3[1], z: q3[2], u: R3(ps, frame(j).d), ang: (+j.ang || 0) + Math.atan2(ps.M[1][0], ps.M[0][0]) / D2R }; } const  q = WP(ps, [j.x, j.y]), o = { ...j, x: q[0], y: q[1], ang: (+j.ang || 0) + ps[0] / D2R }; if (j.u) { const c = Math.cos(ps[0]), s2 = Math.sin(ps[0]); o.u = [j.u[0] * c - j.u[1] * s2, j.u[0] * s2 + j.u[1] * c, j.u[2]]; } return o; };
 function viewScene(v) { // copie du schéma projetée dans le plan de la vue : barres, bâtis ; les liaisons sont dessinées en perspective (sym3D)
   const R = camR(), pr = p => [dot3(R[0], p), dot3(R[1], p)], ax = a => { const x = dot3(R[0], a), y = dot3(R[1], a); return Math.hypot(x, y) < 0.4 ? null : Math.atan2(y, x) / D2R; };
   const T = JSON.parse(JSON.stringify(S)), jmap = {};
@@ -1237,6 +1265,8 @@ function viewScene(v) { // copie du schéma projetée dans le plan de la vue : b
   T.barres = SB.map(b => { const P3 = b.pts.map((q, k) => [q[0], q[1], bz(b, k)]), n = P3.length, info = {};
     [0, n - 1].forEach(k => { if (n < 2 || info[k]) return; const C = P3[k], N = P3[k === 0 ? 1 : n - 2]; // extrémité sur une liaison : la barre s'accroche à la pièce de son solide
       const j = S.liaisons.find(q => !isTrans(q) && q.t !== 'encastrement' && (q.a === b.s || q.b === b.s) && Math.hypot(q.x - C[0], q.y - C[1], (+q.z || 0) - C[2]) < 1e-6); if (!j) return;
+      if (j.vr) { if (vrGeo(j)) return; const d = frame(j).d, w0 = norm3([N[0] - C[0], N[1] - C[1], N[2] - C[2]]); if (!w0) return; const ax = dotv(w0, d), sg = ax < -1e-6 ? -1 : 1, pe = Math.sqrt(Math.max(0, 1 - ax * ax)), isB = j.b === b.s;
+        P3[k] = add(C, isB ? mul(d, sg * 23 * ss / k0) : pe > 0.3 ? mul(w0, 8.5 * ss / k0 / pe) : mul(d, sg * 17 * ss / k0)); info[k] = { d, w0, shaft: isB, hub: 0, c: C, rad: 8.5 * ss / k0 }; return; }
       const sp = sym3Spec(j, ss), isB = j.b === b.s, side = isB ? sp.b : sp.a, w0 = norm3([N[0] - C[0], N[1] - C[1], N[2] - C[2]]); if (!side || !w0) return;
       let sg = 1; if (isB && SHAFT.includes(j.t) && !b.cons) { const key = S.liaisons.indexOf(j); nShaft[key] = (nShaft[key] || 0) + 1; sg = nShaft[key] % 2 ? 1 : -1; }
       const o = side.o(w0, sg), A = add(C, mul(o, 1 / k0)), w = norm3([N[0] - A[0], N[1] - A[1], N[2] - A[2]]) || w0, t = side.t(w);
@@ -1256,11 +1286,11 @@ function viewScene(v) { // copie du schéma projetée dans le plan de la vue : b
     if (n >= 2) { const e0 = info[0], e1 = info[n - 1];
       if (n === 2) { if (e0 && (e0.shaft || !(e1 && e1.shaft))) P3.splice(1, 0, ...route(0, 1)); else if (e1) P3.splice(1, 0, ...route(1, 0).reverse()); }
       else { if (e1) { const r = route(n - 1, n - 2).reverse(); P3.splice(n - 1, 0, ...r); } if (e0) P3.splice(1, 0, ...route(0, 1)); } }
-    const P3p = VIEWPOSE ? P3.map(q => [...WP(VIEWPOSE[b.s] || [0, 0, 0], [q[0], q[1]]), q[2]]) : P3;
+    const P3p = VIEWPOSE ? P3.map(q => W3(VIEWPOSE[b.s] || [0, 0, 0], q)) : P3;
     return { ...JSON.parse(JSON.stringify(b)), pts: P3p.map(q => pr(q)), p3: P3p, m0: [...b.pts[0], bz(b, 0)], m1: [...b.pts[b.pts.length - 1], bz(b, b.pts.length - 1)] }; });
-  const bars3 = T.barres.map((b, i) => ({ s: b.s, p3: b.p3, i: b._i, m0: b.m0, m1: b.m1 })).filter((b, i) => !T.barres[i].cons); T.barres = T.barres.filter(b => b.cons);
+  const hid = S.liaisons.filter(j => j.vr && !isTrans(j)).flatMap(j => (vrGeo(j) || { hide: [] }).hide), bars3 = T.barres.map((b, i) => ({ s: b.s, p3: b.p3, i: b._i, m0: b.m0, m1: b.m1 })).filter((b, i) => !T.barres[i].cons && !hid.includes(b.i)); T.barres = T.barres.filter(b => b.cons);
   T.batis = []; // bâti dessiné en perspective dans le repère x, y, z (joints3D)
-  T.marks = (S.marks || []).map(m => { const q = VIEWPOSE ? WP(VIEWPOSE[m.s] || [0, 0, 0], [m.x, m.y]) : [m.x, m.y], P = pr([q[0], q[1], +m.z || 0]); return { ...m, x: P[0], y: P[1] }; });
+  T.marks = (S.marks || []).map(m => { const q = VIEWPOSE ? W3(VIEWPOSE[m.s] || [0, 0, 0], [m.x, m.y, +m.z || 0]) : [m.x, m.y, +m.z || 0], P = pr([q[0], q[1], q[2]]); return { ...m, x: P[0], y: P[1] }; });
   T.cotes = []; T.points = []; T.solides = S.solides.map(so => ({ nom: so.nom, c: so.c }));
   return { T, jmap, pr, R, bars3 };
 }
@@ -1271,7 +1301,7 @@ function viewTransSVG(v, pr) { // engrenages, poulies, roues et cames : cercles 
     if (j.t === 'came') { const G = camGeom(j, S, VIEWPOSE); if (!G) return; const z = +G.A.z || 0; g += line(G.pts.map(q => [q[0], q[1], z]), col(j.a), SW, true); if (G.sv === 'galet') g += circ(G.Fw, G.rg, z, col(j.b)); return; }
     if (j.t === 'roue') { const G = roueGeom(j, S, VIEWPOSE); if (!G) return; const z = +G.A.z || 0, tr = [G.nw[1], -G.nw[0]], [gl, gr] = solLR(j, G), Th = G.pb[0], sp = [0, 1, 2].map(k => { const a = Th + k * Math.PI / 3; return line([[G.Ow[0] - G.R * Math.cos(a), G.Ow[1] - G.R * Math.sin(a), z], [G.Ow[0] + G.R * Math.cos(a), G.Ow[1] + G.R * Math.sin(a), z]], col(j.b), 1); }).join('');
       g += circ(G.Ow, G.R, z, col(j.b)) + (VIEWPOSE ? sp : '') + line([[G.Iw[0] - gl * tr[0], G.Iw[1] - gl * tr[1], z], [G.Iw[0] + gr * tr[0], G.Iw[1] + gr * tr[1], z]], col(j.a)); return; }
-    if (!isTrans(j)) return; const G0 = transGeom(j); if (!G0) return; const G = VIEWPOSE ? { ...G0, Oa: WP(VIEWPOSE[j.a] || [0, 0, 0], G0.Oa), Ob: WP(VIEWPOSE[j.b] || [0, 0, 0], G0.Ob) } : G0, za = +G.A.z || 0, zb = +G.B.z || 0;
+    if (!isTrans(j)) return; const G0 = transGeom(j); if (!G0) return; const G = VIEWPOSE ? { ...G0, Oa: WP(VIEWPOSE[j.a] || [0, 0, 0], G0.Oa), Ob: WP(VIEWPOSE[j.b] || [0, 0, 0], G0.Ob) } : G0, za = +j.z || +G.A.z || 0, zb = +j.z || +G.B.z || 0; // j.z : plan des roues, s'il diffère de celui des pivots
     g += circ(G.Oa, G.ra, za, col(j.a)) + circ(G.Ob, G.rb, zb, col(j.b));
     if (j.t === 'poulie') { const be = Math.atan2(G.Ob[1] - G.Oa[1], G.Ob[0] - G.Oa[0]), ga = Math.acos(Math.max(-1, Math.min(1, (G.ra - G.rb) / G.d))); [1, -1].forEach(sg => { const a = be + sg * ga; g += line([[G.Oa[0] + G.ra * Math.cos(a), G.Oa[1] + G.ra * Math.sin(a), za], [G.Ob[0] + G.rb * Math.cos(a), G.Ob[1] + G.rb * Math.sin(a), zb]], '#5d6470'); }); }
   });
@@ -1323,10 +1353,15 @@ function joints3D(v, R, sel, bars3) { // liaisons en perspective + barres, peint
     const f = frame(j), d = f.d, k = ss, ca = col(j.a), cb = col(j.b), Cw = [j.x, j.y, +j.z || 0], C = toS(dot3(R[0], Cw), dot3(R[1], Cw), v), Z = [0, 0, 0];
     let h = '';
     if (sel && sel.k === 'j' && sel.i === i) h += `<circle cx="${fmtn(C[0])}" cy="${fmtn(C[1])}" r="${fmtn(24 * k)}" fill="#E5007D" fill-opacity=".14" stroke="#E5007D" stroke-dasharray="3 3"/>`;
-    const ob = VIEWPOSE ? (() => { const j0 = S.liaisons[i], q = WP(VIEWPOSE[j.b] || [0, 0, 0], [j0.x, j0.y]); return [(q[0] - j.x) * v.k, (q[1] - j.y) * v.k, 0]; })() : Z, obT = add(ob, mul(d, -dotv(ob, d))); // simulation : décalage de la pièce b (glissement dans la liaison)
-    if (VIEWPOSE && ['glissiere', 'pivglis', 'helico'].includes(j.t)) { const j0 = S.liaisons[i], Cb = WP(VIEWPOSE[j.b] || [0, 0, 0], [j0.x, j0.y]), sl = ((Cb[0] - j.x) * d[0] + (Cb[1] - j.y) * d[1]) * v.k, hl = j.t === 'glissiere' ? 23 * k : 13 * k + 10 * k;
+    const ob = VIEWPOSE ? (() => { const j0 = S.liaisons[i], q = W3(VIEWPOSE[j.b] || [0, 0, 0], [j0.x, j0.y, +j0.z || 0]); return [(q[0] - j.x) * v.k, (q[1] - j.y) * v.k, (q[2] - (+j.z || 0)) * v.k]; })() : Z, obT = add(ob, mul(d, -dotv(ob, d))); // simulation : décalage de la pièce b (glissement dans la liaison)
+    if (VIEWPOSE && !j.vr && ['glissiere', 'pivglis', 'helico'].includes(j.t)) { const j0 = S.liaisons[i], Cb = W3(VIEWPOSE[j.b] || [0, 0, 0], [j0.x, j0.y, +j0.z || 0]), sl = ((Cb[0] - j.x) * d[0] + (Cb[1] - j.y) * d[1] + (Cb[2] - (+j.z || 0)) * d[2]) * v.k, hl = j.t === 'glissiere' ? 23 * k : 13 * k + 10 * k;
       if (Math.abs(sl) > 0.5) h += line(C, mul(d, sl - hl), mul(d, sl + hl), cb, SW); } // simulation : la tige (côté b) a glissé dans la liaison
-    switch (j.t) {
+    if (j.vr) {
+      const G = vrGeo(S.liaisons[i]), sl = dotv(ob, d), inv = G && G.s === j.b, cc = inv ? cb : ca, cp = inv ? ca : cb, t0 = G ? G.t0 * v.k : -17 * k, t1 = G ? G.t1 * v.k : 17 * k, r = G ? G.r * v.k : 8.5 * k, e = Math.min(3.5 * k, (t1 - t0) / 5), sc = inv ? sl : 0, sp0 = Math.max(t0 + e / 2 + sc, Math.min(t1 - e / 2 + sc, inv ? 0 : sl));
+      h += cyl(C, mul(d, (t0 + t1) / 2 + sc), d, r, t1 - t0, cc, true) + line(C, mul(d, t0 + sc), mul(d, t1 + sc), '#231F20', 1).replace('/>', ' stroke-dasharray="4 3"/>');
+      if (!G) vrRod(S.liaisons[i]).forEach(sg => { h += line(C, mul(d, sp0), mul(d, sl + sg * 23 * k), cb, SW); });
+      h += cyl(C, mul(d, sp0), d, 0.85 * r, e, cp); /* dessin de vérin : disque (piston) dans un cylindre (corps), en projection dans toutes les vues */
+    } else switch (j.t) {
       case 'pivot': case 'pivglis': case 'helico': {
         const q = sp([0, 0], d), l = Math.max(0.3, Math.hypot(q[0], q[1])), ov = 7.5 * k * Math.sqrt(Math.max(0, 1 - l * l)) / l; // débord nécessaire pour que l'arbre dépasse du moyeu à l'écran
         const Ls = 2 * (13 * k + ov + 10 * k / l); h += line(C, mul(d, -Ls / 2), mul(d, Ls / 2), cb, SW);
@@ -1337,7 +1372,7 @@ function joints3D(v, R, sel, bars3) { // liaisons en perspective + barres, peint
         if (j.t === 'helico') { const [e1, e2] = basis(d), pts = []; for (let n = 0; n <= 60; n++) { const t = -13 * k + 26 * k * n / 60, a = 2 * Math.PI * 3 * n / 60; pts.push(sp(C, add(mul(d, t), add(mul(e1, 7.5 * k * Math.cos(a)), mul(e2, 7.5 * k * Math.sin(a)))))); } h += poly(pts.filter((q, n) => { const a = 2 * Math.PI * 3 * n / 60, u = add(mul(basis(d)[0], Math.cos(a)), mul(basis(d)[1], Math.sin(a))); return dot3(R[2], u) >= 0; }), cb, 'none', false); }
         break; }
       case 'glissiere': { const sg = dot3(R[2], d) >= 0 ? 1 : -1, F = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([a, b]) => add(mul(d, sg * 12 * k), add(mul(f.b, a * 7 * k), mul(f.c, b * 7 * k))));
-        h += line(C, mul(d, -sg * 23 * k), Z, cb, SW) + box(C, d, f.b, f.c, 12 * k, 7 * k, ca) + axisDash(C, d, 12 * k) + line(C, F[0], F[2], cb) + line(C, F[1], F[3], cb) + line(C, mul(d, sg * 12 * k), mul(d, sg * 23 * k), cb, SW); break; }
+        h += line(C, mul(d, -sg * 23 * k), Z, cb, SW) + box(C, d, f.b, f.c, 12 * k, 7 * k, ca) + axisDash(C, d, 12 * k) + (Math.abs(dot3(R[2], d)) > 0.3 ? line(C, F[0], F[2], cb) + line(C, F[1], F[3], cb) : '') + line(C, mul(d, sg * 12 * k), mul(d, sg * 23 * k), cb, SW); break; }
       case 'rotule': case 'doigt': { // calotte hémisphérique (a) ouverte vers u, boule (b) ; doigt selon f.b
         const r = 9.5 * k, rb = 7 * k, aa = (+j.ang || 0) * D2R, u = [-Math.sin(aa), Math.cos(aa), 0], [e1, e2] = basis(u), N = 48;
         const rim = Array.from({ length: N }, (_, n) => { const t = 2 * Math.PI * n / N; return add(mul(e1, r * Math.cos(t)), mul(e2, r * Math.sin(t))); });
@@ -1391,11 +1426,12 @@ function viewSVG(v, opt = {}) {
   let sel = null; if (!opt.noSel && E.sel) { if (E.sel.k === 'j' && jmap[E.sel.i] != null) sel = { k: 'j', i: jmap[E.sel.i] }; }
   S = T; let g;
   const over = () => { S = S0; const out = joints3D(v, R, opt.noSel ? null : E.sel, bars3); S = T; return out; };
-  try { g = renderScene(v, { grid: false, names: E.names, sel, triad: false, cotes: false, ann: false, hideC: S0.showC === false, under: () => under, over }); } finally { S = S0; }
+  try { g = renderScene(v, { grid: !opt.noGrid && !!E.grid && (E.view === 'dessus' || E.view === 'gauche'), names: E.names, sel, triad: false, cotes: false, ann: false, hideC: S0.showC === false, under: () => under, over }); } finally { S = S0; }
+  if (!opt.noSel) g += spaceOverlay(v);
   return g + viewTriad(v, R) + (opt.noLabel ? '' : `<text x="${v.W - 14}" y="${v.H - 60}" text-anchor="end" font-family="Poppins, sans-serif" font-size="13" font-weight="600" fill="#2C7FBF">${VIEW_NOM[E.view]}</text>`);
 }
 function cass3() { // cassures des barres (sommets intérieurs libres) : déplaçables en 3D
-  const out = [], onJ = q => S.liaisons.some(j => !isTrans(j) && near(q, [j.x, j.y])) || S.batis.some(t => near(q, [t.x, t.y]));
+  const out = [], onJ = q => S.liaisons.some(j => !isTrans(j) && near(q, P3j(j))) || S.batis.some(t => near(q, P3j(t)));
   S.barres.forEach((b, i) => { if (b.cons && S.showC === false) return; b.pts.forEach((q, k) => { if (k > 0 && k < b.pts.length - 1 && !onJ(q)) out.push({ p: [q[0], q[1], bz(b, k)], ref: { k: 'b', i, v: k } }); }); });
   return out;
 }
@@ -1414,13 +1450,29 @@ function elbows3(bars3) { // coudes tracés automatiquement en 3D (pas des somme
 function viewPick(px, py, v) { // élément le plus proche à l'écran dans une vue (liaison, sommet de barre, bâti)
   const R = camR(), sp = p => toS(dot3(R[0], p), dot3(R[1], p), v); let best = null, bd = 9;
   const tryP = (p, ref) => { const [x, y] = sp(p), d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = { p, ref }; } };
-  if (E.view === '3d') { // en 3D : on saisit un tronçon de barre, qui se déplace parallèlement à lui-même (ailleurs : rotation)
-    let bl = 7; viewScene(v).bars3.forEach(o => { const n = o.p3.length; for (let k = 0; k < n - 1; k++) { const A = sp(o.p3[k]), B = sp(o.p3[k + 1]), dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy; if (L2 < 4) continue; const t = Math.max(0, Math.min(1, ((px - A[0]) * dx + (py - A[1]) * dy) / L2)), d = Math.hypot(px - A[0] - t * dx, py - A[1] - t * dy); if (d < bl) { bl = d; best = { leg: { i: o.i, k, p3: o.p3.map(q => q.slice()), m0: o.m0, m1: o.m1 }, ref: { k: 'b', i: o.i }, p: o.p3[k].slice() }; } } });
+  if (E.view === '3d') { // en 3D : une liaison ou un bâti se déplace dans le plan de travail ; sinon on saisit un tronçon de barre
+    bd = Math.max(16, 14 * symScale(v) * 1.35); /* le symbole 3D est bien plus grand que 9 px */ S.liaisons.forEach((j, i) => { if (!isTrans(j)) tryP([j.x, j.y, +j.z || 0], { k: 'j', i }); }); S.batis.forEach((t, i) => tryP([t.x, t.y, +t.z || 0], { k: 't', i })); if (best) return best; bd = 9; // le tronçon se déplace parallèlement à lui-même (ailleurs : rotation)
+    let bl = 7; viewScene(v).bars3.forEach(o => { const n = o.p3.length; for (let k = 0; k < n - 1; k++) { const A = sp(o.p3[k]), B = sp(o.p3[k + 1]), dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy; if (L2 < 4) continue; const t = Math.max(0, Math.min(1, ((px - A[0]) * dx + (py - A[1]) * dy) / L2)), d = Math.hypot(px - A[0] - t * dx, py - A[1] - t * dy); if (d < bl) { bl = d; best = { leg: { i: o.i, k, t, p3: o.p3.map(q => q.slice()), m0: o.m0, m1: o.m1 }, ref: { k: 'b', i: o.i }, p: o.p3[k].slice() }; } } });
     return best; } // en 3D : seules les cassures se déplacent (ailleurs : rotation)
   S.liaisons.forEach((j, i) => { if (!isTrans(j)) tryP([j.x, j.y, +j.z || 0], { k: 'j', i }); });
   S.batis.forEach((t, i) => tryP([t.x, t.y, +t.z || 0], { k: 't', i }));
   S.barres.forEach((b, i) => { if (b.cons && S.showC === false) return; b.pts.forEach((q, k) => tryP([q[0], q[1], bz(b, k)], { k: 'b', i, v: k })); });
+  if (best) return best;
+  let sd = 7; const tryL = (o, p3) => { for (let k = 0; k < p3.length - 1; k++) { const A = sp(p3[k]), B = sp(p3[k + 1]), dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy; if (L2 < 1) continue; const t = Math.max(0, Math.min(1, ((px - A[0]) * dx + (py - A[1]) * dy) / L2)), d = Math.hypot(px - A[0] - t * dx, py - A[1] - t * dy); if (d < sd) { sd = d; best = { leg: { i: o.i, k, t, p3: p3.map(q => q.slice()), m0: o.m0 || p3[0], m1: o.m1 || p3[p3.length - 1] }, ref: { k: 'b', i: o.i }, p: p3[k].slice() }; } } };
+  viewScene(v).bars3.forEach(o => tryL(o, o.p3)); // tracé affiché (décalé autour des liaisons)
+  S.barres.forEach((b, i) => { if (b.cons && S.showC !== false) tryL({ i }, b.pts.map((q, k) => P3b(b, k))); });
   return best;
+}
+function vrGeo(j) { // corps et piston déjà dessinés avec des barres (outil Vérin) ; sinon null
+  const a = (+j.ang || 0) * D2R, u = [Math.cos(a), Math.sin(a)], loc = b => b.pts.map(p => [(p[0] - j.x) * u[0] + (p[1] - j.y) * u[1], (p[1] - j.y) * u[0] - (p[0] - j.x) * u[1]]); let G = null;
+  S.barres.forEach((b, i) => { if (G || b.cons || b.pts.length < 4 || (b.s !== j.a && b.s !== j.b)) return; const L = loc(b), t = L.map(q => q[0]), n = L.map(q => q[1]), t0 = Math.min(...t), t1 = Math.max(...t), w0 = Math.min(...n), w1 = Math.max(...n);
+    if (t0 < 1e-3 && t1 > -1e-3 && t1 - t0 > 1 && w0 < -0.5 && w1 > 0.5 && Math.abs(w0 + w1) < 0.1 * (w1 - w0)) G = { t0, t1, r: (w1 - w0) / 2, s: b.s, hide: [i] }; });
+  if (G) S.barres.forEach((b, i) => { if (b.cons || b.s === G.s || (b.s !== j.a && b.s !== j.b) || b.pts.length < 2) return; const L = loc(b); if (L.every(q => Math.abs(q[0]) < 1e-2) && L.some(q => q[1] > 0.1) && L.some(q => q[1] < -0.1)) G.hide.push(i); });
+  return G;
+}
+function vrRod(j) { // côtés par où la tige (pièce b) sort du corps
+  const a = (+j.ang || 0) * D2R, u = [Math.cos(a), Math.sin(a)], o = []; S.barres.forEach(b => { if (b.cons || b.s !== j.b) return; b.pts.forEach((p, k) => { if (Math.hypot(p[0] - j.x, p[1] - j.y, bz(b, k) - (+j.z || 0)) > 1e-6) return; [k - 1, k + 1].forEach(m => { if (b.pts[m]) o.push((b.pts[m][0] - j.x) * u[0] + (b.pts[m][1] - j.y) * u[1] < -1e-6 ? -1 : 1); }); }); });
+  return o.length ? [...new Set(o)] : [1];
 }
 function viewGroup(p) { // éléments confondus en 3D avec p : ils se déplacent ensemble
   const out = [], eq = q => Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]) < 1e-6;
@@ -1463,7 +1515,7 @@ function fit() {
   V.k = Math.max(0.3, Math.min(12, Math.min((V.W - 140) / Math.max(20, b.x1 - b.x0), (V.H - 140) / Math.max(20, b.y1 - b.y0))));
 }
 function exportSVG(scale = 1) {
-  if (E.view && E.view !== 'face') { const pan = E.vpan, vk = E.vk; E.vpan = null; E.vk = 1; const v = viewV(900, 640); E.vpan = pan; E.vk = vk; const t = S.titre ? `<text x="12" y="20" font-family="Poppins, sans-serif" font-size="14" font-weight="600" fill="#2C7FBF">${esc(S.titre)}</text>` : ''; return `<svg xmlns="http://www.w3.org/2000/svg" width="${v.W * scale}" height="${v.H * scale}" viewBox="0 0 ${v.W} ${v.H}"><rect width="100%" height="100%" fill="#fff"/>${t}${viewSVG(v, { noSel: true })}</svg>`; }
+  if (E.view && E.view !== 'face') { const pan = E.vpan, vk = E.vk; E.vpan = null; E.vk = 1; const v = viewV(900, 640); E.vpan = pan; E.vk = vk; const t = S.titre ? `<text x="12" y="20" font-family="Poppins, sans-serif" font-size="14" font-weight="600" fill="#2C7FBF">${esc(S.titre)}</text>` : ''; return `<svg xmlns="http://www.w3.org/2000/svg" width="${v.W * scale}" height="${v.H * scale}" viewBox="0 0 ${v.W} ${v.H}"><rect width="100%" height="100%" fill="#fff"/>${t}${viewSVG(v, { noSel: true, noGrid: true })}</svg>`; }
   const b = bbox() || { x0: 0, x1: 100, y0: 0, y1: 60 };
   const k = 4, pad = 50, v = { k, cx: (b.x0 + b.x1) / 2, cy: (b.y0 + b.y1) / 2, W: Math.round((b.x1 - b.x0) * k + 2 * pad + 40), H: Math.round((b.y1 - b.y0) * k + 2 * pad + 40) };
   const t = S.titre ? `<text x="12" y="20" font-family="Poppins, sans-serif" font-size="14" font-weight="600" fill="#2C7FBF">${esc(S.titre)}</text>` : '';
@@ -1473,9 +1525,9 @@ function exportSVG(scale = 1) {
 
 /* ================= cotes (longueurs et angles) ================= */
 function solidAt(p) { // solide qui porte un point : barre d'un solide mobile, sinon liaison (côté b), sinon bâti
-  for (const b of S.barres) { if (b.s && !b.cons && b.pts.some(q => near(p, q))) return b.s; }
-  for (const b of S.barres) { if (!b.s || b.cons) continue; for (let k = 0; k < b.pts.length - 1; k++) { const A = b.pts[k], B = b.pts[k + 1], dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy || 1, t = ((p[0] - A[0]) * dx + (p[1] - A[1]) * dy) / L2; if (t >= 0 && t <= 1 && Math.hypot(p[0] - A[0] - t * dx, p[1] - A[1] - t * dy) < 1e-6) return b.s; } }
-  const j = S.liaisons.find(q => !isTrans(q) && near(p, [q.x, q.y])); if (j) return j.b;
+  for (const b of S.barres) { if (b.s && !b.cons && b.pts.some((q, n) => near(p, P3b(b, n)))) return b.s; }
+  for (const b of S.barres) { if (!b.s || b.cons) continue; for (let k = 0; k < b.pts.length - 1; k++) { const A = b.pts[k], B = b.pts[k + 1], dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy || 1, t = ((p[0] - A[0]) * dx + (p[1] - A[1]) * dy) / L2; if (t >= 0 && t <= 1 && Math.hypot(p[0] - A[0] - t * dx, p[1] - A[1] - t * dy) < 1e-6 && (p[2] == null || Math.abs(p[2] - (bz(b, k) + t * (bz(b, k + 1) - bz(b, k)))) < 1e-6)) return b.s; } }
+  const j = S.liaisons.find(q => !isTrans(q) && near(p, P3j(q))); if (j) return j.b;
   const tol = 6 / (V.k || 3); // point pris sur un axe x ou y d'un repère de solide : ce solide
   for (let i = 1; i < S.solides.length; i++) { const r = S.solides[i].rep; if (!r || !r.on) continue;
     for (const [aa, L] of [[+r.ang || 0, RL(r, 'x')], [(+r.ang || 0) + 90, RL(r, 'y')]]) { const ux = Math.cos(aa * D2R), uy = Math.sin(aa * D2R), t = (p[0] - r.x) * ux + (p[1] - r.y) * uy;
@@ -1554,7 +1606,7 @@ function nextCoteName(t) {
 
 /* ================= interactions ================= */
 const TOOLS = [
-  ['sel', 'Sélection', '<path d="M5 3l12 8-5.5 1.2L15 19l-2.4 1.1-3.3-6.8L5 17z" fill="currentColor"/>', 'Cliquez pour sélectionner, glissez pour déplacer (ce qui est accroché suit). Double-clic sur une liaison : dans le plan / selon z ; sur une barre : ajoute une cassure ; sur une cassure : la supprime. Glisser dans le vide : sélection multiple (glissez ensuite un élément sélectionné pour tout déplacer, Suppr pour tout effacer). Clic droit glissé : déplacer la vue ; molette : zoom.'],
+  ['sel', 'Sélection', '<path d="M5 3l12 8-5.5 1.2L15 19l-2.4 1.1-3.3-6.8L5 17z" fill="currentColor"/>', 'Cliquez pour sélectionner, glissez pour déplacer (ce qui est accroché suit ; une barre glisse parallèlement à elle-même, sans déplacer les liaisons). Double-clic sur une liaison : dans le plan / selon z ; sur une barre : ajoute une cassure ; sur une cassure : la supprime. Glisser dans le vide : sélection multiple (glissez ensuite un élément sélectionné pour tout déplacer, Suppr pour tout effacer). Clic droit glissé : déplacer la vue ; molette : zoom.'],
   ['barre', 'Barre', '<path d="M4 19 10 9 20 6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4" cy="19" r="2" fill="currentColor"/><circle cx="20" cy="6" r="2" fill="currentColor"/>', 'Glissez pour une barre droite, ou cliquez point par point pour une barre cassée (un seul bloc) ; double-clic, Entrée ou Échap pour terminer.'],
   ['cons', 'Construction', '<path d="M3 20 21 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="4 2 1 2"/>', 'Trait de construction (fin, en trait mixte), lié au solide actif : cliquez les sommets, double-clic ou clic sur le dernier point pour finir. La case « Construction » les affiche ou les masque.'],
   ['bati', 'Bâti', '<path d="M3 12h18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M6 12l-3 5M11 12l-3 5M16 12l-3 5M21 12l-3 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>', 'Cliquez (ou glissez le bouton sur le dessin) pour poser un symbole de bâti.'],
@@ -1571,8 +1623,8 @@ function renderTools() {
     const j = { t, perp: false, ang: ['appui', 'rectiligne', 'ponctuelle'].includes(t) ? 90 : 0, ligne: 'perp' };
     return `<button type="button" class="tbtn" data-lt="${t}" aria-pressed="${E.tool === 'lia' && E.lt === t}"${E.lock && E.tool === 'lia' && E.lt === t ? ' data-lock="1"' : ''} title="${esc(TYPES[t].nom)} : ${esc(TYPES[t].ex)} (cliquez puis cliquez sur le dessin, ou glissez-déposez ; double-clic : garder l'outil actif)"><svg viewBox="-27 -19 54 38" aria-hidden="true">${symbol(j, '#2C7FBF', '#E5007D', { lib: 1 })}</svg>${esc(TYPES[t].nom)}</button>`;
   }).join('');
-  const tip = E.view && E.view !== 'face' ? (E.view === '3d' ? 'Vue 3D : glissez un tronçon de barre pour le déplacer parallèlement à lui-même ; clic dans le vide ou Échap : désélectionner ; ailleurs, glissez pour tourner, molette pour zoomer, clic droit pour déplacer la vue. Le dessin se fait en vue de face ; la profondeur z se règle dans les vues de dessus et de gauche ou dans les propriétés.' : `${VIEW_NOM[E.view]} : glissez une liaison, un sommet de barre ou un bâti pour régler sa position et sa profondeur z (Maj : pas de 0,1 mm) ; ce qui est confondu suit. Glisser le fond déplace la vue. Le dessin se fait en vue de face.`) : E.tool === 'lia' && E.lt === 'roue' ? (E.gear ? `Roue-sol : cliquez sur le point de contact de la roue avec le sol (pivot de la roue : ${E.gear.pa}).` : 'Roue-sol : cliquez sur le pivot (axe selon z) de la roue.') : E.tool === 'verin' ? (E.vr ? 'Vérin : cliquez le point d\'attache de la tige.' : 'Vérin : cliquez le point d\'attache du corps (sur une barre, une liaison ou le bâti).') : E.tool === 'lia' && E.lt === 'came' ? (E.gear ? `Came : cliquez sur le point du suiveur qui touche la came (pivot de la came : ${E.gear.pa}).` : 'Came : cliquez sur le pivot (axe selon z) de la came.') : E.tool === 'lia' && TYPES[E.lt].trans ? (E.gear ? `${TYPES[E.lt].nom} : cliquez sur le pivot de la 2e roue (1re roue : pivot ${E.gear.pa}).` : `${TYPES[E.lt].nom} : cliquez sur le pivot (axe selon z) de la 1re roue.`) : E.tool === 'lia' ? `Cliquez pour poser une liaison ${TYPES[E.lt].nom.toLowerCase()} entre « ${S.solides[defA()]?.nom} » et le solide actif « ${S.solides[defB()]?.nom} ».` : (TOOLS.find(x => x[0] === E.tool) || [])[3];
-  $('#cv-tip').textContent = tip || '';
+  const tip = inSpace() ? (E.tool === 'lia' ? `${TYPES[E.lt].nom} : cliquez pour la poser dans le plan de travail (${E.wp.n} = ${fmt(+E.wp.o || 0, 1)} mm) ; accroche aux points existants.` : E.tool === 'bati' ? 'Bâti : cliquez pour le poser dans le plan de travail.' : 'Barre : cliquez les points successifs dans le plan de travail (accroche aux liaisons et aux barres) ; double-clic ou clic droit pour finir, Échap pour annuler.') : E.view && E.view !== 'face' ? (E.view === '3d' ? 'Vue 3D : glissez une liaison (elle se déplace dans le plan de travail x, y ou z, ses barres restent parallèles à leur direction) ou un tronçon de barre (il reste parallèle à lui-même) ; clic dans le vide ou Échap : désélectionner ; ailleurs, glissez pour tourner, molette pour zoomer, clic droit pour déplacer la vue. Pour dessiner, choisissez une liaison, la barre ou le bâti : ils se posent dans le plan de travail.' : `${VIEW_NOM[E.view]} : glissez une liaison, un sommet de barre ou un bâti pour régler sa position et sa profondeur z (Maj : pas de 0,1 mm) ; ce qui est accroché suit. Une barre prise entre ses extrémités glisse parallèlement à elle-même, les liaisons restent en place. Glisser le fond déplace la vue. Pour dessiner, choisissez une liaison, la barre, la construction ou le bâti : ils se posent dans le plan de travail (${E.wp.n} = ${fmt(+E.wp.o || 0, 1)} mm), au pas de la grille si elle est affichée.`) : E.tool === 'lia' && E.lt === 'roue' ? (E.gear ? `Roue-sol : cliquez sur le point de contact de la roue avec le sol (pivot de la roue : ${E.gear.pa}).` : 'Roue-sol : cliquez sur le pivot (axe selon z) de la roue.') : E.tool === 'verin' ? (E.vr ? 'Vérin : cliquez le point d\'attache de la tige.' : 'Vérin : cliquez le point d\'attache du corps (sur une barre, une liaison ou le bâti).') : E.tool === 'lia' && E.lt === 'came' ? (E.gear ? `Came : cliquez sur le point du suiveur qui touche la came (pivot de la came : ${E.gear.pa}).` : 'Came : cliquez sur le pivot (axe selon z) de la came.') : E.tool === 'lia' && TYPES[E.lt].trans ? (E.gear ? `${TYPES[E.lt].nom} : cliquez sur le pivot de la 2e roue (1re roue : pivot ${E.gear.pa}).` : `${TYPES[E.lt].nom} : cliquez sur le pivot (axe selon z) de la 1re roue.`) : E.tool === 'lia' ? `Cliquez pour poser une liaison ${TYPES[E.lt].nom.toLowerCase()} entre « ${S.solides[defA()]?.nom} » et le solide actif « ${S.solides[defB()]?.nom} ».` : (TOOLS.find(x => x[0] === E.tool) || [])[3];
+  $('#cv-tip').textContent = inSpace() ? (E.tool === 'barre' || E.tool === 'cons' ? 'Dessin dans l\'espace : cliquez les points sur le plan de travail (ou sur un point existant) ; avec « Angles droits » le trait suit x, y ou z depuis le dernier point ; double-clic, Entrée ou clic droit : terminer.' : 'Dessin dans l\'espace : cliquez pour poser sur le plan de travail (ou sur un point existant). Les axes des pivots, glissières… se règlent ensuite dans les propriétés (Axe x, y, z).') : (tip || ''); wpRender();
 }
 function TRANS_ICONS() {
   const ic = { engrenage: '<circle cx="-8" cy="0" r="9" fill="none" stroke="#2C7FBF" stroke-width="2.4"/><circle cx="8.5" cy="0" r="7.5" fill="none" stroke="#E5007D" stroke-width="2.4"/><circle cx="1" cy="0" r="1.8" fill="#231F20"/>',
@@ -1594,13 +1646,12 @@ function rotHandles(v) { // poignées de rotation de l'élément sélectionné (
 }
 function backSel() { lastTool = { k: '', t: 0 }; if (!E.lock) E.tool = 'sel'; E.cote = null; preview = ''; renderTools(); } // outil verrouillé (double-clic) : il reste actif
 let lastTool = { k: '', t: 0 };
-function setTool(t, lt) { const key = t + '|' + (lt || ''), now = Date.now(); E.lock = t !== 'sel' && key === lastTool.k && now - lastTool.t < 450; lastTool = { k: key, t: E.lock ? 0 : now }; if (E.lock) toast('Outil verrouillé : il reste actif après chaque pose (Échap ou Sélection pour revenir).');
+function setTool(t, lt) { if (E.poly3) finishPoly3(); const key = t + '|' + (lt || ''), now = Date.now(); E.lock = t !== 'sel' && key === lastTool.k && now - lastTool.t < 450; lastTool = { k: key, t: E.lock ? 0 : now }; if (E.lock) toast('Outil verrouillé : il reste actif après chaque pose (Échap ou Sélection pour revenir).');
   if (E.poly) finishPoly(); E.cote = null; E.vr = null; if (t !== 'lia' || !TYPES[lt || E.lt]?.trans) E.gear = null; preview = ''; E.tool = t; if (lt) E.lt = lt; renderTools(); draw(); }
 
 /* glisser-déposer depuis la palette */
 let dnd = null;
 function startDnd(e, kind, lt) {
-  if (E.view && E.view !== 'face') setView('face');
   dnd = { kind, lt, x0: e.clientX, y0: e.clientY, on: false, ghost: null };
   e.target.closest('button').setPointerCapture?.(e.pointerId);
 }
@@ -1621,6 +1672,9 @@ function endDnd(e) {
   d.ghost.remove();
   const r = $('#cv').getBoundingClientRect();
   if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
+  if (E.view && E.view !== 'face') { // vue de dessus, de gauche ou 3D : posé dans le plan de travail
+    if (E.poly3) finishPoly3(); const v = viewV(V.W, V.H); freezeView(v); const at = spaceAt(e, v, null); if (!at) { toast('Le plan de travail est vu par la tranche : choisissez un autre plan ou une autre vue.'); return; }
+    if (d.kind === 'lia') placeJoint(d.lt, [at.p[0], at.p[1]], at.p[2], WPN[E.wp.n]); else placeBati([at.p[0], at.p[1]], at.p[2]); return; }
   const p = snapPt(e.clientX - r.left, e.clientY - r.top);
   if (d.kind === 'lia') placeJoint(d.lt, p); else placeBati(p);
 }
@@ -1632,23 +1686,26 @@ document.addEventListener('pointerup', endDnd);
 $('#tools-lia').addEventListener('keydown', e => { const b = e.target.closest('[data-lt]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setTool('lia', b.dataset.lt); } });
 $('#tools-main').addEventListener('keydown', e => { const b = e.target.closest('[data-tool]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); setTool(b.dataset.tool); } });
 
-function placeJoint(t, p) {
+function placeJoint(t, p, z, ax) {
   snap();
   const perpDef = ['pivot', 'pivglis', 'helico'].includes(t);
   S.liaisons.push({ t, a: defA(), b: defB(), x: p[0], y: p[1], perp: perpDef, ang: ['appui', 'rectiligne', 'ponctuelle'].includes(t) ? 90 : 0, pas: 5, sens: 'd', ligne: 'perp', r: 0, nom: nextName() });
+  { const j = S.liaisons[S.liaisons.length - 1]; if (z) j.z = z; if (ax && perpDef) setAxis(j, ax); else if (ax && !['rotule', 'doigt'].includes(t) && !ax[2] && Math.abs(dotv(frame(j).d, ax)) > 0.9) setAxis(j, [0, 0, 1]); }
   E.sel = { k: 'j', i: S.liaisons.length - 1 }; backSel(); update({ props: true });
 }
-function placeBati(p) { snap(); S.batis.push({ x: p[0], y: p[1], ang: 0 }); E.sel = { k: 't', i: S.batis.length - 1 }; backSel(); update({ props: true }); }
+function placeBati(p, z) { snap(); S.batis.push({ x: p[0], y: p[1], ang: 0, ...(z ? { z } : {}) }); E.sel = { k: 't', i: S.batis.length - 1 }; backSel(); update({ props: true }); }
 
 function evPt(e) { const r = $('#cv').getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
 function startSolid(p) { // solide d'une nouvelle barre d'après son point de départ : liaison (solide qui n'a pas encore de barre là), sinon barre existante, sinon bâti
-  const onSeg = b => b.pts.some((A, k) => { if (near(p, A)) return true; const B = b.pts[k + 1]; if (!B) return false; const dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy || 1, t = ((p[0] - A[0]) * dx + (p[1] - A[1]) * dy) / L2; return t > 0 && t < 1 && Math.hypot(p[0] - A[0] - t * dx, p[1] - A[1] - t * dy) < 0.6; });
+  const onSeg = b => b.pts.some((A, k) => { if (near(p, P3b(b, k))) return true; const B = b.pts[k + 1]; if (!B) return false;
+    if (p[2] != null) { const A3 = P3b(b, k), B3 = P3b(b, k + 1), U = [B3[0] - A3[0], B3[1] - A3[1], B3[2] - A3[2]], L2 = dotv(U, U) || 1, t = dotv([p[0] - A3[0], p[1] - A3[1], p[2] - A3[2]], U) / L2; return t > 0 && t < 1 && Math.hypot(p[0] - A3[0] - t * U[0], p[1] - A3[1] - t * U[1], p[2] - A3[2] - t * U[2]) < 0.6; }
+    const dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy || 1, t = ((p[0] - A[0]) * dx + (p[1] - A[1]) * dy) / L2; return t > 0 && t < 1 && Math.hypot(p[0] - A[0] - t * dx, p[1] - A[1] - t * dy) < 0.6; });
   const bs = [...new Set(S.barres.filter(b => !b.cons && onSeg(b)).map(b => b.s))];
-  const js = S.liaisons.filter(j => !isTrans(j) && near(p, [j.x, j.y]));
-  if (js.length) { const cand = [...new Set(js.flatMap(j => [j.b, j.a]))], free = cand.filter(c => !bs.includes(c) && !(c === 0 && S.batis.some(t => near(p, [t.x, t.y]))));
+  const js = S.liaisons.filter(j => !isTrans(j) && near(p, P3j(j)));
+  if (js.length) { const cand = [...new Set(js.flatMap(j => [j.b, j.a]))], free = cand.filter(c => !bs.includes(c) && !(c === 0 && S.batis.some(t => near(p, P3j(t)))));
     if (free.includes(S.act)) return S.act; if (free.length) return free.find(c => c !== 0) ?? free[0]; return cand.includes(S.act) ? S.act : cand[0]; }
   if (bs.length) return bs.includes(S.act) ? S.act : bs[0];
-  if (S.batis.some(t => near(p, [t.x, t.y]))) return 0;
+  if (S.batis.some(t => near(p, P3j(t)))) return 0;
   return null;
 }
 function hoverPts(px, py, excl) { // survol : points de connexion près de la souris ; une liaison montre un point par solide (à sa couleur), écartés de part et d'autre
@@ -1677,17 +1734,18 @@ function hovSVG() {
 }
 function snapPt(px, py, excl) {
   // accroche aux liaisons, sommets de barres, bâtis, origines de repères (9 px), sinon grille
+  const mv = (excl && excl.grp) || [], own = (i, k) => mv.some(r => r.k === 'b' && r.i === i && (r.v == null || r.v === k)); // ce qui se déplace avec l'élément saisi n'attire pas
   let best = null, bd = 9;
   const tryP = (x, y) => { const [sx, sy] = toS(x, y); const d = Math.hypot(sx - px, sy - py); if (d < bd) { bd = d; best = [x, y]; } };
   S.liaisons.forEach((j, i) => { if (!isTrans(j) && !(excl && excl.k === 'j' && excl.i === i)) tryP(j.x, j.y); });
   S.batis.forEach((t, i) => { if (!(excl && excl.k === 't' && excl.i === i)) tryP(t.x, t.y); });
   (S.marks || []).forEach((m, i) => { if (!(excl && excl.k === 'm' && excl.i === i)) tryP(m.x, m.y); });
-  S.barres.forEach((b, i) => { if (b.cons && S.showC === false) return; b.pts.forEach((q, k) => { if (excl && excl.k === 'b' && excl.i === i && (excl.v == null || excl.v === k)) return; tryP(q[0], q[1]); }); });
+  S.barres.forEach((b, i) => { if (b.cons && S.showC === false) return; b.pts.forEach((q, k) => { if (excl && excl.k === 'b' && excl.i === i && (excl.v == null || excl.v === k)) return; if (own(i, k)) return; tryP(q[0], q[1]); }); });
   if (E.poly) E.poly.pts.slice(0, -1).forEach(q => tryP(q[0], q[1]));
   const sols = S.liaisons.filter(j => j.t === 'roue').map(j => { const G = roueGeom(j); if (!G) return null; const [gl, gr] = solLR(j, G), tr = [G.n0[1], -G.n0[0]]; return { G, gl, gr, tr }; }).filter(Boolean);
   sols.forEach(({ G, gl, gr, tr }) => { tryP(G.I0[0] - gl * tr[0], G.I0[1] - gl * tr[1]); tryP(G.I0[0] + gr * tr[0], G.I0[1] + gr * tr[1]); }); // bouts du sol de la roue-sol
   if (best) return best;
-  { let bs = 7; S.barres.forEach((b, i) => { if (b.cons && S.showC === false) return; if (excl && excl.k === 'b' && excl.i === i) return; for (let k = 0; k < b.pts.length - 1; k++) { // n'importe quel point d'une barre existante
+  { let bs = 7; S.barres.forEach((b, i) => { if (b.cons && S.showC === false) return; if (excl && excl.k === 'b' && excl.i === i) return; for (let k = 0; k < b.pts.length - 1; k++) { if (own(i, k) || own(i, k + 1)) continue; // n'importe quel point d'une barre existante
       const A = toS(...b.pts[k]), B = toS(...b.pts[k + 1]), dx = B[0] - A[0], dy = B[1] - A[1], L2 = dx * dx + dy * dy; if (L2 < 1) continue; const t = ((px - A[0]) * dx + (py - A[1]) * dy) / L2; if (t <= 0 || t >= 1) continue; const d = Math.hypot(px - A[0] - t * dx, py - A[1] - t * dy);
       if (d < bs) { bs = d; const P = b.pts[k], Q = b.pts[k + 1]; best = [+(P[0] + t * (Q[0] - P[0])).toFixed(2), +(P[1] + t * (Q[1] - P[1])).toFixed(2)]; } } }); }
   if (best) return best;
@@ -1697,6 +1755,7 @@ function snapPt(px, py, excl) {
   const st = Math.max(1, gridStep() / 2);
   return [Math.round(x / st) * st, Math.round(y / st) * st];
 }
+const onBar = (px, py) => S.barres.some(b => !(b.cons && S.showC === false) && b.pts.some((q, k) => { if (!k) return false; const A = toS(...b.pts[k - 1]), B = toS(...q), dx = B[0] - A[0], dy = B[1] - A[1], s = Math.max(0, Math.min(1, ((px - A[0]) * dx + (py - A[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(px - A[0] - s * dx, py - A[1] - s * dy) < 7; }));
 function hit(px, py) {
   const ss = symScale(V);
   for (const h of rotHandles(V)) if (Math.hypot(h.hx - px, h.hy - py) < 8) return { k: 'rot', w: h.k, sel: { ...E.sel } };
@@ -1704,7 +1763,7 @@ function hit(px, py) {
   for (let i = 0; i < S.solides.length; i++) { // un repère se sélectionne aussi par ses axes (son origine est souvent sur une liaison)
     const r = S.solides[i].rep; if (!r || !r.on) continue;
     const [ox, oy] = toS(r.x, r.y);
-    for (const [da, L] of [[0, RL(r, 'x') * V.k], [90, RL(r, 'y') * V.k]]) { const a = ((+r.ang || 0) + da) * D2R, ux = Math.cos(a), uy = -Math.sin(a), t = (px - ox) * ux + (py - oy) * uy, d = Math.abs(-(px - ox) * uy + (py - oy) * ux); if (t > 15 * ss && t < L + 14 && d < 6) return { k: 'r', i }; }
+    for (const [da, L] of [[0, RL(r, 'x') * V.k], [90, RL(r, 'y') * V.k]]) { const a = ((+r.ang || 0) + da) * D2R, ux = Math.cos(a), uy = -Math.sin(a), t = (px - ox) * ux + (py - oy) * uy, d = Math.abs(-(px - ox) * uy + (py - oy) * ux); if (t > 15 * ss && t < L + 14 && d < 6 && ((E.sel && E.sel.k === 'r' && E.sel.i === i) || !onBar(px, py))) return { k: 'r', i }; } // axe superposé à une barre : la barre l'emporte (sauf repère déjà sélectionné)
   }
   let best = null, bd = 14 * ss;
   S.liaisons.forEach((j, i) => { const [x, y] = toS(...dispPt(j)); const d = Math.hypot(x - px, y - py); if (d < bd) { bd = d; best = { k: 'j', i }; } });
@@ -1743,11 +1802,11 @@ function hit(px, py) {
 /* tout ce qui est accroché en un point : liaisons, bâtis, sommets de barres */
 function attachedAt(p, skip) {
   const out = [];
-  S.liaisons.forEach((j, i) => { if (!isTrans(j) && near(p, [j.x, j.y]) && !(skip && skip.k === 'j' && skip.i === i)) out.push({ k: 'j', i }); });
-  S.batis.forEach((t, i) => { if (near(p, [t.x, t.y]) && !(skip && skip.k === 't' && skip.i === i)) out.push({ k: 't', i }); });
-  S.barres.forEach((b, i) => b.pts.forEach((q, v) => { if (near(p, q) && !(skip && skip.k === 'b' && skip.i === i && (skip.v == null || skip.v === v))) out.push({ k: 'b', i, v }); }));
+  S.liaisons.forEach((j, i) => { if (!isTrans(j) && near(p, P3j(j)) && !(skip && skip.k === 'j' && skip.i === i)) out.push({ k: 'j', i }); });
+  S.batis.forEach((t, i) => { if (near(p, P3j(t)) && !(skip && skip.k === 't' && skip.i === i)) out.push({ k: 't', i }); });
+  S.barres.forEach((b, i) => b.pts.forEach((q, v) => { if (near(p, P3b(b, v)) && !(skip && skip.k === 'b' && skip.i === i && (skip.v == null || skip.v === v))) out.push({ k: 'b', i, v }); }));
   (S.cotes || []).forEach((c, i) => c.pts.forEach((q, v) => { if (near(p, q)) out.push({ k: 'c', i, v }); }));
-  (S.marks || []).forEach((m, i) => { if (near(p, [m.x, m.y]) && !(skip && skip.k === 'm' && skip.i === i)) out.push({ k: 'm', i }); });
+  (S.marks || []).forEach((m, i) => { if (near(p, P3j(m)) && !(skip && skip.k === 'm' && skip.i === i)) out.push({ k: 'm', i }); });
   return out;
 }
 function getP(r) { return r.k === 'j' ? [S.liaisons[r.i].x, S.liaisons[r.i].y] : r.k === 't' ? [S.batis[r.i].x, S.batis[r.i].y] : r.k === 'r' ? [S.solides[r.i].rep.x, S.solides[r.i].rep.y] : r.k === 'c' ? S.cotes[r.i].pts[r.v] : r.k === 'p' ? [S.points[r.i].x, S.points[r.i].y] : r.k === 'm' ? [S.marks[r.i].x, S.marks[r.i].y] : r.k === 'x' ? [S.textes[r.i].x, S.textes[r.i].y] : r.k === 'n' ? (r.v ? [S.solides[r.i].num.tx, S.solides[r.i].num.ty] : [S.solides[r.i].num.x, S.solides[r.i].num.y]) : S.barres[r.i].pts[r.v]; }
@@ -1800,9 +1859,10 @@ cv.addEventListener('pointerdown', e => {
     else {
       E.sel = { k: h.k, i: h.i };
       drag = { item: h, p0: [px, py], w0: toW(px, py), start: JSON.stringify(S), moved: false };
-      if (h.k === 'b' && h.v == null) { // barre entière : elle emporte ce qui est accroché à ses sommets
-        const b = S.barres[h.i]; drag.group = [];
-        b.pts.forEach((q, v) => { drag.group.push({ k: 'b', i: h.i, v }); attachedAt(q, { k: 'b', i: h.i }).forEach(r => drag.group.push(r)); });
+      if (h.k === 'b' && h.v == null) { // tronçon de barre : il glisse parallèlement à lui-même, les liaisons ne bougent pas
+        const b = S.barres[h.i], p3 = b.pts.map((q, v) => P3b(b, v)); drag = null;
+        vdrag = { leg: { i: h.i, k: h.seg, t: h.t, p3, m0: p3[0], m1: p3[p3.length - 1] }, p0: [px, py], start: JSON.stringify(S), moved: false, k: V.k };
+        update({ quiet: true, props: true }); cv.setPointerCapture(e.pointerId); return;
       } else { // un point (liaison, bâti, sommet, repère) : ce qui est accroché à ce point suit
         const p0 = getP(h); drag.group = [h, ...(h.k === 'r' || h.k === 'c' || h.k === 'p' || h.k === 'm' || h.k === 'x' || h.k === 'n' ? [] : attachedAt(p0, h))];
         if (h.k === 'c') E.sel = { k: 'c', i: h.i };
@@ -1890,7 +1950,7 @@ cv.addEventListener('pointerdown', e => {
 });
 cv.addEventListener('pointerleave', () => { if (E.hov) { E.hov = null; E.hovKey = ''; draw(); } });
 cv.addEventListener('pointermove', e => {
-  if (E.view && E.view !== 'face') { viewMove(e); return; }
+  if ((E.view && E.view !== 'face') || (vdrag && vdrag.leg)) { viewMove(e); return; }
   const [px, py] = evPt(e), [wx, wy] = toW(px, py);
   $('#cv-coord').textContent = `x ${fmt(wx, 1)}  y ${fmt(wy, 1)} mm`;
   if (E.poly && !(drag && drag.pan)) { E.poly.pts[E.poly.pts.length - 1] = snapPt(px, py); draw(); }
@@ -1940,14 +2000,14 @@ cv.addEventListener('pointermove', e => {
       const st = E.grid ? Math.max(1, gridStep() / 2) : 0.1, [wx2, wy2] = toW(px, py);
       d = [Math.round((wx2 - drag.w0[0]) / st) * st, Math.round((wy2 - drag.w0[1]) / st) * st];
     } else {
-      const p = snapPt(px, py, h.k === 'b' ? h : h), o = drag.orig[0]; d = [p[0] - o[0], p[1] - o[1]];
+      const p = snapPt(px, py, { ...h, grp: drag.group }), o = drag.orig[0]; d = [p[0] - o[0], p[1] - o[1]];
     }
     drag.group.forEach((r, n) => { const o = drag.orig[n]; setP(r, [o[0] + d[0], o[1] + d[1]]); });
     draw();
   }
 });
 function endDrag(e) {
-  if (vdrag) { const m = vdrag.moved; if (vdrag.rot && !vdrag.rmoved && E.sel) { E.sel = null; renderProps(); draw(); } /* clic dans le vide en 3D : désélectionne */ vdrag = null; if (m) update({ props: true }); return; }
+  if (vdrag) { const m = vdrag.moved; if (m && vdrag.leg) legEnd(vdrag.leg, vdrag.start); if (m && vdrag.snapB && vdrag.tb) vdrag.tb.forEach(i => S.barres[i] && tidyBar(S.barres[i])); if (vdrag.rot && !vdrag.rmoved && E.sel) { E.sel = null; renderProps(); draw(); } /* clic dans le vide en 3D : désélectionne */ vdrag = null; if (m) update({ props: true }); return; }
   if (!drag) return;
   if (drag.box) { const [a, b] = [drag.p0, drag.p1], x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]), inB = p => { const [x, y] = toS(...p); return x >= x0 && x <= x1 && y >= y0 && y <= y1; }, out = [];
     if (x1 - x0 > 3 || y1 - y0 > 3) { S.liaisons.forEach((j, i) => { if (!isTrans(j) && inB([j.x, j.y])) out.push({ k: 'j', i }); }); S.batis.forEach((t, i) => { if (inB([t.x, t.y])) out.push({ k: 't', i }); });
@@ -2009,47 +2069,238 @@ document.addEventListener('keydown', e => {
   if (e.target.closest('input, select, textarea')) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); return; }
   if ($('#sec-schema').hidden) return;
+  if (E.poly3 && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); finishPoly3(); return; }
   if (E.poly && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); finishPoly(); return; }
   if ((e.key === 'Delete' || e.key === 'Backspace') && E.msel && E.msel.length) { e.preventDefault(); snap(); removeMsel(); update({ props: true }); return; }
   if ((e.key === 'Delete' || e.key === 'Backspace') && E.sel) { e.preventDefault(); snap(); removeItem(E.sel); update({ props: true }); }
   if (e.key === 'Escape') { E.msel = null; E.sel = null; E.tool = 'sel'; E.lock = false; renderTools(); update({ props: true }); }
 });
 $('#cv-fit').addEventListener('click', () => { E.vfix = null; E.vk = 1; E.vpan = [0, 0]; fit(); draw(); });
-function setView(v) { E.view = v; E.vk = 1; E.vpan = [0, 0]; if (v !== 'face') { if (E.poly) finishPoly(); E.tool = 'sel'; E.lock = false; E.gear = null; E.vr = null; E.cote = null; preview = ''; } $$('#cv-view button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === v))); renderTools(); draw(); }
+function setView(v) { E.view = v; E.poly3 = null; E.hov3 = null; if (v === 'dessus') E.wp.n = 'y'; else if (v === 'gauche') E.wp.n = 'x'; else if (v === 'face') E.wp.n = 'z'; E.vk = 1; E.vpan = [0, 0]; if (v !== 'face') { if (E.poly) finishPoly(); if (!['lia', 'bati', 'barre', 'cons'].includes(E.tool)) E.tool = 'sel'; E.lock = E.lock && E.tool !== 'sel'; E.gear = null; E.vr = null; E.cote = null; preview = ''; } $$('#cv-view button').forEach(b => b.setAttribute('aria-checked', String(b.dataset.v === v))); renderTools(); draw(); }
 $('#cv-view').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) { E.vfix = null; setView(b.dataset.v); } });
+
+/* ================= saisie dans l'espace : vues de dessus, de gauche et 3D (plan de travail) ================= */
+const WPN = { x: [1, 0, 0], y: [0, 1, 0], z: [0, 0, 1] }, SPACE_TOOLS = ['lia', 'bati', 'barre', 'cons'];
+const inSpace = () => E.view && E.view !== 'face' && SPACE_TOOLS.includes(E.tool);
+function planePoint(px, py, v) { // point 3D sous le curseur, sur le plan de travail (projection orthogonale)
+  const R = camR(), X = v.cx + (px - v.W / 2) / v.k, Y = v.cy - (py - v.H / 2) / v.k, n = WPN[E.wp.n], o = +E.wp.o || 0, D = dotv(R[0], cross(R[1], n));
+  if (Math.abs(D) < 0.12) return null; // plan vu par la tranche
+  const A = cross(R[1], n), B = cross(n, R[0]), C = cross(R[0], R[1]);
+  return [0, 1, 2].map(c => (X * A[c] + Y * B[c] + o * C[c]) / D);
+}
+function spacePts() {
+  const o = []; S.liaisons.forEach(j => { if (!isTrans(j)) o.push([j.x, j.y, +j.z || 0]); }); S.batis.forEach(t => o.push([t.x, t.y, +t.z || 0]));
+  S.barres.forEach(b => { if (b.cons && S.showC === false) return; b.pts.forEach((q, k) => o.push([q[0], q[1], bz(b, k)])); }); (S.marks || []).forEach(m => o.push([m.x, m.y, +m.z || 0]));
+  return o;
+}
+function spaceSnap(px, py, v) { // accroche : point existant (liaison, bâti, sommet), sinon un point d'une barre existante
+  const R = camR(), sc = p => toS(dot3(R[0], p), dot3(R[1], p), v); let best = null, bd = 11;
+  const nW = WPN[E.wp.n], oW = +E.wp.o || 0, inP = p => Math.abs(dot3(nW, p) - oW) < 0.01; let bIn = false; // à distance d'écran égale, un point du plan de travail l'emporte (vue de bout : plusieurs points se superposent)
+  spacePts().forEach(p => { const q = sc(p), d = Math.hypot(q[0] - px, q[1] - py), ip = inP(p); if (d < 11 && ((ip && !bIn) || (ip === bIn && d < bd))) { bd = d; best = p.slice(); bIn = ip; } });
+  if (best) return { p: best, kind: 'pt' };
+  bd = 7; S.barres.forEach(b => { if (b.cons && S.showC === false) return; for (let k = 0; k < b.pts.length - 1; k++) {
+    const A = [...b.pts[k], bz(b, k)], B = [...b.pts[k + 1], bz(b, k + 1)], a = sc(A), c = sc(B), dx = c[0] - a[0], dy = c[1] - a[1], L2 = dx * dx + dy * dy; if (L2 < 1) continue;
+    const t = Math.max(0, Math.min(1, ((px - a[0]) * dx + (py - a[1]) * dy) / L2)), d = Math.hypot(a[0] + t * dx - px, a[1] + t * dy - py);
+    if (d < bd) { bd = d; best = [0, 1, 2].map(i => Math.round((A[i] + t * (B[i] - A[i])) * 10) / 10); } } });
+  return best ? { p: best, kind: 'seg' } : null;
+}
+function spaceAt(e, v, last) { // point 3D visé : accroche, sinon axe x/y/z depuis le dernier point (angles droits), sinon plan de travail
+  const [px, py] = evPt(e), sn = spaceSnap(px, py, v); if (sn) return sn;
+  const st = e.shiftKey ? 0.1 : vGridSt(v.k), rd = x => Math.round(x / st) * st, R = camR(); // vue de dessus ou de gauche avec la grille : pas de la grille, comme en vue de face
+  if (last && E.wp.ortho) {
+    const ls = toS(dot3(R[0], last), dot3(R[1], last), v), m = [px - ls[0], py - ls[1]]; let best = null;
+    [[1, 0, 0], [0, 1, 0], [0, 0, 1]].forEach(a => { const sx = dot3(R[0], a) * v.k, sy = -dot3(R[1], a) * v.k, l = Math.hypot(sx, sy); if (l < 0.15 * v.k) return; const sc = Math.abs(m[0] * sx + m[1] * sy) / l; if (!best || sc > best.sc) best = { a, sc, t: (m[0] * sx + m[1] * sy) / (l * l) }; });
+    if (best) return { p: last.map((c, i) => best.a[i] ? Math.round(rd(c + best.t) * 100) / 100 : c), kind: 'ortho', axis: best.a };
+  }
+  const q = planePoint(px, py, v); if (!q) return null;
+  return { p: q.map((c, i) => Math.round((WPN[E.wp.n][i] ? c : rd(c)) * 100) / 100), kind: 'plan' }; // la profondeur choisie n'est pas arrondie
+}
+function finishPoly3() {
+  const P = E.poly3; E.poly3 = null; if (!P) return;
+  const pts = P.pts.filter((q, k, a) => !k || Math.hypot(q[0] - a[k - 1][0], q[1] - a[k - 1][1], q[2] - a[k - 1][2]) > 1e-6);
+  if (pts.length >= 2) {
+    snap(); const s0 = P.cons ? S.act : (startSolid(pts[0]) ?? S.act); if (s0 != null && s0 !== S.act && !P.cons) { S.act = s0; renderSolids(); }
+    const bar = { s: P.cons ? P.s : S.act, pts: pts.map(q => [q[0], q[1]]) }; if (pts.some(q => Math.abs(q[2]) > 1e-9)) bar.zs = pts.map(q => q[2]); if (P.cons) bar.cons = true;
+    [pts[0], pts[pts.length - 1]].forEach(q => S.barres.forEach((b, i) => { if (b.cons) return; for (let k = 0; k < b.pts.length - 1; k++) { const A = [...b.pts[k], bz(b, k)], B = [...b.pts[k + 1], bz(b, k + 1)], U = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], L2 = dotv(U, U) || 1, t = dotv([q[0] - A[0], q[1] - A[1], q[2] - A[2]], U) / L2;
+      if (t > 1e-6 && t < 1 - 1e-6 && Math.hypot(A[0] + t * U[0] - q[0], A[1] + t * U[1] - q[1], A[2] + t * U[2] - q[2]) < 0.6) { barVertex(i, q); return; } } }));
+    S.barres.push(bar); if (P.cons && S.showC === false) { S.showC = true; $('#cv-cons').checked = true; } E.sel = { k: 'b', i: S.barres.length - 1 }; if (!E.lock) E.tool = 'sel'; renderTools();
+  }
+  update({ props: true });
+}
+const vGridSt = k => !E.grid || E.view === '3d' ? 0.5 : E.view === 'dessus' || E.view === 'gauche' ? gridStep(k) : Math.max(1, gridStep(k) / 2); // vue de dessus ou de gauche avec la grille : aimantation sur les lignes de la grille
+function freezeView(v) { if (!E.vfix) { if (!pts3().length) E.vfix = { C: [0, 0, 0], rad: 70 }; else { E.vfreeze = true; viewV(v.W, v.H); } } } // le cadrage ne bouge plus pendant le tracé
+function spaceDown(e, v) { // clic gauche avec un outil de dessin en vue de dessus, de gauche ou 3D
+  if (e.button === 2) { if (E.poly3) finishPoly3(); return; }
+  freezeView(v); // le cadrage ne bouge plus pendant le tracé (sinon les points fuient sous la souris) : « Ajuster » le recalcule
+  const last = E.poly3 && E.poly3.pts[E.poly3.pts.length - 1], at = spaceAt(e, v, E.tool === 'barre' || E.tool === 'cons' ? last : null);
+  if (!at) { toast('Le plan de travail est vu par la tranche : choisissez un autre plan ou une autre vue.'); return; }
+  const P = at.p, now = Date.now(), [px, py] = evPt(e);
+  if (E.tool === 'lia') { placeJoint(E.lt, [P[0], P[1]], P[2], WPN[E.wp.n]); return; }
+  if (E.tool === 'bati') { placeBati([P[0], P[1]], P[2]); return; }
+  if (!E.poly3) { E.poly3 = { pts: [P], cons: E.tool === 'cons', s: S.act }; E.lastClick = { t: now, x: px, y: py }; draw(); return; }
+  const dbl = E.lastClick && now - E.lastClick.t < 400 && Math.hypot(px - E.lastClick.x, py - E.lastClick.y) < 6;
+  E.lastClick = { t: now, x: px, y: py };
+  if (dbl || Math.hypot(P[0] - last[0], P[1] - last[1], P[2] - last[2]) < 1e-6) { finishPoly3(); return; }
+  E.poly3.pts.push(P); draw();
+}
+function spaceMove(e) { // survol : point visé, aperçu
+  const v = viewV(V.W, V.H), last = E.poly3 && E.poly3.pts[E.poly3.pts.length - 1], at = spaceAt(e, v, last);
+  E.hov3 = at; if (at) $('#cv-coord').textContent = `x ${fmt(at.p[0], 1)}  y ${fmt(at.p[1], 1)}  z ${fmt(at.p[2], 1)} mm`; draw();
+}
+function spaceOverlay(v) { // plan de travail (quadrillage autour du curseur), accroche, tracé en cours
+  if (!inSpace()) return '';
+  const R = camR(), sc = p => toS(dot3(R[0], p), dot3(R[1], p), v), n = WPN[E.wp.n], ax = ['x', 'y', 'z'].filter(c => c !== E.wp.n).map(c => WPN[c]), o = +E.wp.o || 0;
+  const st = [1, 2, 5, 10, 20, 50, 100].find(q => q * v.k >= 16) || 100, h = E.hov3, c0 = h ? h.p : [0, 0, 0];
+  const base = [0, 1, 2].map(i => n[i] * o), org = [0, 1, 2].map(i => Math.round((c0[i] - base[i] * 0) / st) * st), N = 6; let g = '';
+  const at = (a, b) => [0, 1, 2].map(i => base[i] + ax[0][i] * a + ax[1][i] * b);
+  const ca = Math.round(c0.reduce((s0, c, i) => s0 + c * ax[0][i], 0) / st) * st, cb = Math.round(c0.reduce((s0, c, i) => s0 + c * ax[1][i], 0) / st) * st;
+  if (!(E.grid && E.view !== '3d')) for (let k = -N; k <= N; k++) { const A1 = sc(at(ca + k * st, cb - N * st)), B1 = sc(at(ca + k * st, cb + N * st)), A2 = sc(at(ca - N * st, cb + k * st)), B2 = sc(at(ca + N * st, cb + k * st));
+    g += `<line x1="${fmtn(A1[0])}" y1="${fmtn(A1[1])}" x2="${fmtn(B1[0])}" y2="${fmtn(B1[1])}" stroke="#2BAAE2" stroke-opacity="${k === 0 ? .35 : .18}" stroke-width="1"/><line x1="${fmtn(A2[0])}" y1="${fmtn(A2[1])}" x2="${fmtn(B2[0])}" y2="${fmtn(B2[1])}" stroke="#2BAAE2" stroke-opacity="${k === 0 ? .35 : .18}" stroke-width="1"/>`; }
+  const P = E.poly3;
+  if (P) { const pts = P.pts.concat(h ? [h.p] : []).map(sc); g += `<polyline points="${pts.map(q => fmtn(q[0]) + ',' + fmtn(q[1])).join(' ')}" fill="none" stroke="${P.cons ? '#8a93a0' : col(S.act)}" stroke-width="2.4" ${P.cons ? 'stroke-dasharray="8 3 2 3"' : ''} stroke-linejoin="round"/>`;
+    P.pts.forEach(p => { const q = sc(p); g += `<circle cx="${fmtn(q[0])}" cy="${fmtn(q[1])}" r="3.4" fill="#fff" stroke="#E5007D" stroke-width="1.5"/>`; }); }
+  if (h) { const q = sc(h.p); g += `<circle cx="${fmtn(q[0])}" cy="${fmtn(q[1])}" r="${h.kind === 'pt' ? 9 : 5.5}" fill="${h.kind === 'pt' ? 'rgba(43,170,226,.18)' : 'none'}" stroke="#2BAAE2" stroke-width="1.8"/>`;
+    if (h.axis) { const a = sc(h.p), b2 = sc(h.p.map((c, i) => c + h.axis[i] * 10)); g += `<line x1="${fmtn(a[0])}" y1="${fmtn(a[1])}" x2="${fmtn(b2[0])}" y2="${fmtn(b2[1])}" stroke="#E8541A" stroke-width="1.2" stroke-dasharray="3 3"/>`; } }
+  return g;
+}
+function wpRender() { const b = $('#wp-box'); if (!b) return; b.hidden = !(E.view && E.view !== 'face'); $$('#wp-seg button').forEach(x => x.setAttribute('aria-checked', String(x.dataset.n === E.wp.n))); const o = $('#wp-o'); if (o && document.activeElement !== o) o.value = fmt(+E.wp.o || 0, 2); $('#wp-ortho').checked = !!E.wp.ortho;
+  $('#wp-name').textContent = E.wp.n === 'z' ? 'z =' : E.wp.n === 'y' ? 'y =' : 'x ='; }
 function viewDown(e) {
+  if (inSpace() && (e.button === 0 || e.button === 2)) { spaceDown(e, viewV(V.W, V.H)); return; }
   const [px, py] = evPt(e), v = viewV(V.W, V.H);
   if (e.button === 1 || e.button === 2) { vdrag = { pan: true, p0: [px, py], pan0: (E.vpan || [0, 0]).slice() }; return; }
   const h = viewPick(px, py, v);
   if (h && h.leg) { E.sel = { k: 'b', i: h.leg.i }; renderProps(); vdrag = { leg: h.leg, p0: [px, py], start: JSON.stringify(S), moved: false, k: v.k }; draw(); return; }
-  if (h) { E.sel = h.ref.k === 'b' ? { k: 'b', i: h.ref.i } : { ...h.ref }; renderProps(); vdrag = { grp: h.ins ? [h.ref] : viewGroup(h.p), ins: h.ins ? h.ref : null, p: h.p.slice(), p0: [px, py], start: JSON.stringify(S), moved: false, k: v.k }; draw(); return; }
+  if (h) { E.sel = h.ref.k === 'b' ? { k: 'b', i: h.ref.i } : { ...h.ref }; renderProps(); vdrag = { grp: h.ins ? [h.ref] : viewGroup(h.p), ins: h.ins ? h.ref : null, p: h.p.slice(), p0: [px, py], pl: E.view === '3d' && !h.ins ? h.p.slice() : null, keep: !h.ins && (E.view === '3d' || h.ref.k === 'j'), start: JSON.stringify(S), moved: false, k: v.k }; draw(); return; }
   if (E.view === '3d') vdrag = { rot: true, p0: [px, py], yaw: E.yaw, pitch: E.pitch };
   else { if (E.sel) { E.sel = null; renderProps(); } vdrag = { pan: true, p0: [px, py], pan0: (E.vpan || [0, 0]).slice() }; draw(); }
 }
+const px2 = e => evPt(e);
+/* tronçon de barre glissé parallèlement à lui-même : un bout accroché (liaison, bâti, autre barre) reste en place et un coude le relie au tronçon ; un bout libre suit ; un tronçon voisin s'allonge dans sa direction */
+function legBegin(L, k) {
+  const b = S.barres[L.i], same = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 1e-3, n0 = b.pts.length;
+  const put = P => { b.pts = P.map(p => [p[0], p[1]]); if (P.some(p => Math.abs(p[2]) > 1e-9)) b.zs = P.map(p => p[2]); else delete b.zs; };
+  let P = L.p3, i0 = 0, all;
+  if (P.length === n0 && P.every((p, m) => same(p, P3b(b, m)))) all = P.slice(); // tracé affiché = tracé du modèle
+  else { L.auto = true; // sinon le tracé affiché de ce morceau de barre devient celui du modèle (cassures)
+    barVertex(L.i, L.m0); barVertex(L.i, L.m1); const M = b.pts.map((q, m) => P3b(b, m));
+    i0 = M.findIndex(q => same(q, L.m0)); let i1 = M.findIndex((q, m) => m !== i0 && same(q, L.m1));
+    if (i0 > i1) { [i0, i1] = [i1, i0]; P = P.slice().reverse(); L.k = P.length - 2 - L.k; L.t = 1 - L.t; }
+    const a = same(P[0], M[i0]) ? 0 : 1, z = same(P[P.length - 1], M[i1]) ? 0 : 1;
+    all = [...M.slice(0, i0), ...(a ? [M[i0]] : []), ...P, ...(z ? [M[i1]] : []), ...M.slice(i1 + 1)]; i0 += a; }
+  let ia = i0 + L.k, A = all[ia], B = all[ia + 1]; const d0 = [0, 1, 2].map(c => B[c] - A[c]), len = Math.hypot(...d0), u = norm3(d0);
+  const on = p => { const r = [0, 1, 2].map(c => p[c] - A[c]), s = dotv(r, u); return s > 1e-3 && s < len - 1e-3 && Math.hypot(...[0, 1, 2].map(c => r[c] - s * u[c])) < 1e-3 ? s : null; };
+  const cuts = []; // liaisons, bâtis et barres de la même pièce accrochés au milieu du tronçon : ils restent en place eux aussi
+  S.liaisons.forEach(j => { if (!isTrans(j) && (j.a === b.s || j.b === b.s)) cuts.push(P3j(j)); }); if (b.s === 0) S.batis.forEach(t => cuts.push(P3j(t)));
+  S.barres.forEach((q, i) => { if (i !== L.i && q.s === b.s && !q.cons) q.pts.forEach((_, m) => cuts.push(P3b(q, m))); });
+  const C = cuts.map(p => ({ p, s: on(p) })).filter(o => o.s != null).sort((x, y) => x.s - y.s).filter((o, m, a) => !m || o.s - a[m - 1].s > 1e-3);
+  if (C.length && !b.cons) { const before = C.filter(o => o.s <= L.t * len).length; all.splice(ia + 1, 0, ...C.map(o => o.p)); ia += before; A = all[ia]; B = all[ia + 1]; }
+  put(all); L.ia = ia; L.u = u; L.base = all.map(p => p.slice()); L.t0 = 0;
+  const eq = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 1e-4, l2 = Math.hypot(...[0, 1, 2].map(c => B[c] - A[c]));
+  L.end = [[A, all[ia - 1], 1], [B, all[ia + 2], -1]].map(([p, q, sg]) => {
+    const js = S.liaisons.filter(j => !isTrans(j) && eq(P3j(j), p)), anch = js.length > 0 || S.batis.some(t => eq(P3j(t), p)) || S.barres.some((o, i) => i !== L.i && o.pts.some((_, m) => eq(P3b(o, m), p)));
+    const ax = js.some(j => Math.abs(dotv(frame(j).d, u)) > 0.95); // barre dans l'axe de la liaison : elle en sort avant de tourner
+    return { anch, n: anch || !q ? null : norm3([0, 1, 2].map(c => q[c] - p[c])), stub: ax ? mul(u, sg * Math.min(l2 * 0.3, Math.round(26 * symScale({ k }) / k * 2) / 2)) : null }; });
+  const R = camR(), W = []; // directions de glissement, perpendiculaires au tronçon
+  L.lim = [[all[ia - 1], all[ia - 2]], [all[ia + 2], all[ia + 3]]].map(([q, r], m) => { const o = L.end[m]; if (!o.n || !r) return null; const e = norm3([0, 1, 2].map(c => r[c] - q[c])), p = m ? B : A; return e && dotv(e, o.n) > 0.99 ? Math.hypot(...[0, 1, 2].map(c => q[c] - p[c])) : null; }); // voisin prolongé tout droit : le coude ne le dépasse pas (pas d'aller-retour)
+  if (E.view === '3d') { const ps = L.end.map(o => o.n && add(o.n, mul(u, -dotv(o.n, u)))).filter(x => x && Math.hypot(...x) > 0.2).map(norm3), w1 = norm3(cross(u, Math.abs(u[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0])); [...ps, w1, norm3(cross(u, w1))].forEach(w => { if (!W.some(x => Math.abs(dotv(x, w)) > (ps.includes(w) ? 0.98 : 0.3))) W.push(w); }); }
+  else { L.end.forEach(o => { const x = o.n && add(o.n, mul(u, -dotv(o.n, u))), w = x && Math.hypot(...x) > 0.2 ? norm3(x) : null; if (w && Math.hypot(dot3(R[0], w), dot3(R[1], w)) > 0.25 && !W.some(q => Math.abs(dotv(q, w)) > 0.98)) W.push(w); }); // le voisin s'allonge ou se raccourcit, même s'il est incliné dans la profondeur
+    if (!W.length) { const w = norm3(cross(R[2], u)); if (w) W.push(w); } }
+  L.W = W; L.free = E.view !== '3d' && L.end.every(o => !o.anch && !o.n);
+  const nn = (p, q) => Math.abs(p[0] - q[0]) < 1e-6 && Math.abs(p[1] - q[1]) < 1e-6; // points et cotes portés par le tronçon : ils le suivent
+  L.fol = []; (S.marks || []).forEach((m, i) => { const p = P3j(m), e = eq(p, A) ? 0 : eq(p, B) ? 1 : on(p) != null && m.s === b.s && dotv(add(p, mul(A, -1)), u) > 0 && dotv(add(p, mul(B, -1)), u) < 0 ? 2 : -1; if (e >= 0) L.fol.push({ set: q => { S.marks[i].x = q[0]; S.marks[i].y = q[1]; if (q[2]) S.marks[i].z = q[2]; else delete S.marks[i].z; }, p, e }); });
+  (S.cotes || []).forEach((c, i) => c.pts.forEach((q, v) => { const e = nn(q, A) ? 0 : nn(q, B) ? 1 : -1; if (e >= 0) L.fol.push({ set: r => { S.cotes[i].pts[v] = [r[0], r[1]]; }, p: [q[0], q[1], 0], e }); }));
+}
+function legMove(L, a, b, st, mag) { // a, b : déplacement de la souris (mm) dans le plan de l'écran
+  const R = camR(), u = L.u; let w = null, t = 0, D;
+  const mg = (o, d) => { if (!mag) return Math.round(d / st) * st; if (Math.abs(d) < 1e-9) return 0; const g = Math.round((o + d) / st) * st - o; return Math.abs(d) < Math.abs(d - g) ? 0 : g; }; // o : position de départ ; aimanté aux lignes de la grille, ou à la position d'origine
+  if (L.free) { D = [0, 1, 2].map(c => mg(L.base[L.ia][c], a * R[0][c] + b * R[1][c])); t = Math.hypot(...D); }
+  else { let sc = 0; L.W.forEach(q => { const sx = dot3(R[0], q), sy = dot3(R[1], q), s = Math.hypot(sx, sy); if (s < 0.05) return; const m = (a * sx + b * sy) / s; if (Math.abs(m) > sc) { sc = Math.abs(m); w = q; t = m / s; } }); if (!w) return; const raw = t, pA = dotv(L.base[L.ia], w); t = mg(Math.max(...w.map(Math.abs)) > 0.9999 ? pA : 0, raw);
+    if (mag && L.auto && t && [L.base[L.ia - 1], L.base[L.ia + 2]].some(q => q && Math.abs(dotv(q, w) - pA - t) < 1e-3)) t += raw > t ? st : -st; // coude automatique : ramené sur l'axe de la liaison il serait redessiné à sa place d'origine, on prend la ligne voisine
+    L.end.forEach((o, m) => { if (L.lim[m] == null) return; const be = dotv(o.n, w); if (Math.abs(be) > 0.2 && t / be > L.lim[m]) t = be * L.lim[m]; }); D = mul(w, t).map(c => Math.round(c * 1e4) / 1e4); }
+  const bar = S.barres[L.i], A = L.base[L.ia], B = L.base[L.ia + 1], out = [];
+  const sh = L.end.map(o => { if (L.free || (!o.anch && !o.n)) return { d: D }; if (o.n && w) { const al = dotv(o.n, u), be = dotv(o.n, w), rs = Math.hypot(...[0, 1, 2].map(c => o.n[c] - al * u[c] - be * w[c])); if (rs < 0.02 && Math.abs(be) > 0.2) return { d: add(D, mul(u, al / be * t)) }; if (E.view !== '3d') { const a2 = [dot3(R[0], o.n), dot3(R[1], o.n)], b2 = [dot3(R[0], D), dot3(R[1], D)], h = Math.hypot(...a2) * Math.hypot(...b2); if (h > 1e-6 && Math.abs(a2[0] * b2[1] - a2[1] * b2[0]) / h < 0.02) return { d: D }; } /* voisin aligné à l'écran avec le déplacement : il se raccourcit, sans aller-retour */ } return { d: D, dup: true }; });
+  const st0 = [0, 1].map(m => L.end[m].stub || [0, 0, 0]), A1 = add(add(A, st0[0]), sh[0].d), B1 = add(add(B, st0[1]), sh[1].d);
+  if (dotv(add(B1, mul(A1, -1)), u) < 0.5) return; // les voisins se croiseraient : on s'arrête là
+  if (Math.abs(t) < 1e-9) out.push(A, B);
+  else { if (sh[0].dup) { out.push(A); if (L.end[0].stub) out.push(add(A, st0[0])); } out.push(A1, B1); if (sh[1].dup) { if (L.end[1].stub) out.push(add(B, st0[1])); out.push(B); } }
+  const P = [...L.base.slice(0, L.ia), ...out, ...L.base.slice(L.ia + 2)].map(p => p.map(c => Math.round(c * 1e6) / 1e6));
+  bar.pts = P.map(p => [p[0], p[1]]); if (P.some(p => p[2])) bar.zs = P.map(p => p[2]); else delete bar.zs;
+  L.t0 = t; L.fol.forEach(f => f.set(f.e === 2 ? add(f.p, D) : sh[f.e].dup ? f.p : add(f.p, sh[f.e].d)));
+  $('#cv-coord').textContent = `Δx ${fmt(D[0], 1)}  Δy ${fmt(D[1], 1)}  Δz ${fmt(D[2], 1)} mm`;
+}
+function legEnd(L, start) { // retour à la position d'origine : rien n'a changé ; sinon les sommets devenus confondus sont réunis
+  if (Math.abs(L.t0) < 1e-9) { S.barres = JSON.parse(start).barres; hist.pop(); return; }
+  const b = S.barres[L.i]; for (let k = b.pts.length - 1; k > 0 && b.pts.length > 2; k--) { const p = P3b(b, k), q = P3b(b, k - 1); if (Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 0.02) { const m = k === b.pts.length - 1 ? k - 1 : k; b.pts.splice(m, 1); zSplice(b, m, 1); } }
+  tidyBar(b);
+}
+function parPaths(vd) { // tracés affichés des barres accrochées à la liaison déplacée : ils deviennent ceux du modèle (même cassures qu'à l'écran)
+  const v = viewV(V.W, V.H), B3 = viewScene(v).bars3, eq = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 1e-4, out = [];
+  [...new Set(vd.grp.filter(r => r.k === 'b').map(r => r.i))].forEach(i => { const b = S.barres[i], pc = B3.filter(o => o.i === i);
+    const P = [], sf = []; // sf : distance du centre de la liaison à la surface où la barre s'accroche
+    const add1 = (p, s) => { if (P.length && eq(P[P.length - 1], p)) { if (s != null) sf[sf.length - 1] = Math.max(s, sf[sf.length - 1] || 0); return; } P.push(p.slice()); sf.push(s); };
+    if (b.cons || !pc.length) b.pts.forEach((_, m) => add1(P3b(b, m), null));
+    else pc.forEach(o => { const ds = (p, q) => Math.hypot(...[0, 1, 2].map(c => p[c] - q[c])); add1(o.m0, ds(o.m0, o.p3[0])); o.p3.forEach(p => add1(p, null)); add1(o.m1, ds(o.m1, o.p3[o.p3.length - 1])); });
+    const pin = []; S.liaisons.forEach(j => { if (!isTrans(j)) pin.push(P3j(j)); }); S.batis.forEach(q => pin.push(P3j(q))); (S.marks || []).forEach(m => pin.push(P3j(m))); S.barres.forEach((q, n) => { if (n !== i && !q.cons) q.pts.forEach((_, m) => pin.push(P3b(q, m))); });
+    out.push({ i, P, sf, pin: P.map(p => pin.some(q => eq(p, q))), mv: P.map(p => eq(p, vd.p)) }); });
+  return { out, gap: 8 / v.k };
+}
+function parRun(R0, sa, sb, gap, D, free) { // R0 : sommets de la liaison déplacée (inclus) au premier point fixe (inclus) ; chaque tronçon garde sa direction
+  const mv = p => add(p, D); if (free) return R0.map(mv);
+  const G = []; for (let k = 0; k < R0.length - 1; k++) { const d = [0, 1, 2].map(c => R0[k + 1][c] - R0[k][c]), l = Math.hypot(...d); if (l < 1e-4) continue; const u = mul(d, 1 / l), g = G[G.length - 1]; if (g && dotv(g.u, u) > 0.99999) g.l += l; else G.push({ u, l }); }
+  const n = G.length; if (!n) return [mv(R0[0]), R0[R0.length - 1]];
+  G.forEach((g, k) => { g.min = n === 1 ? Math.min(g.l, (sa || 0) + (sb || 0) + gap) : k === 0 ? Math.min(g.l, (sa || 0) + gap) : k === n - 1 ? Math.min(g.l, (sb || 0) + gap) : g.l * 0.25; });
+  const main = G.reduce((m, g, k) => g.l > G[m].l + 1e-6 && (n < 3 || (k > 0 && k < n - 1)) ? k : m, n < 3 ? 0 : 1); // tronçon principal : il ne se retourne que si la liaison passe de l'autre côté
+  const solve = (flex, neg) => { // les tronçons permis s'allongent ou se raccourcissent (d'abord ceux du milieu) ; r : ce qui reste à rattraper
+    const x = G.map(g => g.l); let r = mul(D, -1); const ord = G.map((g, k) => k).filter(k => flex(G[k])).sort((a, b) => ((a === 0 || a === n - 1) - (b === 0 || b === n - 1)) || G[b].l - G[a].l);
+    for (let it = 0; it < 80; it++) { let ch = 0; ord.forEach(k => { const g = G[k], y = Math.max(neg && k > 0 && k < n - 1 && k !== main || neg === 2 && k === main ? -1e9 : g.min, x[k] + dotv(r, g.u)), e = y - x[k]; if (Math.abs(e) > 1e-9) { x[k] = y; r = add(r, mul(g.u, -e)); ch += Math.abs(e); } }); if (ch < 1e-7) break; }
+    return { x, r }; };
+  const build = ({ x, r }, at, half) => { const out = [mv(R0[0])]; let p = out[0]; const go = w => { p = add(p, w); out.push(p); };
+    G.forEach((g, k) => { if (k === half) { go(mul(g.u, x[k] / 2)); go(r); go(mul(g.u, x[k] / 2)); } else { go(mul(g.u, x[k])); if (k === at) go(r); } }); out[out.length - 1] = R0[R0.length - 1].slice(); return out; };
+  const back = P => { let c = 0; [[0, 1], [0, 2], [1, 2]].forEach(([a, b]) => { let o = null; for (let k = 0; k < P.length - 1; k++) { const d = [P[k + 1][a] - P[k][a], P[k + 1][b] - P[k][b]], l = Math.hypot(...d); if (l < 0.05) continue; const u = [d[0] / l, d[1] / l]; if (o && o[0] * u[0] + o[1] * u[1] < -0.999) c += Math.min(l, o[2]); o = [...u, l]; } }); return c; }; // longueur superposée (retours sur soi) vue de face, de dessus ou de gauche
+  const long = P => P.reduce((s, p, k) => k ? s + Math.hypot(...[0, 1, 2].map(c => p[c] - P[k - 1][c])) : 0, 0), L0 = G.reduce((s, g) => s + g.l, 0);
+  let best = null; const tryP = (P, pen) => { const s = (back(P) * 3 + long(P)) / L0 * 100 + pen; if (!best || s < best.s - 1e-9) best = { s, P }; };
+  const axial = g => g.u.some(c => Math.abs(c) > 0.9999), none = () => false;
+  [[() => true, false, 0], [() => true, 1, 3], [() => true, 2, 20], [axial, false, 150], [none, false, 200]].forEach(([fl, neg, pq]) => { const s = solve(fl, neg), len = Math.hypot(...s.r); if (len < 1e-3) { tryP(build(s, -1, -1), pq); return; } if (Math.abs(dotv(s.r, G[main].u)) > len * 0.01) pq += 150; // le décrochement qui reste est perpendiculaire à la barre
+    for (let k = 1; k < n - 2; k++) tryP(build(s, k, -1), 2 + pq + k * 0.1); for (let k = 0; k < n; k++) tryP(build(s, -1, k), (n === 1 || (k > 0 && k < n - 1) ? 6 : 25) + pq + k * 0.1); });
+  return best.P;
+}
+function parMove(vd, np) { // une liaison qui se déplace garde ses barres parallèles à leur direction d'origine : elles s'allongent ou se raccourcissent, et un décrochement rattrape le reste
+  np = np.map(c => Math.round(c * 100) / 100); if (!vd.snapB) { vd.par = parPaths(vd); vd.snapB = JSON.stringify(S.barres); }
+  S.barres = JSON.parse(vd.snapB); vd.grp.filter(r => r.k !== 'b').forEach(r => viewSet(r, np));
+  const D = [0, 1, 2].map(c => np[c] - vd.p[c]); vd.tb = vd.par.out.map(o => o.i); if (Math.hypot(...D) < 1e-9) return;
+  vd.par.out.forEach(o => { const b = S.barres[o.i], K = o.P.map((_, k) => k).filter(k => o.mv[k]); if (!K.length) return; let out = [];
+    const stop = k => o.mv[k] || o.pin[k], N = o.P.length, run = (a, z, rev) => { const R0 = o.P.slice(a, z + 1); let sa = o.sf[a], sb = o.sf[z]; if (rev) { R0.reverse(); [sa, sb] = [sb, sa]; } const q = parRun(R0, sa, sb, vd.par.gap, D, !stop(rev ? a : z) || (o.mv[a] && o.mv[z])); if (rev) q.reverse(); return q; };
+    let k = 0; const push = P => P.forEach(p => { const q = out[out.length - 1]; if (!q || Math.hypot(...[0, 1, 2].map(c => p[c] - q[c])) > 1e-6) out.push(p); });
+    while (k < N) { if (k === N - 1) { push([o.mv[k] ? add(o.P[k], D) : o.P[k]]); break; } let z = k + 1; while (z < N - 1 && !stop(z)) z++; if (o.mv[k]) push(run(k, z, false)); else if (o.mv[z]) push(run(k, z, true)); else push(o.P.slice(k, z + 1)); k = z; if (k === N - 1) break; }
+    out = out.map(p => Math.hypot(...[0, 1, 2].map(c => p[c] - np[c])) < 1e-3 ? np : p.map(c => Math.round(c * 1e6) / 1e6));
+    b.pts = out.map(p => [p[0], p[1]]); if (out.some(p => Math.abs(p[2]) > 1e-9)) b.zs = out.map(p => p[2]); else delete b.zs; });
+}
+function tidyBar(b) { // après un déplacement : sommets doublons, alignés ou en pointe (retour sur soi) supprimés, sauf ceux qui portent une liaison, un bâti ou un point
+  const z0 = P3b(b, 0), z1 = P3b(b, b.pts.length - 1); if (b.pts.length > 3 && Math.hypot(z0[0] - z1[0], z0[1] - z1[1], z0[2] - z1[2]) < 1e-6) return; // contour fermé (corps de vérin…) : intact
+  const pinned = p => S.liaisons.some(q => !isTrans(q) && Math.hypot(q.x - p[0], q.y - p[1], (+q.z || 0) - p[2]) < 1e-6) || S.batis.some(t => Math.hypot(t.x - p[0], t.y - p[1], (+t.z || 0) - p[2]) < 1e-6) || (S.marks || []).some(m => Math.hypot(m.x - p[0], m.y - p[1], (+m.z || 0) - p[2]) < 1e-6);
+  let ch = true; while (ch && b.pts.length > 2) { ch = false;
+    for (let k = 1; k < b.pts.length - 1; k++) { const p = P3b(b, k - 1), m = P3b(b, k), c = P3b(b, k + 1); if (pinned(m)) continue;
+      const u = [m[0] - p[0], m[1] - p[1], m[2] - p[2]], w = [c[0] - m[0], c[1] - m[1], c[2] - m[2]], lu = Math.hypot(...u), lw = Math.hypot(...w);
+      if (lu < 1e-6 || lw < 1e-6 || Math.abs((u[0] * w[0] + u[1] * w[1] + u[2] * w[2]) / (lu * lw)) > 0.99999) { b.pts.splice(k, 1); zSplice(b, k, 1); ch = true; break; } } }
+  // les décrochements aller-retour (barre décalée parallèlement à elle-même) sont gardés : c'est le déplacement voulu
+  if (b.zs && !b.zs.some(q => q)) delete b.zs;
+}
 function viewMove(e) {
-  if (!vdrag) return; const [px, py] = evPt(e), dx = px - vdrag.p0[0], dy = py - vdrag.p0[1];
+  if (!vdrag) { if (inSpace()) spaceMove(e); return; } const [px, py] = evPt(e), dx = px - vdrag.p0[0], dy = py - vdrag.p0[1];
   if (vdrag.rot) { if (Math.hypot(dx, dy) > 3) vdrag.rmoved = true; E.yaw = vdrag.yaw + dx * 0.5; E.pitch = Math.max(-89, Math.min(89, vdrag.pitch + dy * 0.5)); draw(); return; }
   if (vdrag.pan) { E.vpan = [vdrag.pan0[0] + dx, vdrag.pan0[1] + dy]; draw(); return; }
   if (!vdrag.moved && Math.hypot(dx, dy) < 3) return;
-  if (vdrag.leg) { // tronçon : il glisse le long de la direction d'un tronçon voisin (il reste parallèle à lui-même, les voisins gardent leur direction)
-    const L = vdrag.leg, n = L.p3.length, R = camR(), dirOf = m => (m < 0 || m >= n - 1) ? null : norm3(L.p3[m + 1].map((c, q) => c - L.p3[m][q]));
-    if (!vdrag.moved) { E.vfreeze = true; viewV(1, 1); hist.push(vdrag.start); vdrag.moved = true; // le tracé affiché de ce morceau de barre devient celui du modèle (cassures)
-      const b = S.barres[L.i], same = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) < 1e-3; barVertex(L.i, L.m0); barVertex(L.i, L.m1);
-      let i0 = b.pts.findIndex((q, m) => same([...q, bz(b, m)], L.m0)), i1 = b.pts.findIndex((q, m) => same([...q, bz(b, m)], L.m1)), P = L.p3;
-      if (i0 > i1) { [i0, i1] = [i1, i0]; P = P.slice().reverse(); L.k = n - 2 - L.k; L.p3 = P; }
-      const mid = P.filter(p => !same(p, L.m0) && !same(p, L.m1)); if (!b.zs && mid.some(p => Math.abs(p[2]) > 1e-9)) b.zs = b.pts.map(() => 0);
-      b.pts.splice(i0 + 1, i1 - i0 - 1, ...mid.map(p => [p[0], p[1]])); if (b.zs) b.zs.splice(i0 + 1, i1 - i0 - 1, ...mid.map(p => p[2]));
-      L.ia = b.pts.findIndex((q, m) => m > i0 - 1 && same([...q, bz(b, m)], L.p3[L.k])); L.ib = b.pts.findIndex((q, m) => m > L.ia && same([...q, bz(b, m)], L.p3[L.k + 1])); L.o = [L.p3[L.k].slice(), L.p3[L.k + 1].slice()];
-      const u = dirOf(L.k); L.dirs = [dirOf(L.k - 1), dirOf(L.k + 1)].filter(w => w && Math.abs(dotv(w, u)) < 0.99); if (!L.dirs.length) L.dirs = [norm3(cross(u, Math.abs(u[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]))]; }
-    if (L.ia < 0 || L.ib < 0) return;
-    let best = null; L.dirs.forEach(w => { const sx = dot3(R[0], w) * vdrag.k, sy = -dot3(R[1], w) * vdrag.k, s2 = sx * sx + sy * sy; if (s2 < 1e-6) return; const t = (dx * sx + dy * sy) / s2, sc = Math.abs(dx * sx + dy * sy) / Math.sqrt(s2); if (!best || sc > best.sc) best = { w, t, sc }; });
-    if (!best) return; const st = e.shiftKey ? 0.1 : 0.5, t = Math.round(best.t / st) * st, D = mul(best.w, t);
-    [L.ia, L.ib].forEach((vi, m) => viewSet({ k: 'b', i: L.i, v: vi }, add(L.o[m], D))); draw();
-    $('#cv-coord').textContent = `déplacement ${fmt(t, 1)} mm selon ${vecName ? vecName(best.w) : ''}`; return; }
+  if (vdrag.leg) { // tronçon de barre (toutes les vues) : il reste parallèle à lui-même et les liaisons ne bougent pas
+    const L = vdrag.leg; if (!vdrag.moved) { if (E.view && E.view !== 'face') { E.vfreeze = true; viewV(1, 1); } hist.push(vdrag.start); vdrag.moved = true; legBegin(L, vdrag.k); }
+    legMove(L, dx / vdrag.k, -dy / vdrag.k, e.shiftKey ? 0.1 : vGridSt(vdrag.k), E.grid && E.view !== '3d' && !e.shiftKey); draw(); return; }
   if (!vdrag.moved) { E.vfreeze = true; viewV(1, 1); hist.push(vdrag.start); vdrag.moved = true; if (vdrag.ins) { const b = S.barres[vdrag.ins.i], k = vdrag.ins.v; if (!b.zs && vdrag.p[2]) b.zs = b.pts.map(() => 0); zSplice(b, k, 0, vdrag.p[2]); b.pts.splice(k, 0, [vdrag.p[0], vdrag.p[1]]); if (!b.zs || !b.zs.some(q => q)) delete b.zs; } } // coude automatique : il devient une cassure
-  const R = camR(), a = dx / vdrag.k, b = -dy / vdrag.k, st = e.shiftKey ? 0.1 : 0.5;
-  const np = [0, 1, 2].map(c => Math.round((vdrag.p[c] + a * R[0][c] + b * R[1][c]) / st) * st);
-  vdrag.grp.forEach(r => viewSet(r, np)); draw();
+  const R = camR(), a = dx / vdrag.k, b = -dy / vdrag.k, st = e.shiftKey ? 0.1 : vGridSt(vdrag.k);
+  let np = [0, 1, 2].map(c => { const dd = a * R[0][c] + b * R[1][c]; return Math.abs(dd) < 1e-9 ? vdrag.p[c] : Math.round((vdrag.p[c] + dd) / st) * st; }); // une coordonnée qui ne bouge pas reste telle quelle
+  if (vdrag.pl) { // 3D : la liaison glisse dans le plan de travail passant par elle (la profondeur ne se devine pas à l'écran)
+    const v = viewV(V.W, V.H), o0 = E.wp.o, n0 = E.wp.n; let nm = n0; if (Math.abs(dot3(R[2], WPN[n0])) < 0.2) nm = ['x', 'y', 'z'].reduce((m, c) => Math.abs(R[2]['xyz'.indexOf(c)]) > Math.abs(R[2]['xyz'.indexOf(m)]) ? c : m, 'x'); /* plan vu par la tranche : on prend le plan le plus face à l'observateur */ E.wp.n = nm; E.wp.o = dot3(WPN[nm], vdrag.pl); const q0 = planePoint(vdrag.p0[0], vdrag.p0[1], v), q1 = planePoint(px2(e)[0], px2(e)[1], v); E.wp.o = o0; E.wp.n = n0;
+    if (q0 && q1) np = [0, 1, 2].map(c => Math.abs(q1[c] - q0[c]) < 1e-9 ? vdrag.pl[c] : Math.round((vdrag.pl[c] + q1[c] - q0[c]) / st) * st); }
+  if (vdrag.keep) parMove(vdrag, np); else vdrag.grp.forEach(r => viewSet(r, np)); draw();
   $('#cv-coord').textContent = `x ${fmt(np[0], 1)}  y ${fmt(np[1], 1)}  z ${fmt(np[2], 1)} mm`;
 }
 $('#cv-undo').addEventListener('click', undo);
@@ -2170,6 +2421,7 @@ function renderProps() {
       <label for="p-pb">Pivot de b</label><select class="in" id="p-pb" data-p="pb">${pOpts(j.pb)}</select>
       <span class="l"></span><span><button type="button" class="btn ghost sq" data-swap="1" title="Échanger les roues a et b">⇄ Inverser les solides</button></span>
       <label for="p-ra">Rayon primitif de a (mm)</label><input class="in" id="p-ra" data-p="ra" value="${fmt(G ? G.ra : j.ra, 2)}">
+      <label for="p-z">Plan des roues z (mm)</label><input class="in" id="p-z" data-p="z" value="${fmt(+j.z || 0, 2)}" title="Profondeur à laquelle les roues sont dessinées (dessus, gauche, 3D) ; 0 : au niveau de chaque pivot">
       ${j.t === 'poulie' ? `<label for="p-rb">Rayon de b (mm)</label><input class="in" id="p-rb" data-p="rb" value="${fmt(G ? G.rb : j.rb, 2)}">` : `<span class="l">Rayon primitif de b</span><span>${G ? fmt(G.rb, 2) + ' mm' : '—'} <span class="sub">(entraxe ${G ? fmt(G.d, 2) : '—'} mm)</span></span>
       <span class="l">Denture</span><span><label class="chk"><input type="checkbox" data-p="int" ${j.int ? 'checked' : ''}> b = couronne (denture intérieure)</label></span>`}
       <span class="l">Rapport</span><span>${k == null ? 'choisir les deux pivots' : `ω<sub>${j.b}/${G.cb}</sub> / ω<sub>${j.a}/${G.ca}</sub> = ${k < 0 ? '−' : ''}${fmt(Math.abs(k), 4)}`}</span>
@@ -2188,14 +2440,15 @@ function renderProps() {
       <span class="l"></span><span><button type="button" class="btn ghost sq" data-swap="1" title="Échanger les solides a et b de la liaison">⇄ Inverser les solides</button></span>
       <span class="l">Centre (mm)</span><span class="xy"><input class="in" data-p="x" value="${fmt(j.x, 2)}" aria-label="x"><input class="in" data-p="y" value="${fmt(j.y, 2)}" aria-label="y"></span>
       <label for="p-z">Profondeur z (mm)</label><input class="in" id="p-z" data-p="z" value="${fmt(+j.z || 0, 2)}" title="Position selon z (vers l'observateur) : sert aux vues de dessus, de gauche, 3D et au calcul des fermetures">
-      ${planAx ? `<span class="l">${esc(T.dir)}</span><span class="seg" role="radiogroup" data-seg="perp"><button type="button" role="radio" data-v="0" aria-checked="${!j.perp}">dans le plan</button><button type="button" role="radio" data-v="1" aria-checked="${j.perp}">selon z</button></span>` : ''}
+      ${planAx ? `<span class="l">${T.dir === 'Normale' ? 'Normale' : 'Axe'} (x, y, z)</span><span class="xy3"><input class="in" data-p="ux" value="${fmt((j.u || frame(j).d)[0], 3)}" aria-label="ux"><input class="in" data-p="uy" value="${fmt((j.u || frame(j).d)[1], 3)}" aria-label="uy"><input class="in" data-p="uz" value="${fmt((j.u || frame(j).d)[2], 3)}" aria-label="uz"></span>
+      <span class="l"></span><span class="seg" role="group" data-axq="1"><button type="button" role="radio" data-q="1,0,0" aria-checked="${axOn(j, '1,0,0')}">x</button><button type="button" role="radio" data-q="0,1,0" aria-checked="${axOn(j, '0,1,0')}">y</button><button type="button" role="radio" data-q="0,0,1" aria-checked="${axOn(j, '0,0,1')}">z</button><button type="button" role="radio" data-q="1,1,0" aria-checked="${axOn(j, '1,1,0')}">xy</button><button type="button" role="radio" data-q="0,1,1" aria-checked="${axOn(j, '0,1,1')}">yz</button><button type="button" role="radio" data-q="1,0,1" aria-checked="${axOn(j, '1,0,1')}">xz</button></span>` : ''}
       <label for="p-ang">${!planAx ? esc(T.dir) + ' (°)' : j.perp ? (j.t === 'rectiligne' ? 'Ligne de contact (°)' : 'Orientation du symbole (°)') : 'Angle avec x (°)'}</label><input class="in" id="p-ang" data-p="ang" value="${fmt(j.ang, 2)}">
       ${j.t === 'rectiligne' && !j.perp ? `<span class="l">Ligne de contact</span><span class="seg" role="radiogroup" data-seg="ligne"><button type="button" role="radio" data-v="perp" aria-checked="${j.ligne !== 'plan'}">selon z</button><button type="button" role="radio" data-v="plan" aria-checked="${j.ligne === 'plan'}">dans le plan</button></span>` : ''}
       ${j.t === 'annulaire' && !j.perp ? `<span class="l">Ouverture (3D)</span><span class="seg" role="radiogroup" data-seg="ou"><button type="button" role="radio" data-v="plan" aria-checked="${j.ou !== 'z'}">dans le plan</button><button type="button" role="radio" data-v="z" aria-checked="${j.ou === 'z'}">selon z</button></span>` : ''}
       ${(j.t === 'ponctuelle' || (j.t === 'rectiligne' && j.ligne !== 'plan')) && !j.perp ? `<label for="p-r">Rayon côté b (mm)</label><input class="in" id="p-r" data-p="r" value="${fmt(j.r || 0, 3)}" title="Rayon de courbure de la surface du solide b au contact (galet, came circulaire) ; 0 pour une pointe. Sert à la simulation.">` : ''}
       ${false ? `<label for="p-aa">Attache de la pièce a (°)</label><input class="in" id="p-aa" data-p="aa" value="${fmt(aaOf(j), 2)}">` : ''}
       ${hasEa(j) ? `<label for="p-ea">${j.t === 'appui' ? 'Attache de la pièce b (°)' : 'Angle de b par rapport à a (°)'}</label><input class="in" id="p-ea" data-p="ea" value="${fmt(eaOf(j), 2)}">` : ''}
-      ${(j.t === 'pivglis' || j.t === 'glissiere') && !j.perp ? `<span class="l">Vérin</span><span><label class="chk"><input type="checkbox" data-p="vr" ${j.vr ? 'checked' : ''}> dessin de vérin (symbole masqué)</label></span>` : ''}
+      ${(j.t === 'pivglis' || j.t === 'glissiere') && !j.perp ? `<span class="l">Vérin</span><span><label class="chk"><input type="checkbox" data-p="vr" ${j.vr ? 'checked' : ''}> dessin de vérin (piston dans un cylindre)</label></span>` : ''}
       ${j.t === 'helico' ? `<label for="p-pas">Pas (mm/tour)</label><input class="in" id="p-pas" data-p="pas" value="${fmt(j.pas, 3)}"><span class="l">Hélice</span><span class="seg" role="radiogroup" data-seg="sens"><button type="button" role="radio" data-v="d" aria-checked="${j.sens !== 'g'}">à droite</button><button type="button" role="radio" data-v="g" aria-checked="${j.sens === 'g'}">à gauche</button></span>` : ''}
     </div>
     <div><div class="sub" style="margin-bottom:4px">Torseur cinématique {V<sub>${j.b}/${j.a}</sub>} en ${esc(j.nom)}, base (x, y, z) :</div>${torsHTML(j, sel.i)}</div>
@@ -2204,7 +2457,7 @@ function renderProps() {
   } else if (sel.k === 'b') {
     const br = S.barres[sel.i]; if (!br) return;
     h.textContent = (br.cons ? 'Trait de construction' : 'Barre') + (br.pts.length > 2 ? ' cassée (' + (br.pts.length - 1) + ' segments)' : '');
-    let Lt = 0; for (let k = 0; k < br.pts.length - 1; k++) Lt += Math.hypot(br.pts[k + 1][0] - br.pts[k][0], br.pts[k + 1][1] - br.pts[k][1]);
+    let Lt = 0; for (let k = 0; k < br.pts.length - 1; k++) Lt += Math.hypot(br.pts[k + 1][0] - br.pts[k][0], br.pts[k + 1][1] - br.pts[k][1], bz(br, k + 1) - bz(br, k));
     b.innerHTML = `<div class="prop">
       <label for="p-s">Solide</label><select class="in" id="p-s" data-p="s">${solOpts(br.s)}</select>
       <span class="l">Type</span><span><label class="chk"><input type="checkbox" data-p="cons" ${br.cons ? 'checked' : ''}> trait de construction</label></span>
@@ -2288,9 +2541,11 @@ $('#props-b').addEventListener('change', e => {
     else if (p === 'rj') { const j = S.liaisons.find(q => q.nom === t.value); if (j) { R.x = j.x; R.y = j.y; if (!R.o) R.o = j.nom; } }
     update({ props: true }); return;
   }
+  if (E.sel.k === 'j' && /^u[xyz]$/.test(p)) { const g = c => parseNum(document.querySelector('#props-b [data-p="u' + c + '"]').value) || 0; setAxis(it, [g('x'), g('y'), g('z')]); update({ props: true }); return; }
+  if (E.sel.k === 'j' && (p === 'ang')) delete it.u;
   if (E.sel.k === 'x') { if (p === 'txt') it.txt = t.value; else if (p === 'fs') it.fs = Math.min(60, Math.max(8, parseNum(t.value) || 14)); update({ props: true }); return; }
   if (E.sel.k === 'c') { if (p === 'cn') it.nom = t.value.trim() || it.nom; else if (p === 'cv') it.val = t.checked; else if (/^cs\d$/.test(p)) it.s[+p[2]] = +t.value; else if (p === 'co') it.off = parseNum(t.value); update({ props: true }); return; }
-  if (p === 'z' && (E.sel.k === 'j' || E.sel.k === 't')) { const z = parseNum(t.value) || 0; if (E.sel.k === 'j') attachedAt([it.x, it.y], { k: 'j', i: E.sel.i }).forEach(r => { if (r.k === 'b') { const b = S.barres[r.i]; b.zs = b.zs || b.pts.map(() => 0); b.zs[r.v] = z; } else if (r.k === 't') S.batis[r.i].z = z; }); if (z) it.z = z; else delete it.z; update({ props: true }); return; }
+  if (p === 'z' && (E.sel.k === 'j' || E.sel.k === 't')) { const z = parseNum(t.value) || 0; if (E.sel.k === 'j' && !isTrans(it)) attachedAt([it.x, it.y], { k: 'j', i: E.sel.i }).forEach(r => { if (r.k === 'b') { const b = S.barres[r.i]; b.zs = b.zs || b.pts.map(() => 0); b.zs[r.v] = z; } else if (r.k === 't') S.batis[r.i].z = z; }); if (z) it.z = z; else delete it.z; update({ props: true }); return; }
   if (p === 'nom') it.nom = t.value.trim() || it.nom;
   else if (p === 't') { it.t = t.value; delete it.ea; delete it.aa; if (['pivot', 'pivglis', 'helico', 'glissiere'].includes(it.t) === false && it.t !== 'encastrement' && it.t !== 'rotule') { /* garde l'orientation */ } }
   else if (['a', 'b', 's'].includes(p)) it[p] = +t.value;
@@ -2309,7 +2564,8 @@ $('#props-b').addEventListener('change', e => {
 });
 $('#props-b').addEventListener('click', e => {
   const sb = e.target.closest('[data-seg] button'), it = curItem();
-  if (sb && it) { snap(); const k = sb.parentElement.dataset.seg; it[k] = k === 'perp' || k === 'lin' ? sb.dataset.v === '1' : sb.dataset.v; update({ props: true }); return; }
+  const aq = e.target.closest('[data-axq] button'); if (aq && it && E.sel.k === 'j') { snap(); setAxis(it, aq.dataset.q.split(',').map(Number)); update({ props: true }); return; }
+  if (sb && it) { snap(); const k = sb.parentElement.dataset.seg; if (k === 'perp') delete it.u; it[k] = k === 'perp' || k === 'lin' ? sb.dataset.v === '1' : sb.dataset.v; update({ props: true }); return; }
   if (e.target.closest('[data-swap]') && it && E.sel.k === 'j' && (it.t === 'came' || it.t === 'roue')) return;
   if (e.target.closest('[data-swap]') && it && E.sel.k === 'j' && isTrans(it)) { snap(); const G = transGeom(it); [it.a, it.b] = [it.b, it.a]; [it.pa, it.pb] = [it.pb, it.pa]; if (G) { it.ra = G.rb; it.rb = G.ra; } it.int = false; update({ props: true }); toast('Roues inversées.'); return; }
   if (e.target.closest('[data-swap]') && it && E.sel.k === 'j') { snap(); [it.a, it.b] = [it.b, it.a]; if (it.t === 'appui') { const A = aaOf(it), Bt = EA_A.appui + eaOf(it); it.aa = ((Bt % 360) + 360) % 360; it.ea = ((A - EA_A.appui) % 360 + 360) % 360; } update({ props: true }); toast('Solides inversés : ' + it.b + '/' + it.a + '.'); return; }
@@ -2514,6 +2770,13 @@ function refTable() {
 // pose d'un solide : [θ, tx, ty] par rapport à la position dessinée ; bâti fixe
 const WP = (ps, p) => { const c = Math.cos(ps[0]), s = Math.sin(ps[0]); return [c * p[0] - s * p[1] + ps[1], s * p[0] + c * p[1] + ps[2]]; };
 const RP = (ps, u) => { const c = Math.cos(ps[0]), s = Math.sin(ps[0]); return [c * u[0] - s * u[1], s * u[0] + c * u[1]]; };
+function setAxis(j, v) { // axe d'une liaison à partir d'un vecteur : axes du plan ou z restent des cas simples (perp, ang), les autres gardent u
+  const n = norm3(v); if (!n) return false;
+  const r2 = x => Math.round(x * 1e6) / 1e6;
+  if (Math.abs(n[2]) > 0.99995) { j.perp = true; delete j.u; }
+  else { j.perp = false; j.ang = Math.round(Math.atan2(n[1], n[0]) / D2R * 100) / 100; if (Math.abs(n[2]) < 1e-5) delete j.u; else j.u = v.map(c => r2(+c)); }
+  return true;
+}
 function planarKind(j) { // comportement de la liaison dans le plan (x, y)
   const p = j.perp, r = (+j.ang || 0) * D2R, d = [Math.cos(r), Math.sin(r)], n = [-d[1], d[0]];
   switch (j.t) {
@@ -2533,8 +2796,11 @@ function planarKind(j) { // comportement de la liaison dans le plan (x, y)
   }
 }
 const KIND_TXT = { pin: 'rotation autour de z', slide: 'translation dans le plan', pinslide: 'rotation + translation', contact: 'contact (2 mobilités planes)', gear: 'roulement sans glissement des cercles primitifs (rapport des rayons)', cam: 'contact came-suiveur (profil)', roll: 'roulement sans glissement sur le sol', fix: 'aucune mobilité plane', free: 'libre dans le plan' };
-const motorType = j => { const k = planarKind(j).k; return k === 'pin' ? 'rot' : (k === 'slide' || k === 'pinslide') ? 'tr' : (k === 'contact' ? null : null); };
+function autoSpace() { return S.liaisons.some(j => (Array.isArray(j.u) && j.u.length === 3) || ((j.t === 'pivot' || j.t === 'helico') && !j.perp)); }
+function simSpace() { const m = (S.sim && S.sim.mode) || 'auto'; return m === 'espace' || (m === 'auto' && autoSpace()); }
+const motorType = j => { if (simSpace()) return j.t === 'pivot' || j.t === 'helico' ? 'rot' : j.t === 'glissiere' ? 'tr' : j.t === 'pivglis' ? (j.perp ? 'rot' : 'tr') : null; const k = planarKind(j).k; return k === 'pin' ? 'rot' : (k === 'slide' || k === 'pinslide') ? 'tr' : (k === 'contact' ? null : null); };
 function jointCoord(j, P) { // coordonnée relative d'une liaison (° ou mm) pour les poses P
+  if (isSp(P[j.a]) || isSp(P[j.b])) return jointCoord3(j, P);
   const K = planarKind(j), pa = P[j.a], pb = P[j.b];
   if (K.k === 'pin') return (pb[0] - pa[0]) / D2R;
   if (K.k === 'slide' || K.k === 'pinslide') { const u = RP(pa, K.u), A = WP(pa, [j.x, j.y]), B = WP(pb, [j.x, j.y]); return u[0] * (B[0] - A[0]) + u[1] * (B[1] - A[1]); }
@@ -2558,6 +2824,55 @@ function residual(S, X, mot, q) {
   });
   return { f, P };
 }
+
+/* ---- simulation spatiale : 6 paramètres par solide (vecteur rotation w, translation t), position dessinée = origine ---- */
+const I3 = () => [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+const mmul = (A, B) => A.map((r, i) => [0, 1, 2].map(k => r[0] * B[0][k] + r[1] * B[1][k] + r[2] * B[2][k]));
+const mtr = A => [[A[0][0], A[1][0], A[2][0]], [A[0][1], A[1][1], A[2][1]], [A[0][2], A[1][2], A[2][2]]];
+function rodr(w) { const th = Math.hypot(w[0], w[1], w[2]); if (th < 1e-12) return [[1, -w[2], w[1]], [w[2], 1, -w[0]], [-w[1], w[0], 1]];
+  const k = [w[0] / th, w[1] / th, w[2] / th], K = [[0, -k[2], k[1]], [k[2], 0, -k[0]], [-k[1], k[0], 0]], K2 = mmul(K, K), s = Math.sin(th), c = 1 - Math.cos(th), I = I3();
+  return I.map((r, i) => r.map((x, jx) => x + s * K[i][jx] + c * K2[i][jx])); }
+function logm(Q) { const v = [(Q[2][1] - Q[1][2]) / 2, (Q[0][2] - Q[2][0]) / 2, (Q[1][0] - Q[0][1]) / 2], sn = Math.hypot(...v), cs = (Q[0][0] + Q[1][1] + Q[2][2] - 1) / 2;
+  if (sn < 1e-9) return cs > 0 ? v : [Math.PI, 0, 0]; const th = Math.atan2(sn, cs); return v.map(x => x / sn * th); }
+const mkPose = (w, t) => { const ps = [0, t[0], t[1]]; ps.M = rodr(w); ps.t = t; return ps; };
+function poses3(X, N) { const P = [mkPose([0, 0, 0], [0, 0, 0])]; for (let i = 1; i < N; i++) P.push(mkPose(X.slice(6 * i - 6, 6 * i - 3), X.slice(6 * i - 3, 6 * i))); return P; }
+function orthoBasis(vs) { const B = []; vs.forEach(v => { let u = v.slice(); B.forEach(b => { const d = u[0] * b[0] + u[1] * b[1] + u[2] * b[2]; u = [u[0] - d * b[0], u[1] - d * b[1], u[2] - d * b[2]]; }); const l = Math.hypot(...u); if (l > 1e-6) B.push(u.map(x => x / l)); }); return B; }
+const perpPart = (v, B) => { let u = v.slice(); B.forEach(b => { const d = u[0] * b[0] + u[1] * b[1] + u[2] * b[2]; u = [u[0] - d * b[0], u[1] - d * b[1], u[2] - d * b[2]]; }); return u; };
+const SPACE_NO = ['engrenage', 'poulie', 'came', 'roue'];
+function jspec(j) { // axes libres de la liaison dans sa base locale (d, b, c)
+  if (SPACE_NO.includes(j.t)) return null;
+  const f = frame(j), loc = u => [dotv(u, f.d), dotv(u, f.b), dotv(u, f.c)], ds = dofs(j), rot = [], tr = []; let hel = null;
+  ds.forEach(q => { if (q.k === 'ω') { rot.push(loc(q.u)); if (j.t === 'helico') hel = (+j.pas || 0) / (2 * Math.PI) * (j.sens === 'g' ? -1 : 1); } else tr.push(loc(q.u)); });
+  const sphere = j.t === 'ponctuelle' || (j.t === 'rectiligne' && j.ligne !== 'plan');
+  return { f, Rb: orthoBasis(rot), Tb: hel != null ? [] : orthoBasis(tr), hel, r: sphere ? (+j.r || 0) : 0, sphere };
+}
+function jrel3(j, P, sp) { // déplacement relatif de b par rapport à a, exprimé dans la base locale de la liaison (portée par a)
+  const pa = P[j.a], pb = P[j.b], f = sp.f, Pt = [j.x, j.y, +j.z || 0], Ra = pa.M, RaT = mtr(Ra);
+  const Pb = sp.r ? add(Pt, mul(f.d, sp.r)) : Pt, A = W3(pa, Pt), B = W3(pb, Pb), dd = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], e0 = mvec(RaT, dd);
+  const loc = u => [dotv(u, f.d), dotv(u, f.b), dotv(u, f.c)], e = loc(e0), Mr = mmul(RaT, pb.M), cols = [f.d, f.b, f.c];
+  const Ql = [0, 1, 2].map(a => [0, 1, 2].map(b2 => dotv(cols[a], mvec(Mr, cols[b2]))));
+  return { e, Ql, w: logm(Ql) };
+}
+const wrapPi = x => { while (x > Math.PI) x -= 2 * Math.PI; while (x < -Math.PI) x += 2 * Math.PI; return x; };
+function jointCoord3(j, P) {
+  const sp = jspec(j); if (!sp || !P[j.a] || !P[j.b]) return null; const r = jrel3(j, P, sp), t = motorType(j);
+  return t === 'rot' ? Math.atan2(r.Ql[2][1] - r.Ql[1][2], r.Ql[1][1] + r.Ql[2][2]) / D2R : r.e[0];
+}
+function residual3(S, X, mot, q) {
+  const N = S.solides.length, P = poses3(X, N), f = [];
+  S.liaisons.forEach((j, ji) => {
+    if (j.a === j.b || !P[j.a] || !P[j.b]) return;
+    const sp = jspec(j); if (!sp) return; const r = jrel3(j, P, sp);
+    f.push(...perpPart(r.w, sp.Rb)); // rotations interdites
+    const e = r.e.slice(); if (sp.sphere) e[0] -= sp.r;
+    let t = perpPart(e, sp.Tb);
+    if (sp.hel != null) { const th = Math.atan2(r.Ql[2][1] - r.Ql[1][2], r.Ql[1][1] + r.Ql[2][2]); t = [e[0] - sp.hel * th, e[1], e[2]]; f.pop(); f.pop(); f.pop(); f.push(...perpPart(r.w, sp.Rb)); }
+    f.push(...t);
+    if (ji === mot) { const tp = motorType(j); if (tp === 'rot') { const th = Math.atan2(r.Ql[2][1] - r.Ql[1][2], r.Ql[1][1] + r.Ql[2][2]); f.push(wrapPi(th - q * D2R) * 50); } else f.push(r.e[0] - q); }
+  });
+  return { f, P };
+}
+const RES = (...a) => SIM.space ? residual3(...a) : residual(...a);
 function solveLin(A, b) { // Gauss, pivot partiel
   const n = b.length, M = A.map((r, i) => [...r, b[i]]);
   for (let c = 0; c < n; c++) {
@@ -2570,23 +2885,23 @@ function solveLin(A, b) { // Gauss, pivot partiel
   return x;
 }
 function lmSolve(S, X0, mot, q) { // Levenberg-Marquardt : les mobilités non pilotées bougent le moins possible
-  let X = X0.slice(), n = X.length, lam = 1e-4, R = residual(S, X, mot, q), err = Math.hypot(...R.f);
+  let X = X0.slice(), n = X.length, lam = 1e-4, R = RES(S, X, mot, q), err = Math.hypot(...R.f);
   for (let it = 0; it < 60 && err > 1e-9; it++) {
     const m = R.f.length, J = Array.from({ length: m }, () => new Array(n).fill(0));
-    for (let k = 0; k < n; k++) { const h = 1e-7, X2 = X.slice(); X2[k] += h; const f2 = residual(S, X2, mot, q).f; for (let r = 0; r < m; r++) J[r][k] = (f2[r] - R.f[r]) / h; }
+    for (let k = 0; k < n; k++) { const h = 1e-7, X2 = X.slice(); X2[k] += h; const f2 = RES(S, X2, mot, q).f; for (let r = 0; r < m; r++) J[r][k] = (f2[r] - R.f[r]) / h; }
     const JtJ = Array.from({ length: n }, (_, a) => Array.from({ length: n }, (_, b) => { let s = 0; for (let r = 0; r < m; r++) s += J[r][a] * J[r][b]; return s; }));
     const g = Array.from({ length: n }, (_, a) => { let s = 0; for (let r = 0; r < m; r++) s -= J[r][a] * R.f[r]; return s; });
     let improved = false;
     for (let t = 0; t < 8; t++) {
       const A = JtJ.map((r, a) => r.map((x, b) => a === b ? x + lam * (1 + x) : x)), dx = solveLin(A, g);
-      if (dx) { const X2 = X.map((x, k) => x + dx[k]), R2 = residual(S, X2, mot, q), e2 = Math.hypot(...R2.f); if (e2 < err) { X = X2; R = R2; err = e2; lam = Math.max(1e-9, lam / 4); improved = true; break; } }
+      if (dx) { const X2 = X.map((x, k) => x + dx[k]), R2 = RES(S, X2, mot, q), e2 = Math.hypot(...R2.f); if (e2 < err) { X = X2; R = R2; err = e2; lam = Math.max(1e-9, lam / 4); improved = true; break; } }
       lam *= 8;
     }
     if (!improved) break;
   }
   return { X, err, P: R.P };
 }
-const SIM = { frames: [], qs: [], k: 0, play: false, dir: 1, fail: null, addPt: false, msg: '' };
+const SIM = { space: false, frames: [], qs: [], k: 0, play: false, dir: 1, fail: null, addPt: false, msg: '' };
 function simDefaults() {
   const s = S.sim || (S.sim = {});
   let mi = S.liaisons.findIndex(j => j.nom === s.motor && motorType(j));
@@ -2601,12 +2916,13 @@ function simDefaults() {
   return mi;
 }
 function simCompute() {
-  SIM.frames = []; SIM.qs = []; SIM.fail = null; SIM.msg = '';
+  SIM.frames = []; SIM.qs = []; SIM.fail = null; SIM.msg = ''; SIM.space = simSpace();
   const mi = simDefaults();
+  if (SIM.space) { const bad = S.liaisons.find(j => SPACE_NO.includes(j.t)); if (bad) { SIM.msg = 'La simulation spatiale ne gère pas encore ' + TYPES[bad.t].nom.toLowerCase() + ' (liaison ' + bad.nom + ') : passez la simulation en mode « Plan ».'; return; } }
   if (mi < 0) { SIM.msg = S.liaisons.length ? 'Aucune liaison ne peut servir de moteur dans le plan : il faut une liaison qui tourne autour de z (pivot d\'axe z…) ou qui translate dans le plan (glissière…).' : 'Dessinez d\'abord un mécanisme dans l\'onglet Schéma.'; return; }
   const s = S.sim, N = S.solides.length, n = Math.max(2, Math.min(721, Math.round(s.n))), lo = Math.min(s.min, s.max), hi = Math.max(s.min, s.max);
   const qs = []; for (let i = 0; i < n; i++) qs.push(lo + (hi - lo) * i / (n - 1));
-  const X0 = new Array(3 * (N - 1)).fill(0), out = new Array(n).fill(null);
+  const DIM = SIM.space ? 6 : 3, ROT = SIM.space ? 3 : 1, X0 = new Array(DIM * (N - 1)).fill(0), out = new Array(n).fill(null);
   const r0 = lmSolve(S, X0, mi, 0);
   if (r0.err > 1e-4) { SIM.msg = 'Le schéma dessiné ne vérifie pas toutes les liaisons dans le plan (pièces mal assemblées) : vérifiez la position des liaisons et des barres.'; return; }
   // continuation à partir de la position dessinée (q = 0), vers le haut puis vers le bas
@@ -2620,13 +2936,13 @@ function simCompute() {
         let h = Math.sign(q - qa) * Math.min(HMAX, Math.abs(q - qa)), done = false;
         while (!done) {
           const Xp = Vr ? X.map((x, i) => x + Vr[i] * h) : X, r = lmSolve(S, Xp, mi, qa + h);
-          const dev = Vr ? Math.max(...r.X.map((x, i) => Math.abs(x - Xp[i]) / (i % 3 ? 0.5 : 0.02))) : 0; // écart à la prédiction (0,02 rad ; 0,5 mm)
+          const dev = Vr ? Math.max(...r.X.map((x, i) => Math.abs(x - Xp[i]) / (i % DIM >= ROT ? 0.5 : 0.02))) : 0; // écart à la prédiction (0,02 rad ; 0,5 mm)
           if (r.err <= 1e-5 && (dev <= 1 || Math.abs(h) <= HMIN)) { Vr = r.X.map((x, i) => (x - X[i]) / h); X = r.X; qa = Math.abs(q - (qa + h)) < 1e-9 ? q : qa + h; done = true; }
           else if (Math.abs(h) <= HMIN) return { stop: q };
           else h /= 2;
         }
       }
-      out[idx[t]] = residual(S, X, -1, 0).P;
+      out[idx[t]] = RES(S, X, -1, 0).P;
     }
     return null;
   };
@@ -2640,12 +2956,14 @@ function simCompute() {
   SIM.frames = out.slice(a, b + 1); SIM.qs = qs.slice(a, b + 1);
   if (f1 || f2) SIM.fail = 'Blocage (position limite ou point mort) pour ' + [f2 && f2.stop, f1 && f1.stop].filter(x => x != null).map(x => fmt(x, 1)).join(' et ') + (s.forRot ? ' °' : ' mm') + ' : la plage est limitée à ' + fmt(SIM.qs[0], 1) + ' … ' + fmt(SIM.qs[SIM.qs.length - 1], 1) + '.';
   SIM.k = Math.max(0, Math.min(SIM.frames.length - 1, SIM.qs.findIndex(q => q >= 0)));
+  if (SIM.space && SIMV.v === 'face') { SIMV.v = '3d'; SIMV.k = 1; SIMV.pan = [0, 0]; $$('#sim-view button').forEach(x => x.setAttribute('aria-checked', String(x.dataset.v === '3d'))); }
   if (SIM.frames.length < 2) { SIM.fail = null; SIM.msg = 'Le mécanisme ne peut pas bouger dans le plan avec ce moteur : choisissez une autre liaison motrice ou vérifiez les liaisons (onglet Graphe et analyse, modèle plan).'; }
 }
 const PTCOL = ['#E5007D', '#2BAAE2', '#E8541A', '#73C832', '#8E3FB0', '#B8A600'];
 function simOutputs() { // grandeurs disponibles pour les courbes
   const o = [];
   S.liaisons.forEach(j => { const t = motorType(j); if (t) o.push({ id: 'j:' + j.nom, lab: (t === 'rot' ? 'θ ' : 'λ ') + j.nom + ' (' + j.b + '/' + j.a + ')', u: t === 'rot' ? '°' : 'mm', f: P => jointCoord(j, P) }); });
+  if (SIM.space) { S.points.forEach(p => ['x', 'y', 'z'].forEach((a, k) => o.push({ id: 'p' + a + ':' + p.nom, lab: a + ' de ' + p.nom, u: 'mm', f: P => W3(P[p.s] || [0, 0, 0], [p.x, p.y, +p.z || 0])[k] }))); return o; }
   const R0 = S.solides[0] && S.solides[0].rep && S.solides[0].rep.on ? S.solides[0].rep : null;
   S.solides.forEach((so, i) => {
     if (!i || !so.rep || !so.rep.on) return;
@@ -2676,13 +2994,15 @@ function simDraw() {
     return g;
   };
   if (SIMV.v !== 'face') { // lecture dans une vue : dessus, gauche ou 3D
-    const sv0 = [E.view, E.vk, E.vpan]; E.view = SIMV.v; E.vk = SIMV.k; E.vpan = SIMV.pan; VIEWPOSE = P;
+    const sv0 = [E.view, E.vk, E.vpan], vf0 = E.vfix; E.vfix = null; E.view = SIMV.v; E.vk = SIMV.k; E.vpan = SIMV.pan; VIEWPOSE = P;
+    if (SIM.extFor !== SIM.frames) { SIM.extFor = SIM.frames; const st = Math.max(1, Math.floor(SIM.frames.length / 24)), ex = []; SIM.frames.forEach((F, k) => { if (k % st) return; S.barres.forEach(b => b.pts.forEach((q, n) => ex.push(W3(F[b.s] || [0, 0, 0], [q[0], q[1], bz(b, n)])))); S.liaisons.forEach(j => { if (!isTrans(j)) ex.push(W3(F[j.b] || [0, 0, 0], [j.x, j.y, +j.z || 0])); }); }); SIM.ext = ex; }
+    PTS_EXTRA = SIM.ext;
     try { const vv = viewV(v.W, v.H), R = camR(), pj = q => toS(dot3(R[0], q), dot3(R[1], q), vv); let g = viewSVG(vv, { noSel: true });
       if (P) S.points.forEach((p, i) => { const c = PTCOL[i % PTCOL.length];
-        if (S.sim.traj !== false) g += `<polyline points="${SIM.frames.map(F => pj([...WP(F[p.s] || [0, 0, 0], [p.x, p.y]), +p.z || 0])).map(q => fmtn(q[0]) + ',' + fmtn(q[1])).join(' ')}" fill="none" stroke="${c}" stroke-width="1.6" stroke-dasharray="5 3" opacity=".9"/>`;
-        if (S.sim.showP === false) return; const [x, y] = pj([...WP(P[p.s] || [0, 0, 0], [p.x, p.y]), +p.z || 0]);
+        if (S.sim.traj !== false) g += `<polyline points="${SIM.frames.map(F => pj(W3(F[p.s] || [0, 0, 0], [p.x, p.y, +p.z || 0]))).map(q => fmtn(q[0]) + ',' + fmtn(q[1])).join(' ')}" fill="none" stroke="${c}" stroke-width="1.6" stroke-dasharray="5 3" opacity=".9"/>`;
+        if (S.sim.showP === false) return; const [x, y] = pj(W3(P[p.s] || [0, 0, 0], [p.x, p.y, +p.z || 0]));
         g += crossPt(x, y, c, 4.5) + `<text x="${fmtn(x + 7)}" y="${fmtn(y + 14)}" font-family="IBM Plex Sans, sans-serif" font-size="12" font-weight="600" fill="${c}" paint-order="stroke" stroke="#fff" stroke-width="3">${esc(p.nom)}</text>`; });
-      svg.innerHTML = g; } finally { [E.view, E.vk, E.vpan] = sv0; VIEWPOSE = null; }
+      svg.innerHTML = g; } finally { [E.view, E.vk, E.vpan] = sv0; VIEWPOSE = null; PTS_EXTRA = null; E.vfix = vf0; }
   } else svg.innerHTML = renderScene(v, { grid: true, names: E.names, pose: P || undefined, over, hideL: S.sim.showL === false, hideA: S.sim.showA === false, hideM: S.sim.showP === false, hideC: S.sim.showC === false, hideN: S.sim.showN === false, hideR: S.sim.showR === false });
   const s = S.sim, mi = S.liaisons.findIndex(j => j.nom === s.motor);
   $('#sim-read').textContent = SIM.frames.length ? `${s.forRot ? 'θ' : 'λ'} ${s.motor} = ${fmt(SIM.qs[SIM.k], 1)} ${s.forRot ? '°' : 'mm'}  ·  position ${SIM.k + 1} / ${SIM.frames.length}` : '';
@@ -2734,6 +3054,7 @@ function simChart() {
 function simPanel() {
   simDefaults();
   const s = S.sim, mot = S.liaisons.map((j, i) => motorType(j) ? `<option value="${esc(j.nom)}" ${j.nom === s.motor ? 'selected' : ''}>${esc(j.nom)} · ${esc(TYPES[j.t].nom)} ${j.b}/${j.a} (${motorType(j) === 'rot' ? 'rotation' : 'translation'})</option>` : '').join('');
+  $('#sim-mode').value = (s.mode || 'auto'); $('#sim-mode-note').textContent = SIM.space ? 'Calcul spatial : 6 mobilités par solide, vues Dessus / Gauche / 3D.' : 'Calcul dans le plan (x, y), vue de face.';
   $('#sim-motor').innerHTML = mot || '<option value="">aucune</option>';
   $('#sim-min').value = fmt(s.min, 2); $('#sim-max').value = fmt(s.max, 2); $('#sim-n').value = s.n;
   $$('.sim-u').forEach(x => x.textContent = s.forRot ? '°' : 'mm');
@@ -2743,7 +3064,7 @@ function simPanel() {
   $('#sim-addpt').setAttribute('aria-pressed', String(SIM.addPt));
   const mi = S.liaisons.findIndex(j => j.nom === s.motor);
   $('#sim-msg').innerHTML = (SIM.msg ? `<p class="note warn">${esc(SIM.msg)}</p>` : '') + (SIM.fail ? `<p class="note warn">${esc(SIM.fail)}</p>` : '');
-  $('#sim-kinds').innerHTML = S.liaisons.map(j => `<tr><td><b>${esc(j.nom)}</b> ${esc(TYPES[j.t].nom)}</td><td>${esc(KIND_TXT[planarKind(j).k])}</td></tr>`).join('');
+  $('#sim-kinds').innerHTML = S.liaisons.map(j => `<tr><td><b>${esc(j.nom)}</b> ${esc(TYPES[j.t].nom)}</td><td>${SIM.space ? (SPACE_NO.includes(j.t) ? 'non géré en spatial' : esc(TYPES[j.t].ddl + ' mobilité' + (TYPES[j.t].ddl > 1 ? 's' : ''))) : esc(KIND_TXT[planarKind(j).k])}</td></tr>`).join('');
 }
 function simRefresh(refit) { simCompute(); simPanel(); if (refit) simFit(); simDraw(); }
 let simT = 0, simLast = 0;
@@ -2762,6 +3083,7 @@ function simTick(ts) {
 function simPlay(on) { SIM.play = on; $('#sim-play').textContent = on ? '❚❚ Pause' : '▶ Lecture'; if (on) { simLast = 0; simT = requestAnimationFrame(simTick); } else cancelAnimationFrame(simT); }
 $('#sim-play').addEventListener('click', () => simPlay(!SIM.play));
 $('#sim-k').addEventListener('input', e => { simPlay(false); SIM.k = +e.target.value; simDraw(); });
+$('#sim-mode').addEventListener('change', e => { S.sim.mode = e.target.value; S.sim.min = null; save(); simRefresh(true); });
 $('#sim-motor').addEventListener('change', e => { S.sim.motor = e.target.value; S.sim.min = null; save(); simRefresh(true); });
 ['min', 'max', 'n'].forEach(k => $('#sim-' + k).addEventListener('change', e => { S.sim[k] = parseNum(e.target.value); save(); simRefresh(true); }));
 $('#sim-speed').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b) return; S.sim.speed = +b.dataset.v; simPanel(); save(); });
@@ -3004,7 +3326,7 @@ $('#btn-rep').addEventListener('click', () => {
   const eq = (M, keys, md) => r.cycles.map((c, ci) => `<h3>Cycle ${ci + 1} : ${esc(c.nodes.join(' → '))} (écrit en ${esc(c.pt)})</h3><table>${keys.map(k => `<tr${M.dep.has(ci * 6 + k) ? ' class="red"' : ''}><th>${['ωx', 'ωy', 'ωz', 'vx', 'vy', 'vz'][k]}</th><td>${subH(linStr(r.rows[ci * 6 + k], r.vars))} = 0</td><td>${M.dep.has(ci * 6 + k) ? 'redondante' : ''}</td></tr>`).join('')}</table>`).join('');
   const html = `<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>${esc(S.titre || 'Schéma cinématique')} — CinematiqueLab</title><link rel="icon" href="${APP_ICON_SVG}">
 <style>body{font:14px/1.5 "IBM Plex Sans",system-ui,sans-serif;color:#231F20;max-width:900px;margin:24px auto;padding:0 20px}h1{font:700 24px Poppins,sans-serif;color:#2C7FBF;margin:0 0 4px;display:flex;align-items:center;gap:10px}h1 img{width:36px}h2{font:600 17px Poppins,sans-serif;color:#2C7FBF;border-bottom:3px solid;border-image:linear-gradient(90deg,#2C7FBF,#E8541A,#E5007D,#73C832,#FBE90F,#2BAAE2) 1;padding-bottom:3px;margin-top:22px}h3{font-size:14px;margin:12px 0 4px}table{border-collapse:collapse;font-size:13px}th,td{border-bottom:1px solid #cfd8e3;padding:3px 8px;text-align:left}td{font-family:"IBM Plex Mono",monospace}tr.red td,tr.red th{background:#fff6c8}.k{display:flex;gap:14px;flex-wrap:wrap}.k div{border:1px solid #cfd8e3;border-radius:6px;padding:6px 12px}.k b{display:block;font:600 20px Poppins,sans-serif;color:#2C7FBF}.fig svg{max-width:100%;height:auto}.sub{color:#5d6470;font-size:12.5px}@media print{h2{break-after:avoid}}</style></head><body>
-<h1><img src="${APP_ICON_SVG}" alt="">${esc(S.titre || 'Schéma cinématique')}</h1><p class="sub">CinematiqueLab v1.1 — ${d.toLocaleDateString('fr-FR')}</p>
+<h1><img src="${APP_ICON_SVG}" alt="">${esc(S.titre || 'Schéma cinématique')}</h1><p class="sub">CinematiqueLab v1.2 — ${d.toLocaleDateString('fr-FR')}</p>
 <h2>Schéma cinématique</h2><div class="fig">${exportSVG()}</div>
 <h2>Graphe des liaisons</h2><div class="fig">${graphSVG(640, 420, r)}</div>
 <h2>Liaisons</h2><table><tr><th>Liaison</th><th>Type</th><th>Solides b/a</th><th>Définition</th><th>Inconnues</th></tr>${S.liaisons.map((j, i) => `<tr><th>${esc(j.nom)}</th><td>${esc(TYPES[j.t].nom)}</td><td>${j.b}/${j.a}</td><td>${esc(lienDesc(j) || '—')}</td><td>${subH(r.names[i].join(', '))}</td></tr>`).join('')}</table>
@@ -3132,7 +3454,7 @@ let start = null;
 try { const j = JSON.parse(localStorage.getItem('cinematiquelab') || 'null'); if (j && Array.isArray(j.liaisons)) start = j; } catch (e) {}
 S = normalize(start || JSON.parse(JSON.stringify(EXAMPLES[0].s))); $("#cv-cons").checked = S.showC !== false; $("#cv-nums").checked = !!S.showN;
 update();
-window.__CL = { viewScene, E, toS, V, SIM, simCompute, simOutputs, jointCoord, analyse, get S() { return S; }, load, EXAMPLES, hm, exportSVG, svgToTikz };
+window.__CL = { viewPick, viewScene, viewV, camR, attachedAt, solidAt, viewScene, E, toS, V, SIM, simCompute, simOutputs, jointCoord, analyse, get S() { return S; }, load, EXAMPLES, hm, exportSVG, svgToTikz };
 
 /* ================= export TikZ du schéma ================= */
 function svgToTikz(svgStr, title) {
@@ -3187,9 +3509,15 @@ $('#cv-png').addEventListener('click', async () => {
   catch (e) { toast("L'image n'a pas pu être créée."); }
 });
 $('#cv-tikz').addEventListener('click', () => saveFile('cinematique-' + slug(S.titre) + '.tex', svgToTikz(exportSVG(), S.titre), 'Le code TikZ a été copié dans le presse-papiers.', 'Schéma exporté (TikZ)'));
+$('#wp-seg').addEventListener('click', e => { const b = e.target.closest('button[data-n]'); if (!b) return; E.wp.n = b.dataset.n; wpRender(); draw(); });
+$('#wp-o').addEventListener('change', e => { E.wp.o = parseNum(e.target.value) || 0; wpRender(); draw(); });
+$('#wp-ortho').addEventListener('change', e => { E.wp.ortho = e.target.checked; draw(); });
 }
+
 { const sb = document.querySelector('#sim-card .cv-bar'), sl = document.querySelector('#sim-card .sim-slider'); // le curseur se place sous la barre d'outils, même si elle passe sur deux lignes
   if (sb && sl && window.ResizeObserver) new ResizeObserver(() => { sl.style.top = (sb.offsetTop + sb.offsetHeight + 4) + 'px'; }).observe(sb); }
+
+
 
 </script>
 </body>
