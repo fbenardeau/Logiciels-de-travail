@@ -428,7 +428,7 @@ table.lt thead th { white-space: nowrap; }
             <li><b>Schéma</b> : on dessine le mécanisme dans le plan (x, y), l'axe z étant dirigé vers l'observateur. Chaque classe d'équivalence est un solide de couleur ; le bâti (solide 0) est noir et hachuré.</li>
             <li><b>Liaisons</b> : 11 liaisons normalisées, chacune dessinée en deux couleurs (une par solide), avec l'axe dans le plan ou perpendiculaire au plan (vers l'observateur).</li>
             <li><b>Graphe et analyse</b> : graphe des liaisons, nombre cyclomatique γ, équations de fermeture cinématique de chaque cycle, rang r, mobilité m et degré d'hyperstatisme h, en 3D et en modèle plan. Des remplacements de liaisons sont proposés pour rendre le mécanisme isostatique.</li>
-            <li><b>Simulation</b> : une liaison motrice (rotation ou translation) entraîne le mécanisme (plan, ou spatial si les axes l'exigent) : animation, export vidéo, curseur de position, déplacement à la main en tirant un solide, trajectoires de points et courbes (loi entrée-sortie et sa dérivée, le rapport des vitesses).</li>
+            <li><b>Simulation</b> : une liaison motrice (rotation ou translation) entraîne le mécanisme (plan, ou spatial si les axes l'exigent) : animation, export vidéo, curseur de position, déplacement à la main en tirant un solide, trajectoires de points et courbes (loi entrée-sortie et sa dérivée, le rapport des vitesses). Sur la courbe : clic gauche glissé = déplacer, clic droit glissé = zoom, double-clic = vue initiale.</li>
             <li><b>Fichiers</b> : enregistrement .cin, export SVG ou PNG du schéma, rapport HTML ; graphe des liaisons en PNG ou TikZ ; courbes en PNG, TikZ (pgfplots) ou TXT.</li>
           </ul>
         </div></div>
@@ -3021,6 +3021,44 @@ function simFit() {
   const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
   SV.k = Math.max(0.3, Math.min(12, Math.min((SV.W - 120) / Math.max(20, x1 - x0), (SV.H - 190) / Math.max(20, y1 - y0)))); SV.cx = (x0 + x1) / 2; SV.cy = (y0 + y1) / 2 + 30 / SV.k;
 }
+/* ---------- zoom et déplacement des graphes à la souris (mêmes gestes que SlciLab) ----------
+   clic gauche glissé : déplacer ; clic droit glissé : zoom (droite = +, gauche = −) ; double-clic : vue initiale.
+   Une vue = [x0, x1, y0, y1] en fractions du cadre complet ([0, 1, 0, 1] au départ).
+   hit(e) → { v, w, h (cadre en px), fx, fy (position du pointeur dans le cadre, de 0 à 1), set(vue) } ou null */
+const GVUE = [0, 1, 0, 1], GAIDE = 'Clic gauche glissé : déplacer la courbe · clic droit glissé : zoom · double-clic : vue initiale';
+const gZoomed = (v) => v.some((a, i) => Math.abs(a - GVUE[i]) > 1e-9);
+function graphMouse(el, hit, reset) {
+  let d = null;
+  el.style.userSelect = el.style.webkitUserSelect = 'none';
+  el.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || (e.button !== 0 && e.button !== 2)) return;
+    const p = hit(e); if (!p) return;
+    d = { p, x: e.clientX, y: e.clientY, zoom: e.button === 2, v: p.v.slice() };
+    d.ux = d.v[0] + p.fx * (d.v[1] - d.v[0]); d.uy = d.v[2] + p.fy * (d.v[3] - d.v[2]);
+    try { el.setPointerCapture(e.pointerId); } catch (_) { /* sans capture */ }
+    el.style.cursor = d.zoom ? 'zoom-in' : 'grabbing';
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!d) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y, [a, b, c, f] = d.v, lim = (k, s) => Math.max(1 / 200 / s, Math.min(20 / s, k));
+    if (d.zoom) {
+      const kx = lim(Math.exp(-dx / 180), b - a), ky = lim(Math.exp(dy / 180), f - c);
+      d.p.set([d.ux - (d.ux - a) * kx, d.ux + (b - d.ux) * kx, d.uy - (d.uy - c) * ky, d.uy + (f - d.uy) * ky]);
+    } else {
+      const sx = dx / d.p.w * (b - a), sy = dy / d.p.h * (f - c);
+      d.p.set([a - sx, b - sx, c + sy, f + sy]);
+    }
+  });
+  const end = () => { d = null; el.style.cursor = ''; };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+  el.addEventListener('dblclick', reset);
+}
+const SIMZ = { key: '', v: GVUE.slice(), b: null, lim: null }; // vue de la courbe de simulation
+graphMouse($('#sim-chart'), e => { const b = SIMZ.b; if (!b) return null; const r = $('#sim-chart svg').getBoundingClientRect(), k = r.width / b.W || 1;
+  return { v: SIMZ.v, w: b.w * k, h: b.h * k, fx: (e.clientX - r.left - b.x * k) / (b.w * k), fy: 1 - (e.clientY - r.top - b.y * k) / (b.h * k), set: v => { SIMZ.v = v; simChart(); } }; },
+() => { SIMZ.v = GVUE.slice(); simChart(); });
+$('#sim-chart').title = GAIDE;
 function simChart() {
   const el = $('#sim-chart'); if (!el) return;
   const outs = simOutputs(), s = S.sim;
@@ -3033,20 +3071,25 @@ function simChart() {
   const opts = outs.map(o => `<option value="${esc(o.id)}" ${o.id === want ? 'selected' : ''}>${esc(o.lab)}</option>`).join('');
   if (sel.dataset.sig !== opts) { sel.innerHTML = opts; sel.dataset.sig = opts; }
   const W = el.clientWidth || 600, H = el.clientHeight || 260, O = outs.find(o => o.id === want);
+  SIMZ.b = SIMZ.lim = null;
   if (!O || SIM.frames.length < 2) { el.innerHTML = `<svg viewBox="0 0 ${W} ${H}"><text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="13" fill="#5d6470" font-family="IBM Plex Sans, sans-serif">${SIM.frames.length < 2 ? 'Pas de mouvement à tracer.' : 'Ajoutez un point tracé ou une 2e liaison mobile.'}</text></svg>`; return; }
   const xs = SIM.qs, der = $('#sim-der').checked, ys = curveYs(O, xs, der);
-  const L = 58, R = 16, T = 14, B = 34, x0 = xs[0], x1 = xs[xs.length - 1];
+  const L = 58, R = 16, T = 14, B = 34; let x0 = xs[0], x1 = xs[xs.length - 1];
   let y0 = Math.min(...ys), y1 = Math.max(...ys); if (y1 - y0 < 1e-9) { y0 -= 1; y1 += 1; } const pad = (y1 - y0) * 0.08; y0 -= pad; y1 += pad;
+  const key = [S.titre, s.motor, want, der].join('|'); if (SIMZ.key !== key) { SIMZ.key = key; SIMZ.v = GVUE.slice(); } // autre grandeur : vue initiale
+  SIMZ.b = { x: L, y: T, w: W - L - R, h: H - T - B, W };
+  if (gZoomed(SIMZ.v)) { const z = SIMZ.v, dx = x1 - x0, dy = y1 - y0; x1 = x0 + z[1] * dx; x0 += z[0] * dx; y1 = y0 + z[3] * dy; y0 += z[2] * dy; SIMZ.lim = [x0, x1, y0, y1]; }
   const X = x => L + (x - x0) / (x1 - x0 || 1) * (W - L - R), Y = y => T + (y1 - y) / (y1 - y0) * (H - T - B);
   const ticks = (a, b, n) => { const st = 10 ** Math.floor(Math.log10((b - a) / n)), m = [1, 2, 5, 10].find(k => (b - a) / (k * st) <= n) * st; const t = []; for (let v = Math.ceil(a / m) * m; v <= b + 1e-9; v += m) t.push(+v.toFixed(10)); return t; };
   let g = '';
   ticks(y0, y1, 6).forEach(t => { g += `<line x1="${L}" x2="${W - R}" y1="${fmtn(Y(t))}" y2="${fmtn(Y(t))}" stroke="#e3e9f1"/><text x="${L - 6}" y="${fmtn(Y(t) + 4)}" text-anchor="end">${fmt(t, 3)}</text>`; });
   ticks(x0, x1, W < 520 ? 5 : 9).forEach(t => { g += `<line y1="${T}" y2="${H - B}" x1="${fmtn(X(t))}" x2="${fmtn(X(t))}" stroke="#eef2f7"/><text x="${fmtn(X(t))}" y="${H - B + 16}" text-anchor="middle">${fmt(t, 3)}</text>`; });
   if (y0 < 0 && y1 > 0) g += `<line x1="${L}" x2="${W - R}" y1="${fmtn(Y(0))}" y2="${fmtn(Y(0))}" stroke="#9fb3c8"/>`;
+  g += `<clipPath id="sim-clip"><rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}"/></clipPath><g${SIMZ.lim ? ' clip-path="url(#sim-clip)"' : ''}>`;
   const segs = [[]]; xs.forEach((x, i) => { if (i && O.u === '°' && !der && Math.abs(ys[i] - ys[i - 1]) > 180) segs.push([]); segs[segs.length - 1].push(fmtn(X(x)) + ',' + fmtn(Y(ys[i]))); });
   segs.forEach(sg => { g += `<polyline points="${sg.join(' ')}" fill="none" stroke="#2C7FBF" stroke-width="2.2"/>`; });
   const cx = X(xs[SIM.k]), cy = Y(ys[SIM.k]);
-  g += `<line x1="${fmtn(cx)}" x2="${fmtn(cx)}" y1="${T}" y2="${H - B}" stroke="#E5007D" stroke-dasharray="4 3"/><circle cx="${fmtn(cx)}" cy="${fmtn(cy)}" r="4.5" fill="#E5007D"/>`;
+  g += `<line x1="${fmtn(cx)}" x2="${fmtn(cx)}" y1="${T}" y2="${H - B}" stroke="#E5007D" stroke-dasharray="4 3"/><circle cx="${fmtn(cx)}" cy="${fmtn(cy)}" r="4.5" fill="#E5007D"/></g>`;
   const mU = s.forRot ? '°' : 'mm', yl = der ? `d(${O.lab})/d(${s.forRot ? 'θ' : 'λ'} ${s.motor}) en ${O.u}/${mU}` : `${O.lab} (${O.u})`;
   g += `<text x="${W - R}" y="${H - 4}" text-anchor="end" fill="#5d6470">${esc((s.forRot ? 'θ ' : 'λ ') + s.motor + ' (' + mU + ')')}</text><text x="${L + 4}" y="${T + 12}" font-weight="600" fill="#2C7FBF">${esc(yl)} = ${fmt(ys[SIM.k], 3)}</text>`;
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" font-family="IBM Plex Sans, sans-serif" font-size="11.5" fill="#231F20">${g}</svg>`;
@@ -3373,7 +3416,7 @@ $('#c-png').addEventListener('click', async () => {
 });
 $('#c-tikz').addEventListener('click', () => {
   const d = curveData(); if (!d) return toast('Aucune courbe à exporter.');
-  const t = `% Courbe — CinematiqueLab\n% \\usepackage{pgfplots} \\pgfplotsset{compat=1.17}\n\\begin{tikzpicture}\n\\begin{axis}[width=13cm, height=7cm, grid=major, xlabel={${texEsc(d.xl)}}, ylabel={${texEsc(d.yl)}}, xmin=${num(d.xs[0])}, xmax=${num(d.xs[d.xs.length - 1])}]\n\\addplot[thick, color={rgb,255:red,44;green,127;blue,191}, mark=none] coordinates {\n${d.xs.map((x, i) => `(${num(x)},${num(d.ys[i], 6)})`).join(' ')}\n};\n\\end{axis}\n\\end{tikzpicture}\n`;
+  const t = `% Courbe — CinematiqueLab\n% \\usepackage{pgfplots} \\pgfplotsset{compat=1.17}\n\\begin{tikzpicture}\n\\begin{axis}[width=13cm, height=7cm, grid=major, xlabel={${texEsc(d.xl)}}, ylabel={${texEsc(d.yl)}}, ${SIMZ.lim ? `xmin=${num(SIMZ.lim[0])}, xmax=${num(SIMZ.lim[1])}, ymin=${num(SIMZ.lim[2], 6)}, ymax=${num(SIMZ.lim[3], 6)}` : `xmin=${num(d.xs[0])}, xmax=${num(d.xs[d.xs.length - 1])}`}]\n\\addplot[thick, color={rgb,255:red,44;green,127;blue,191}, mark=none] coordinates {\n${d.xs.map((x, i) => `(${num(x)},${num(d.ys[i], 6)})`).join(' ')}\n};\n\\end{axis}\n\\end{tikzpicture}\n`;
   saveFile('courbe-' + slug(S.titre) + '.tex', t, 'Le code TikZ a été copié dans le presse-papiers.', 'Courbe exportée (TikZ)');
 });
 $('#c-txt').addEventListener('click', () => {

@@ -291,21 +291,62 @@ function seg(host, opts, val, on) {
 function readouts(host) { const d = h(`<div class="read"></div>`); host.appendChild(d);
   return (list) => { d.innerHTML = list.map(([l, v, c]) => `<div class="rd ${c || ''}"><span>${l}</span><b>${v}</b></div>`).join(''); }; }
 
+/* ---------- zoom et déplacement des graphes à la souris (mêmes gestes que SlciLab) ----------
+   clic gauche glissé : déplacer ; clic droit glissé : zoom (droite = +, gauche = −) ; double-clic : vue initiale.
+   Une vue = [x0, x1, y0, y1] en fractions du cadre complet ([0, 1, 0, 1] au départ).
+   hit(e) → { v, w, h (cadre en px), fx, fy (position du pointeur dans le cadre, de 0 à 1), set(vue) } ou null */
+const GVUE = [0, 1, 0, 1], GAIDE = 'Clic gauche glissé : déplacer la courbe · clic droit glissé : zoom · double-clic : vue initiale';
+const gZoomed = (v) => v.some((a, i) => Math.abs(a - GVUE[i]) > 1e-9);
+function graphMouse(el, hit, reset) {
+  let d = null;
+  el.style.userSelect = el.style.webkitUserSelect = 'none';
+  el.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || (e.button !== 0 && e.button !== 2)) return;
+    const p = hit(e); if (!p) return;
+    d = { p, x: e.clientX, y: e.clientY, zoom: e.button === 2, v: p.v.slice() };
+    d.ux = d.v[0] + p.fx * (d.v[1] - d.v[0]); d.uy = d.v[2] + p.fy * (d.v[3] - d.v[2]);
+    try { el.setPointerCapture(e.pointerId); } catch (_) { /* sans capture */ }
+    el.style.cursor = d.zoom ? 'zoom-in' : 'grabbing';
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!d) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y, [a, b, c, f] = d.v, lim = (k, s) => Math.max(1 / 200 / s, Math.min(20 / s, k));
+    if (d.zoom) {
+      const kx = lim(Math.exp(-dx / 180), b - a), ky = lim(Math.exp(dy / 180), f - c);
+      d.p.set([d.ux - (d.ux - a) * kx, d.ux + (b - d.ux) * kx, d.uy - (d.uy - c) * ky, d.uy + (f - d.uy) * ky]);
+    } else {
+      const sx = dx / d.p.w * (b - a), sy = dy / d.p.h * (f - c);
+      d.p.set([a - sx, b - sx, c + sy, f + sy]);
+    }
+  });
+  const end = () => { d = null; el.style.cursor = ''; };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+  el.addEventListener('dblclick', reset);
+}
+
 /* Canevas de tracé */
 function canvas(host, hgt = 230) {
   const c = document.createElement('canvas'); c.className = 'plot'; host.appendChild(c);
+  c._z = GVUE.slice(); c.title = GAIDE; let raf = 0;
+  const redraw = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; REDRAW.forEach(f => f()); }); };
+  graphMouse(c, e => { const b = c._b; if (!b) return null; const r = c.getBoundingClientRect(), k = r.width / parseFloat(c.style.width) || 1;
+    return { v: c._z, w: b.w * k, h: b.h * k, fx: (e.clientX - r.left - b.x * k) / (b.w * k), fy: 1 - (e.clientY - r.top - b.y * k) / (b.h * k), set: v => { c._z = v; redraw(); } }; },
+  () => { c._z = GVUE.slice(); redraw(); });
   return () => { const w = Math.max(280, Math.floor(c.parentElement.clientWidth || 640)); const dpr = window.devicePixelRatio || 1;
     c.width = w * dpr; c.height = hgt * dpr; c.style.width = w + 'px'; c.style.height = hgt + 'px';
     const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, hgt); return { g, w, h: hgt }; };
 }
 function frame(g, W, H, o) {
-  const b = { x: 52, y: 12, w: W - 66, h: H - 40 };
+  const b = { x: 52, y: 12, w: W - 66, h: H - 40 }, z = g.canvas._z || GVUE, zoomed = gZoomed(z); g.canvas._b = b;
+  if (zoomed) { const dx = o.x1 - o.x0, dy = o.y1 - o.y0; o = { ...o, x0: o.x0 + z[0] * dx, x1: o.x0 + z[1] * dx, y0: o.y0 + z[2] * dy, y1: o.y0 + z[3] * dy }; }
   const X = x => b.x + (x - o.x0) / (o.x1 - o.x0) * b.w, Y = y => b.y + b.h - (y - o.y0) / (o.y1 - o.y0) * b.h;
   g.font = '11px "IBM Plex Sans", sans-serif'; g.lineWidth = 1;
   const ticks = (a0, a1, n) => { const st = niceStep((a1 - a0) / n); const out = []; for (let v = Math.ceil(a0 / st) * st; v <= a1 + 1e-9; v += st) out.push(+v.toFixed(10)); return out; };
+  const lab = (v, a0, a1, n) => { const st = niceStep((a1 - a0) / n); return zoomed && st < 0.1 ? v.toFixed(Math.min(8, Math.ceil(-Math.log10(st) - 1e-9))).replace('.', ',') : fmtT(v); };
   g.strokeStyle = '#e6ebf1'; g.fillStyle = '#5d6470';
-  ticks(o.y0, o.y1, 5).forEach(v => { const y = Y(v); g.beginPath(); g.moveTo(b.x, y); g.lineTo(b.x + b.w, y); g.stroke(); g.textAlign = 'right'; g.fillText(fmtT(v), b.x - 5, y + 4); });
-  ticks(o.x0, o.x1, 8).forEach(v => { const x = X(v); g.beginPath(); g.moveTo(x, b.y); g.lineTo(x, b.y + b.h); g.stroke(); g.textAlign = 'center'; g.fillText(fmtT(v), x, b.y + b.h + 14); });
+  ticks(o.y0, o.y1, 5).forEach(v => { const y = Y(v); g.beginPath(); g.moveTo(b.x, y); g.lineTo(b.x + b.w, y); g.stroke(); g.textAlign = 'right'; g.fillText(lab(v, o.y0, o.y1, 5), b.x - 5, y + 4); });
+  ticks(o.x0, o.x1, 8).forEach(v => { const x = X(v); g.beginPath(); g.moveTo(x, b.y); g.lineTo(x, b.y + b.h); g.stroke(); g.textAlign = 'center'; g.fillText(lab(v, o.x0, o.x1, 8), x, b.y + b.h + 14); });
   g.strokeStyle = '#8a94a3'; g.strokeRect(b.x, b.y, b.w, b.h);
   if (o.y0 < 0 && o.y1 > 0) { g.strokeStyle = '#8a94a3'; g.beginPath(); g.moveTo(b.x, Y(0)); g.lineTo(b.x + b.w, Y(0)); g.stroke(); }
   g.fillStyle = '#231F20'; g.font = '600 11px "IBM Plex Sans", sans-serif';
@@ -313,6 +354,7 @@ function frame(g, W, H, o) {
   if (o.yl) { g.textAlign = 'left'; g.fillText(o.yl, b.x + 4, b.y + 12); }
   const line = (xs, ys, col, lw = 2, dash) => { g.save(); g.beginPath(); g.rect(b.x, b.y, b.w, b.h); g.clip(); g.strokeStyle = col; g.lineWidth = lw; g.setLineDash(dash || []); g.beginPath();
     for (let i = 0; i < xs.length; i++) { const px = X(xs[i]), py = Y(ys[i]); i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); g.restore(); };
+  if (zoomed) { g.beginPath(); g.rect(b.x, b.y, b.w, b.h); g.clip(); } // les repères et textes ajoutés ensuite restent dans le cadre
   return { X, Y, b, line };
 }
 function niceStep(r) { const p = Math.pow(10, Math.floor(Math.log10(r))); const m = r / p; return (m < 1.5 ? 1 : m < 3 ? 2 : m < 7 ? 5 : 10) * p; }
@@ -1958,7 +2000,7 @@ function renderAccueil(m) {
     <div class="hero"><img src="${document.querySelector('link[rel=icon][sizes="192x192"]').href}" alt="" width="96" height="96"><div><p class="eyebrow">ChaineLab ${VERSION} · CPGE PT</p><h1>Les éléments de la chaîne fonctionnelle</h1><p class="lead">Ressource interactive pour étudier la chaîne d'information (acquérir, traiter, communiquer) et la chaîne d'énergie (alimenter, moduler, convertir, transmettre) : une fiche par composant, des photos, des simulateurs et des liens entre composants.</p></div></div>
     <div class="cards">${cards}</div>
     <div class="help">
-      <div><h3>Comment l'utiliser</h3><ul><li>Choisir une fonction ci-dessus ou dans le bandeau supérieur.</li><li>Dans chaque onglet : liste des fiches à gauche, fiche détaillée à droite (▶ = simulateur).</li><li>Les photos en tête de fiche s'agrandissent d'un clic.</li><li>Les pastilles en bas de fiche mènent aux composants associés.</li></ul></div>
+      <div><h3>Comment l'utiliser</h3><ul><li>Choisir une fonction ci-dessus ou dans le bandeau supérieur.</li><li>Dans chaque onglet : liste des fiches à gauche, fiche détaillée à droite (▶ = simulateur).</li><li>Les photos en tête de fiche s'agrandissent d'un clic.</li><li>Graphes : clic gauche glissé = déplacer, clic droit glissé = zoom, double-clic = vue initiale.</li><li>Les pastilles en bas de fiche mènent aux composants associés.</li></ul></div>
       <div><h3>Contenu d'une fiche</h3><p>Photo, principe, modèle électrique, relations utiles, simulateur, exemples, à retenir, associations type et liens. Les simulateurs utilisent des modèles simplifiés : ils montrent des tendances (voir l'onglet <b>À propos</b>).</p></div>
     </div>
     <p class="credit">Le logiciel ChaineLab a été réalisé grâce à Claude (IA) par Florian Benardeau (Sciences de l'ingénieur, lycée Loritz, Nancy, 2026). Logiciel libre sous licence GNU GPL v3.<span class="credit-sub">Chaîne d'information et chaîne d'énergie · CPGE PT* Henri Loritz, Nancy · Charte graphique commune à PivotLab, SlciLab et StatiqueLab</span></p></div>`);
