@@ -423,6 +423,7 @@ class Automate:
         self.reg_t, self.cum = [], [(0.0, 0.0, 0.0, 0.0)]   # sommes cumulées t, v, t², t·v
         self.di, self.sorties = [0, 0, 0, 0], SORTIES_SURES
         self.tension_ok = self.plateau_h = False
+        self.arret_h = False                 # agitation arrêtée après être passée par l'horizontale
         self.pos = "?"
         self.pos_brut, self.t_brut = "", 0.0
         self.u = [0.0] * 8
@@ -501,6 +502,7 @@ class Automate:
         self.sous, self.t_sous = nouveau, self.t
         self._noter("s", nouveau)
         if nouveau == "E21":
+            self.arret_h = False
             self.commander_clamp("haut")
             self.agiter = 1
         elif nouveau == "E22":
@@ -604,7 +606,9 @@ class Automate:
             elif self.sous == "E22":
                 if self.defaut:
                     self.aller("E3")      # sortie S2
-                elif self.pos == "haut" and self.plateau_h and self.agit == "E91":
+                # l'horizontale a été vue au moment du freinage (E93 -> E91) : le plateau peut s'arrêter
+                # un peu plus loin, hors de la zone du capteur IR, sans bloquer l'initialisation
+                elif self.pos == "haut" and self.agit == "E91" and (self.plateau_h or self.arret_h):
                     self.aller("E4")      # sortie S1
         elif e == "E3":
             if "lancer" in ev:
@@ -681,6 +685,7 @@ class Automate:
         elif s == "E93":
             if self.plateau_h:
                 nouveau = "E91"
+                self.arret_h = True
             elif self.agiter:
                 nouveau = "E92"
             elif self.t - self.t_agit > self.p["duree_agit"]:

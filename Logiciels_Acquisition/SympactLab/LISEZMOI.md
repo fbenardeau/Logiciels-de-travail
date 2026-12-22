@@ -59,6 +59,9 @@ gardé jusqu'à Quitter, comme dans Matlab.
 
 Testé en simulation seulement (navigateur Chrome). Pas encore testé avec la vraie carte ni sur la barrière.
 
+**Graphes (22/12)** : clic gauche + glisser = déplacer la courbe ; clic droit + glisser vers la droite = zoom +, vers la
+gauche = zoom − (autour du point cliqué) ; double-clic = vue complète.
+
 ## Licence
 
 SympactLab est un logiciel libre, distribué sous licence **GNU GPL v3** (ou toute version ultérieure). Vous pouvez l'utiliser, l'étudier, le modifier et le redistribuer, à condition de garder la même licence et de fournir le code source avec toute version modifiée. Il est fourni sans aucune garantie. Texte complet : fichier `LICENSE`.

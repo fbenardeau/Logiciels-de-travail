@@ -134,6 +134,9 @@ que le plateau soit immobile puis en déduit la tension du plateau horizontal ; 
 **Graphes (10/12)** : clic gauche + glisser = déplacer la courbe ; clic droit + glisser vers la droite = zoom +, vers la
 gauche = zoom − (autour du point cliqué) ; double-clic = vue complète.
 
+**Initialisation de l'automate (22/12)** : E22 se termine dès que l'agitation s'est arrêtée en passant par l'horizontale
+et que le clamp est en haut, même si le plateau s'immobilise un peu plus loin (avant, l'automate pouvait rester bloqué).
+
 ## Licence
 
 HemomixerLab est un logiciel libre, distribué sous licence **GNU GPL v3** (ou toute version ultérieure). Vous pouvez l'utiliser, l'étudier, le modifier et le redistribuer, à condition de garder la même licence et de fournir le code source avec toute version modifiée. Il est fourni sans aucune garantie. Texte complet : fichier `LICENSE`.
