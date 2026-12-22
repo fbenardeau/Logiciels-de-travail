@@ -296,7 +296,7 @@ footer b{color:var(--accent)}
      <div id="num" class="col" style="gap:9px">
      <div class="readout" id="readout"><span>Survolez un diagramme pour lire les valeurs en x.</span></div>
      <div class="svgbox"><svg id="svg-r" viewBox="0 0 1000 900" role="img" aria-label="Diagrammes"></svg></div>
-     <p class="sub">T(x) : somme des forces verticales (vers le haut) à gauche de la coupe. Mf(x) positif quand les fibres inférieures sont tendues, tracé du côté des fibres tendues. N(x) positif en traction.</p></div>
+     <p class="sub">T(x) : somme des forces verticales (vers le haut) à gauche de la coupe. Mf(x) positif quand les fibres inférieures sont tendues, tracé du côté des fibres tendues. N(x) positif en traction. Souris : clic gauche glissé = déplacer, clic droit glissé = zoom, double-clic = vue initiale.</p></div>
      </div>
    </div>
   </div>
@@ -1573,24 +1573,73 @@ function drawModel() {
   else m.innerHTML = '';
 }
 
+/* ---------- zoom et déplacement des graphes à la souris (mêmes gestes que SlciLab) ----------
+   clic gauche glissé : déplacer ; clic droit glissé : zoom (droite = +, gauche = −) ; double-clic : vue initiale.
+   Une vue = [x0, x1, y0, y1] en fractions du cadre complet ([0, 1, 0, 1] au départ).
+   hit(e) → { v, w, h (cadre en px), fx, fy (position du pointeur dans le cadre, de 0 à 1), set(vue) } ou null */
+const GVUE = [0, 1, 0, 1], GAIDE = 'Clic gauche glissé : déplacer la courbe · clic droit glissé : zoom · double-clic : vue initiale';
+const gZoomed = (v) => v.some((a, i) => Math.abs(a - GVUE[i]) > 1e-9);
+function graphMouse(el, hit, reset) {
+  let d = null;
+  el.style.userSelect = el.style.webkitUserSelect = 'none';
+  el.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || (e.button !== 0 && e.button !== 2)) return;
+    const p = hit(e); if (!p) return;
+    d = { p, x: e.clientX, y: e.clientY, zoom: e.button === 2, v: p.v.slice() };
+    d.ux = d.v[0] + p.fx * (d.v[1] - d.v[0]); d.uy = d.v[2] + p.fy * (d.v[3] - d.v[2]);
+    try { el.setPointerCapture(e.pointerId); } catch (_) { /* sans capture */ }
+    el.style.cursor = d.zoom ? 'zoom-in' : 'grabbing';
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!d) return;
+    const dx = e.clientX - d.x, dy = e.clientY - d.y, [a, b, c, f] = d.v, lim = (k, s) => Math.max(1 / 200 / s, Math.min(20 / s, k));
+    if (d.zoom) {
+      const kx = lim(Math.exp(-dx / 180), b - a), ky = lim(Math.exp(dy / 180), f - c);
+      d.p.set([d.ux - (d.ux - a) * kx, d.ux + (b - d.ux) * kx, d.uy - (d.uy - c) * ky, d.uy + (f - d.uy) * ky]);
+    } else {
+      const sx = dx / d.p.w * (b - a), sy = dy / d.p.h * (f - c);
+      d.p.set([a - sx, b - sx, c + sy, f + sy]);
+    }
+  });
+  const end = () => { d = null; el.style.cursor = ''; };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+  el.addEventListener('dblclick', reset);
+}
+
 /* ---------- dessin : diagrammes ---------- */
+let RVX = [0, 1], RVY = {}, RDG = []; // vue des diagrammes : x commun, y propre à chaque diagramme ; RDG = cadres dessinés
+const rvReset = () => { RVX = [0, 1]; RVY = {}; };
 function diagram(title, unit, xs, ys, color, y0, hgt, opts) {
   opts = opts || {};
-  const L = NM.L, W = VW - ML - MR, X = (x) => ML + x / L * W, base0 = y0 + hgt / 2;
+  const L = NM.L, W = VW - ML - MR, [xa, xb] = RVX, [ya, yb] = RVY[title] || [0, 1], zoomed = gZoomed([xa, xb, ya, yb]);
+  const X = (x) => ML + (x / L - xa) / (xb - xa) * W, mid = y0 + hgt / 2, VY = (p) => y0 + hgt - ((y0 + hgt - p) / hgt - ya) / (yb - ya) * hgt, base0 = VY(mid);
+  const inX = (px) => px >= ML - 0.5 && px <= ML + W + 0.5, inY = (py) => py >= y0 - 0.5 && py <= y0 + hgt + 0.5;
+  RDG.push({ k: title, y0, h: hgt });
   let mx = 0; ys.forEach((v) => { mx = Math.max(mx, Math.abs(v)); });
-  const sc = mx < 1e-12 ? 0 : (hgt / 2 - 30) / mx, sgn = opts.down ? 1 : -1, Y = (v) => base0 + sgn * v * sc;
+  const sc = mx < 1e-12 ? 0 : (hgt / 2 - 30) / mx, sgn = opts.down ? 1 : -1, Y = (v) => VY(mid + sgn * v * sc);
   let g = `<rect x="${ML}" y="${y0}" width="${W}" height="${hgt}" fill="#fff" stroke="${COL.line}"/>`;
   g += `<text x="${ML + 8}" y="${y0 + 17}" font-size="14" font-weight="700" fill="${color}" font-family="Poppins, sans-serif">${title}<tspan dx="8" font-size="12.5" font-weight="400" fill="${COL.muted}" font-family="IBM Plex Mono, monospace">${unit}</tspan></text>`;
+  const ov = zoomed ? `<g clip-path="url(#dg${y0})" data-clip="${ML} ${y0} ${W} ${hgt}">` : '<g>';
+  if (zoomed) { // graduations affichées seulement quand la vue n'est plus la vue complète
+    g += `<clipPath id="dg${y0}"><rect x="${ML}" y="${y0}" width="${W}" height="${hgt}"/></clipPath>`;
+    const tick = (a, b, n, f) => { const st = niceStep((b - a) * n), dg = Math.max(0, Math.ceil(-Math.log10(st) - 1e-9)); for (let i = Math.ceil(a / st - 1e-9); i * st <= b + st * 1e-9; i++) f((i * st).toFixed(dg).replace('.', ',').replace(/^-/, '−').replace(/^−(0(,0+)?)$/, '$1'), i * st); };
+    tick(xa * L, xb * L, 1, (t, v) => { g += `<line x1="${X(v)}" y1="${y0}" x2="${X(v)}" y2="${y0 + hgt}" stroke="#eef2f7" stroke-width="1"/><text x="${X(v)}" y="${y0 + hgt - 4}" font-size="11" text-anchor="middle" fill="${COL.muted}" font-family="IBM Plex Mono, monospace">${t}</text>`; });
+    if (sc) { const v1 = sgn * ((y0 + hgt - ya * hgt) - mid) / sc, v2 = sgn * ((y0 + hgt - yb * hgt) - mid) / sc;
+      tick(Math.min(v1, v2), Math.max(v1, v2), 2, (t, v) => { if (Math.abs(Y(v) - y0) < 6 || Math.abs(Y(v) - y0 - hgt) < 6) return; g += `<line x1="${ML - 4}" y1="${Y(v)}" x2="${ML + W}" y2="${Y(v)}" stroke="#eef2f7" stroke-width="1"/><text x="${ML - 6}" y="${Y(v) + 4}" font-size="11" text-anchor="end" fill="${COL.muted}" font-family="IBM Plex Mono, monospace">${t}</text>`; }); }
+  }
+  g += ov;
   R.bp.forEach((b) => { g += `<line x1="${X(b)}" y1="${y0}" x2="${X(b)}" y2="${y0 + hgt}" stroke="#e3e9f0" stroke-width="1"/>`; });
   g += `<line x1="${ML}" y1="${base0}" x2="${ML + W}" y2="${base0}" stroke="${COL.muted}" stroke-width="1.2"/>`;
   const pts = xs.map((x, i) => `${X(x).toFixed(1)},${Y(ys[i]).toFixed(1)}`);
-  g += `<polygon points="${X(xs[0])},${base0} ${pts.join(' ')} ${X(xs[xs.length - 1])},${base0}" fill="${color}" fill-opacity=".16" stroke="none"/><polyline points="${pts.join(' ')}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linejoin="round"/>`;
-  if (opts.limit && mx > 1e-12 && opts.limit * sc < hgt / 2 - 8) {
+  g += `<polygon points="${X(xs[0])},${base0} ${pts.join(' ')} ${X(xs[xs.length - 1])},${base0}" fill="${color}" fill-opacity=".16" stroke="none"/><polyline points="${pts.join(' ')}" fill="none" stroke="${color}" stroke-width="2.4" stroke-linejoin="round"/></g>`;
+  if (opts.limit && mx > 1e-12 && (zoomed ? inY(Y(opts.limit)) : opts.limit * sc < hgt / 2 - 8)) {
     const yl = Y(opts.limit);
     g += `<line x1="${ML}" y1="${yl}" x2="${ML + W}" y2="${yl}" stroke="#c8321a" stroke-width="1.4" stroke-dasharray="6 4"/><text x="${ML + W - 4}" y="${yl - 4}" font-size="12" text-anchor="end" fill="#c8321a" font-family="IBM Plex Mono, monospace">σadm = ${fmt(opts.limit)}</text>`;
   }
   const lab = (x, v) => {
-    const px = X(x), py = Y(v), ty = (v >= 0) === !opts.down ? py - 7 : py + 16;
+    const px = X(x), py = Y(v); if (!inX(px) || !inY(py)) return '';
+    const ty = (v >= 0) === !opts.down ? py - 7 : py + 16;
     const anchor = px > VW - 110 ? 'end' : px < ML + 60 ? 'start' : 'middle';
     return `<circle cx="${px}" cy="${py}" r="3.2" fill="${color}"/><text x="${px}" y="${Math.max(y0 + 30, Math.min(y0 + hgt - 5, ty))}" font-size="12.5" text-anchor="${anchor}" fill="${COL.ink}" font-family="IBM Plex Mono, monospace" font-weight="600">${fmt(v, 4)}</text>`;
   };
@@ -1618,7 +1667,8 @@ function drawResults() {
   msg.innerHTML = R.warns.map((w) => `<div class="msg warn">${esc(w)}</div>`).join('');
   $('#status-r').innerHTML = `<span class="pill ${R.dh === 0 ? 'ok' : 'warn'}">${R.dh === 0 ? 'Isostatique' : 'Hyperstatique de degré ' + R.dh}</span>`;
   const hasN = R.aN.v > 1e-6 * Math.max(1, R.aT.v), bh = 150, sh = 250;
-  let y = 0, g = drawSchema(true, y, sh); y += sh + 22;
+  let y = 0, g = drawSchema(true, y, sh); y += sh + 22; RDG = [];
+  if (gZoomed([...RVX, 0, 1])) { const W = VW - ML - MR, a = Math.max(0, RVX[0]), b = Math.min(1, RVX[1]); if (b > a) g += `<rect x="${ML + a * W}" y="6" width="${(b - a) * W}" height="${sh - 24}" fill="#2C7FBF" fill-opacity=".08"/>`; } // partie de la poutre visible dans les diagrammes
   if (hasN) { g += diagram('N', 'N', R.sx, R.N, '#8a5200', y, bh, { ext: R.eN }); y += bh + 8; }
   g += diagram('T', 'N', R.sx, R.T, '#2f8f12', y, bh, { ext: R.eT }); y += bh + 8;
   g += diagram('Mf', 'N·' + U, R.sx, R.M, '#2C7FBF', y, bh, { ext: R.eM, down: true }); y += bh + 8;
@@ -1804,7 +1854,8 @@ function cursorMove(ev) {
   const pt = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(ctm.inverse()), px = pt.x, y = pt.y;
   const L = NM.L, W = VW - ML - MR, cur = $('#cur'); if (!cur) return;
   if (px < ML || px > ML + W || y < +svg.dataset.y0) return;
-  const x = (px - ML) / W * L, it = R.internal(x, 1), v = R.evalV(x), sg = sigFib(it.N, it.M * K, MD.A, MD.I, MD.vs, MD.vi);
+  const x = (RVX[0] + (px - ML) / W * (RVX[1] - RVX[0])) * L; if (x < 0 || x > L) return;
+  const it = R.internal(x, 1), v = R.evalV(x), sg = sigFib(it.N, it.M * K, MD.A, MD.I, MD.vs, MD.vi);
   cur.setAttribute('x1', px); cur.setAttribute('x2', px); cur.setAttribute('stroke-opacity', '1');
   $('#readout').innerHTML = `<span>x = <b>${fmt(x)}</b> ${U}</span><span>N = <b>${fmt(it.N)}</b> N</span><span>T = <b>${fmt(it.T)}</b> N</span><span>Mf = <b>${fmt(it.M)}</b> N·${U}</span><span>v = <b>${fmt(v * 1e3)}</b> mm</span><span>σmax = <b>${fmt(sg / 1e6)}</b> MPa</span>`;
 }
@@ -1862,7 +1913,7 @@ function openJson(file) {
     try {
       const o = JSON.parse(fr.result);
       if (!o || !Array.isArray(o.sup) || !Array.isArray(o.loads) || o.L === undefined) throw new Error('format');
-      S = norm(o); syncParams(); renderLists(); recompute(); toast('Modèle ouvert.');
+      S = norm(o); rvReset(); syncParams(); renderLists(); recompute(); toast('Modèle ouvert.');
     } catch (e) { toast("Ce fichier n'est pas un modèle RdmLab valide."); }
   };
   fr.readAsText(file);
@@ -1927,7 +1978,7 @@ function svgToTikz(svgEl) {
     [...el.children].forEach((c) => {
       const t = c.tagName.toLowerCase();
       if (c.id === 'cur') return;
-      if (t === 'g') { walk(c); return; }
+      if (t === 'g') { const k = c.dataset.clip && c.dataset.clip.split(' ').map(Number); if (k) out += `\\begin{scope}\n\\clip ${pt(k[0], k[1])} rectangle ${pt(k[0] + k[2], k[1] + k[3])};\n`; walk(c); if (k) out += '\\end{scope}\n'; return; }
       let o;
       if (t === 'rect') { o = opts(c, 'black'); if (o) { const x = num(c, 'x'), y = num(c, 'y'); out += `\\path[${o}] ${pt(x, y)} rectangle ${pt(x + num(c, 'width'), y + num(c, 'height'))};\n`; } }
       else if (t === 'line') { o = opts(c, 'none'); if (o) out += `\\path[${o}] ${pt(num(c, 'x1'), num(c, 'y1'))} -- ${pt(num(c, 'x2'), num(c, 'y2'))};\n`; }
@@ -1979,7 +2030,7 @@ function svgToJpg(svgEl, scale) {
 async function exportPdf() {
   if (!R || R.err) { toast('Corrigez le modèle avant de produire le PDF.'); return; }
   try { await loadJsPdf(); } catch (e) { toast('La bibliothèque PDF ne se charge pas (réseau).'); return; }
-  const prev = mode; mode = 'num'; drawResults();
+  const prev = mode, vue = [RVX, RVY]; mode = 'num'; rvReset(); drawResults(); // le rapport montre toujours les diagrammes complets
   let pdfBlob = null;
   try {
     const { jsPDF } = window.jspdf, doc = new jsPDF({ unit: 'mm', format: 'a4' });
@@ -2087,7 +2138,7 @@ async function exportPdf() {
     }
     pdfBlob = doc.output('blob');
   } catch (e) { toast('La création du PDF a échoué.'); }
-  mode = prev; drawResults();
+  mode = prev; [RVX, RVY] = vue; drawResults();
   if (pdfBlob) await saveFile('RdmLab-fiche-de-calcul.pdf', pdfBlob, 'Rapport PDF enregistré');
 }
 
@@ -2108,7 +2159,7 @@ function homeCards() {
     obl: '<path d="M10 24h180"/><path d="M60 4L80 22"/><path d="M73 21l7 1-1-7"/><path d="M60 4h18" stroke-dasharray="3 3" stroke-width="1.2"/><path d="M16 26l-6 14h12zM184 26l-6 14h12z"/><path d="M120 30h24M132 30v14" stroke="#E5007D"/>',
     ana: '<path d="M10 24h180"/><path d="M60 6v16M54 16l6 6 6-6"/><path d="M16 26l-6 14h12zM184 26l-6 14h12z"/><text x="95" y="44" font-size="12" fill="#E5007D" stroke="none">L, a, F, q</text>' };
   $('#home-ex').innerHTML = ex.map(([k, t, d]) => `<button class="excard" data-ex2="${k}"><svg viewBox="0 0 200 46" fill="none" stroke="#2C7FBF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${ic[k]}</svg><b>${t}</b><span>${d}</span></button>`).join('');
-  $$('[data-ex2]').forEach((b) => b.addEventListener('click', () => { S = norm(EXEMPLES[b.dataset.ex2]); syncParams(); renderLists(); recompute(); tab('modele'); }));
+  $$('[data-ex2]').forEach((b) => b.addEventListener('click', () => { S = norm(EXEMPLES[b.dataset.ex2]); rvReset(); syncParams(); renderLists(); recompute(); tab('modele'); }));
 }
 function init() {
   fillStatic(); loadSaved(); syncParams(); renderLists(); recompute();
@@ -2137,9 +2188,15 @@ function init() {
   $('#list-sup').addEventListener('input', (e) => onListInput(e, S.sup)); $('#list-sup').addEventListener('click', (e) => onListClick(e, S.sup));
   $('#list-load').addEventListener('input', (e) => onListInput(e, S.loads)); $('#list-load').addEventListener('click', (e) => onListClick(e, S.loads));
   $('#svg-r').addEventListener('mousemove', cursorMove);
+  graphMouse($('#svg-r'), (e) => {
+    const svg = $('#svg-r'), ctm = svg.getScreenCTM(); if (!ctm || !R || R.err || mode !== 'num') return null;
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse()), W = VW - ML - MR, g = RDG.find((q) => p.y >= q.y0 && p.y <= q.y0 + q.h);
+    if (!g || p.x < ML || p.x > ML + W) return null;
+    return { v: [...RVX, ...(RVY[g.k] || [0, 1])], w: W * ctm.a, h: g.h * ctm.d, fx: (p.x - ML) / W, fy: 1 - (p.y - g.y0) / g.h, set: (v) => { RVX = [v[0], v[1]]; RVY[g.k] = [v[2], v[3]]; drawResults(); } };
+  }, () => { rvReset(); drawResults(); });
   $('#svg-r').addEventListener('touchmove', (e) => { if (e.touches[0]) cursorMove(e.touches[0]); }, { passive: true });
   $$('#mode-seg button').forEach((b) => b.addEventListener('click', () => { if (b.disabled) return; mode = b.dataset.m; drawResults(); }));
-  $$('#menu-ex [data-ex]').forEach((b) => b.addEventListener('click', () => { S = norm(EXEMPLES[b.dataset.ex]); $('#menu-ex').open = false; syncParams(); renderLists(); recompute(); }));
+  $$('#menu-ex [data-ex]').forEach((b) => b.addEventListener('click', () => { S = norm(EXEMPLES[b.dataset.ex]); rvReset(); $('#menu-ex').open = false; syncParams(); renderLists(); recompute(); }));
   $('#btn-save').addEventListener('click', saveJson);
   $('#btn-pdf').addEventListener('click', exportPdf);
   $$('.xm [data-exp]').forEach((b) => b.addEventListener('click', () => exportFig(b.dataset.exp)));
